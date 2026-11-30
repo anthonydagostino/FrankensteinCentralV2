@@ -368,6 +368,21 @@ export interface TransitData {
   generated_at: string;
 }
 
+// ---- bucket list
+export interface BucketItem {
+  id: number;
+  title: string;
+  done: boolean;
+  done_at: string | null;
+  created_at: string;
+  position: number;
+}
+export interface BucketData {
+  items: BucketItem[];
+  total: number;
+  done: number;
+}
+
 // ---- containers
 export interface ContainerRow {
   id: string;

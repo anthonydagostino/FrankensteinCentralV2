@@ -17,6 +17,7 @@ from .db import Database
 from .scheduler import Scheduler
 from .services.attention import build_attention
 from .services.benefits.engine import BenefitsEngine, strip_internal
+from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
@@ -49,6 +50,7 @@ class AppState:
         self.engine = BenefitsEngine(catalog, config.cards)
         self.integrations: dict[str, Any] = {}
         self._memo: dict[str, tuple[tuple[Any, ...], Any]] = {}  # view name -> (key it was computed for, value)
+        self.bucket = BucketList(db)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
