@@ -1,11 +1,13 @@
 """The bucket list: things Anthony wants to do, checked off from the dashboard or the monitor.
 
-Rows live in SQLite (bucket_items). The first time the table is empty it is seeded with the starting list, so a
-fresh database still shows something; after that the list is whatever the UI made of it.
+Rows live in SQLite (bucket_items). Titles in SEED are offered once each: a title the database has never been
+given is inserted and remembered in the settings table, so a new seed entry lands on the next start while a
+seeded item Anthony deleted stays deleted.
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from ..db import Database
@@ -26,7 +28,16 @@ SEED = [
     "Go to a Broadway show with Ayla",
     "Go to a Yankees game",
     "Go to Bryant Park",
+    "Little Italy's San Gennaro feast in September",
+    "Cellos pizza: the vodka pizza",
+    "Lori Jayne for steak and frites",
+    "Empanada Mama",
+    "Los Tacos No. 1 for tacos",
+    "Bark Barbecue",
+    "NYC Japan Village",
 ]
+
+SEEDED_KEY = "bucket_seeded"
 
 
 def _row(r: Any) -> dict[str, Any]:
@@ -55,10 +66,21 @@ class BucketList:
         self.seed_if_empty()
 
     def seed_if_empty(self) -> None:
-        row = self.db.fetchone("SELECT COUNT(*) AS n FROM bucket_items")
-        if row and int(row["n"]) == 0:
-            now = iso(utcnow())
-            self.db.executemany("INSERT INTO bucket_items(title, done, created_at, position) VALUES(?, 0, ?, ?)", [(t, now, i) for i, t in enumerate(SEED)])
+        """Insert every SEED title this database has not been offered yet, and remember that it was."""
+        try:
+            offered = set(json.loads(self.db.get_setting(SEEDED_KEY) or "[]"))
+        except ValueError:
+            offered = set()
+        fresh = [t for t in SEED if t not in offered]
+        if not fresh:
+            return
+        row = self.db.fetchone("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM bucket_items")
+        start = int(row["p"]) if row else 0
+        now = iso(utcnow())
+        self.db.executemany(
+            "INSERT INTO bucket_items(title, done, created_at, position) VALUES(?, 0, ?, ?)", [(t, now, start + i) for i, t in enumerate(fresh)]
+        )
+        self.db.set_setting(SEEDED_KEY, json.dumps(sorted(offered | set(SEED))))
 
     def items(self) -> list[dict[str, Any]]:
         """Open items first in list order, then done items with the most recently finished first."""

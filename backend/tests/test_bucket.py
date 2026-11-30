@@ -39,6 +39,28 @@ def test_seeds_once_and_orders_open_before_done(tmp_path):
     assert bucket.items()[0]["id"] == first["id"] and bucket.items()[0]["done_at"] is None
 
 
+def test_seed_offers_new_titles_once_and_respects_deletions(tmp_path):
+    db = Database(tmp_path / "b.db")
+    bucket = BucketList(db)
+    # a seeded item that was deleted stays deleted on the next start
+    bucket.delete(bucket.items()[-1]["id"])
+    BucketList(db)
+    assert len(bucket.items()) == len(SEED) - 1
+    # a title added to the seed later lands once, after the existing rows
+    import app.services.bucket as mod
+
+    mod.SEED.append("Late addition")
+    try:
+        BucketList(db)
+        BucketList(db)
+        rows = bucket.items()
+        late = next(r for r in rows if r["title"] == "Late addition")
+        assert late["position"] == max(r["position"] for r in rows if r["id"] != late["id"]) + 1
+        assert sum(1 for r in rows if r["title"] == "Late addition") == 1
+    finally:
+        mod.SEED.pop()
+
+
 def test_add_rename_delete_and_validation(tmp_path):
     bucket = BucketList(Database(tmp_path / "b.db"))
     added = bucket.add("  Katz's   Deli ")
