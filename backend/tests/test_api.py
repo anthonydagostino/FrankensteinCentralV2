@@ -98,6 +98,19 @@ def test_kiosk_cookie_is_read_only(client):
     assert "fc_kiosk" not in r.cookies
 
 
+def test_kiosk_screen_request_lands_in_the_data_dir(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(app.state.fc.settings, "data_dir", tmp_path)
+    monitor = TestClient(app)
+    monitor.get("/kiosk?token=" + os.environ["KIOSK_TOKEN"], follow_redirects=False)
+    r = monitor.post("/api/kiosk/screen", json={"state": "off"})
+    assert r.status_code == 200 and r.json() == {"ok": True, "state": "off"}
+    assert (tmp_path / "kiosk-screen").read_text().startswith("off ")
+    assert monitor.post("/api/kiosk/screen", json={"state": "on"}).status_code == 200
+    assert (tmp_path / "kiosk-screen").read_text().startswith("on ")
+    assert monitor.post("/api/kiosk/screen", json={"state": "dim"}).status_code == 422
+    assert TestClient(app).post("/api/kiosk/screen", json={"state": "off"}).status_code == 401
+
+
 def test_glance_accepts_the_kiosk_token_too(client):
     monitor = TestClient(app)
     r = monitor.get("/glance?token=" + os.environ["KIOSK_TOKEN"], follow_redirects=False)

@@ -92,6 +92,15 @@ session="$(cat "$HERE/frankenstein-kiosk-session")"
 printf '%s\n' "${session//__BROWSER__/$BROWSER}" > /usr/local/bin/frankenstein-kiosk-session
 chmod 755 /usr/local/bin/frankenstein-kiosk-session
 install -m 755 "$HERE/frankenstein-kiosk-screen" /usr/local/bin/frankenstein-kiosk-screen
+install -m 755 "$HERE/frankenstein-kiosk-screen-apply" /usr/local/bin/frankenstein-kiosk-screen-apply
+# the moon button on the dashboard: the container writes data/kiosk-screen, this path unit applies it to the monitor
+DATA_DIR="$(cd "$HERE/../.." && pwd)/data"
+mkdir -p "$DATA_DIR"
+for f in frankenstein-kiosk-screen.path frankenstein-kiosk-screen.service; do
+  body="$(cat "$HERE/$f")"
+  body="${body//__DATA_DIR__/$DATA_DIR}"; body="${body//__KIOSK_USER__/$USER_NAME}"
+  printf '%s\n' "$body" > "/etc/systemd/system/$f"
+done
 # night schedule: two timers in local time (the box itself may run on UTC)
 systemctl disable --now frankenstein-kiosk-sleep.timer frankenstein-kiosk-wake.timer >/dev/null 2>&1 || true
 if [ -n "$SLEEP" ] && [ -n "$WAKE" ]; then
@@ -105,6 +114,7 @@ chmod 600 /etc/systemd/system/frankenstein-kiosk.service   # the unit carries th
 systemctl daemon-reload
 systemctl set-default graphical.target >/dev/null
 systemctl enable frankenstein-kiosk.service >/dev/null
+systemctl enable --now frankenstein-kiosk-screen.path >/dev/null
 if [ -n "$SLEEP" ] && [ -n "$WAKE" ]; then
   systemctl enable --now frankenstein-kiosk-sleep.timer frankenstein-kiosk-wake.timer >/dev/null
 fi
