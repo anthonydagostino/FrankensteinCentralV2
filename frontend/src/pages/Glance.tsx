@@ -1,12 +1,25 @@
-import { Activity, AlertTriangle, BadgeDollarSign, CalendarDays, CloudSun, LayoutDashboard, Moon, TrainFront, Wallet } from "lucide-react";
+import { Activity, AlertTriangle, BadgeDollarSign, CalendarDays, CloudSun, LayoutDashboard, ListChecks, Moon, TrainFront, Wallet } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAttention, useBenefits, useCalendar, useContainers, useFinance, usePlex, useTraining, useTransit, useVault, useWeather } from "../api/hooks";
+import {
+  useAttention,
+  useBenefits,
+  useBucket,
+  useCalendar,
+  useContainers,
+  useFinance,
+  usePlex,
+  useTraining,
+  useTransit,
+  useVault,
+  useWeather,
+} from "../api/hooks";
 import type { Envelope, PublicConfig } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Money } from "../components/Money";
 import { PrivacyToggle } from "../components/PrivacyToggle";
+import { BucketRows } from "../components/BucketList";
 import { useKiosk } from "../lib/kioskContext";
 import { formatDateOnly, formatHour, formatTime, greeting } from "../lib/format";
 import { benefitSummary, homeGlance, moneyGlance, trainingGlance, transitGlance, upcomingEvents, weatherGlance, writeViewMode } from "../lib/glance";
@@ -106,6 +119,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const training = useTraining();
   const benefits = useBenefits();
   const transit = useTransit();
+  const bucket = useBucket();
   const plex = usePlex();
   const vault = useVault();
   const containers = useContainers();
@@ -192,7 +206,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
         {items.length > 4 && <span className="text-xs text-ink-400">+{items.length - 4} more</span>}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-3">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-3 2xl:grid-cols-4">
         <Panel title="Calendar" order={1} icon={<CalendarDays size={14} />} envelope={calendar.data}>
           {!calendar.data?.data ? (
             <Empty text="No calendar data" />
@@ -436,6 +450,24 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                     ))}
                   {cards.every((c) => c.expiring.length === 0) && <li className="text-sm text-ink-500">Nothing expiring soon</li>}
                 </ul>
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Bucket list" icon={<ListChecks size={14} />} envelope={bucket.data} order={7} className="hidden 2xl:flex 2xl:row-span-2">
+          {!bucket.data?.data ? (
+            <Empty text="No bucket list yet" />
+          ) : (
+            <div className="flex h-full flex-col gap-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-3xl font-semibold text-ink-200">
+                  {bucket.data.data.done} <span className="text-base font-normal text-ink-400">of {bucket.data.data.total} done</span>
+                </span>
+              </div>
+              <ProgressBar value={bucket.data.data.done} max={Math.max(bucket.data.data.total, 1)} />
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <BucketRows items={bucket.data.data.items} dense />
               </div>
             </div>
           )}

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   BenefitsData,
+  BucketData,
   CalendarData,
   ContainersData,
   Envelope,
@@ -421,6 +422,15 @@ const transit: TransitData = {
   generated_at: NOW.toISOString(),
 };
 
+const bucketData: BucketData = {
+  items: [
+    { id: 1, title: "Snowboard", done: false, done_at: null, created_at: NOW.toISOString(), position: 0 },
+    { id: 2, title: "Go to Bryant Park", done: true, done_at: NOW.toISOString(), created_at: NOW.toISOString(), position: 1 },
+  ],
+  total: 2,
+  done: 1,
+};
+
 const containers = {
   summary: { total: 10, running: 9, stopped: 1, paused: 0, restarting: 0, unhealthy: 0, server_version: "29", engine_total: 10 },
   groups: [],
@@ -538,6 +548,7 @@ const seedAll = (qc: QueryClient) => {
   qc.setQueryData(["vault"], env("vault", vault));
   qc.setQueryData(["containers"], env("containers", containers));
   qc.setQueryData(["transit"], env("transit", transit));
+  qc.setQueryData(["bucket"], env("bucket", bucketData));
 };
 
 describe("GlancePage", () => {
@@ -584,6 +595,22 @@ describe("GlancePage", () => {
     fireEvent.click(screen.getByTitle("Switch to the full dashboard"));
     expect(readViewMode()).toBe("full");
     expect(screen.getByText("FULL DASHBOARD")).toBeTruthy();
+  });
+});
+
+describe("bucket list on the glance view", () => {
+  it("shows the count and the rows, done ones struck through, and flips a row on the click", async () => {
+    renderGlance(seedAll);
+    expect(screen.getByLabelText("Bucket list")).toBeTruthy();
+    expect(screen.getByText(/of 2 done/)).toBeTruthy();
+    expect(screen.getByText("Go to Bryant Park").className).toContain("line-through");
+    const row = screen.getByLabelText("Check off Snowboard");
+    expect(row.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(row);
+    // the row flips from the optimistic cache patch, before (and regardless of) the server answer
+    const flipped = await screen.findByLabelText("Uncheck Snowboard");
+    expect(flipped.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Snowboard").className).toContain("line-through");
   });
 });
 

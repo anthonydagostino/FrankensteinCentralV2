@@ -25,7 +25,7 @@ export async function getJson<T>(url: string): Promise<T> {
   return handle<T>(resp);
 }
 
-export async function sendJson<T>(url: string, method: "POST" | "DELETE" | "PUT", body?: unknown): Promise<T> {
+export async function sendJson<T>(url: string, method: "POST" | "DELETE" | "PUT" | "PATCH", body?: unknown): Promise<T> {
   const resp = await fetch(url, {
     method,
     credentials: "same-origin",

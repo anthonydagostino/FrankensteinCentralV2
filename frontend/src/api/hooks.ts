@@ -3,6 +3,8 @@ import { getJson, sendJson } from "./client";
 import type {
   AttentionData,
   BenefitsData,
+  BucketData,
+  BucketItem,
   CalendarData,
   CardData,
   ContainersData,
@@ -83,6 +85,7 @@ export const useFitnessSettings = () =>
 export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"], queryFn: () => getJson<MuscleMap>("/api/fitness/muscle-map") });
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
+export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
 export const useProbes = () => useEnvelope<ProbesData>(["probes"], "/api/probes", MIN);
 export const useStatus = () =>
@@ -188,4 +191,31 @@ export function useLogin() {
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => sendJson<{ ok: boolean }>("/api/auth/logout", "POST"), onSuccess: () => qc.clear() });
+}
+
+/** Check off, add, rename or delete a bucket list item. The list is patched in place first (Doherty), then refetched. */
+export function useBucketMutations() {
+  const qc = useQueryClient();
+  const patchLocal = (fn: (items: BucketItem[]) => BucketItem[]) =>
+    qc.setQueryData<Envelope<BucketData>>(["bucket"], (old) => {
+      if (!old?.data) return old;
+      const items = fn(old.data.items);
+      return { ...old, data: { ...old.data, items, total: items.length, done: items.filter((i) => i.done).length } };
+    });
+  const settle = () => void qc.invalidateQueries({ queryKey: ["bucket"] });
+  const toggle = useMutation({
+    mutationFn: ({ id, done }: { id: number; done: boolean }) => sendJson<{ ok: boolean; item: BucketItem }>(`/api/bucket/${id}`, "PATCH", { done }),
+    onMutate: ({ id, done }) => patchLocal((items) => items.map((i) => (i.id === id ? { ...i, done, done_at: done ? new Date().toISOString() : null } : i))),
+    onSettled: settle,
+  });
+  const add = useMutation({
+    mutationFn: (title: string) => sendJson<{ ok: boolean; item: BucketItem }>("/api/bucket", "POST", { title }),
+    onSettled: settle,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/bucket/${id}`, "DELETE"),
+    onMutate: (id) => patchLocal((items) => items.filter((i) => i.id !== id)),
+    onSettled: settle,
+  });
+  return { toggle, add, remove };
 }
