@@ -30,6 +30,22 @@ def test_seeds_once_and_orders_open_before_done(tmp_path):
     assert titles == SEED
     BucketList(db)  # a second instance does not seed again
     assert len(bucket.items()) == len(SEED)
+    # a seeded item that was deleted stays deleted on the next start
+    bucket.delete(bucket.items()[-1]["id"])
+    BucketList(db)
+    assert len(bucket.items()) == len(SEED) - 1
+    # a title added to the seed later lands once, after the existing rows
+    import app.services.bucket as mod
+
+    mod.SEED.append("Late addition")
+    try:
+        BucketList(db)
+        BucketList(db)
+        rows = bucket.items()
+        assert next(r for r in rows if r["title"] == "Late addition")["position"] == len(SEED) - 1
+        assert sum(1 for r in rows if r["title"] == "Late addition") == 1
+    finally:
+        mod.SEED.pop()
     first = bucket.items()[0]
     bucket.set_done(first["id"], True)
     items = bucket.items()
