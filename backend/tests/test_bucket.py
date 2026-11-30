@@ -30,6 +30,18 @@ def test_seeds_once_and_orders_open_before_done(tmp_path):
     assert titles == SEED
     BucketList(db)  # a second instance does not seed again
     assert len(bucket.items()) == len(SEED)
+    first = bucket.items()[0]
+    bucket.set_done(first["id"], True)
+    items = bucket.items()
+    assert items[-1]["id"] == first["id"] and items[-1]["done"] and items[-1]["done_at"]
+    assert [i["title"] for i in items[:-1]] == SEED[1:]
+    bucket.set_done(first["id"], False)
+    assert bucket.items()[0]["id"] == first["id"] and bucket.items()[0]["done_at"] is None
+
+
+def test_seed_offers_new_titles_once_and_respects_deletions(tmp_path):
+    db = Database(tmp_path / "b.db")
+    bucket = BucketList(db)
     # a seeded item that was deleted stays deleted on the next start
     bucket.delete(bucket.items()[-1]["id"])
     BucketList(db)
@@ -47,13 +59,6 @@ def test_seeds_once_and_orders_open_before_done(tmp_path):
         assert sum(1 for r in rows if r["title"] == "Late addition") == 1
     finally:
         mod.SEED.pop()
-    first = bucket.items()[0]
-    bucket.set_done(first["id"], True)
-    items = bucket.items()
-    assert items[-1]["id"] == first["id"] and items[-1]["done"] and items[-1]["done_at"]
-    assert [i["title"] for i in items[:-1]] == SEED[1:]
-    bucket.set_done(first["id"], False)
-    assert bucket.items()[0]["id"] == first["id"] and bucket.items()[0]["done_at"] is None
 
 
 def test_add_rename_delete_and_validation(tmp_path):
