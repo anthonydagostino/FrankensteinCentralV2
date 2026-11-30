@@ -42,7 +42,8 @@ def test_seeds_once_and_orders_open_before_done(tmp_path):
         BucketList(db)
         BucketList(db)
         rows = bucket.items()
-        assert next(r for r in rows if r["title"] == "Late addition")["position"] == len(SEED) - 1
+        late = next(r for r in rows if r["title"] == "Late addition")
+        assert late["position"] == max(r["position"] for r in rows if r["id"] != late["id"]) + 1
         assert sum(1 for r in rows if r["title"] == "Late addition") == 1
     finally:
         mod.SEED.pop()
