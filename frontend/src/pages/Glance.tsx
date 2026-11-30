@@ -125,7 +125,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const containers = useContainers();
 
   const items = attention.data?.data?.items ?? [];
-  const events = upcomingEvents(calendar.data?.data, now, 6);
+  const events = upcomingEvents(calendar.data?.data, now, 5);
   const w = weatherGlance(weather.data?.data);
   const money = moneyGlance(finance.data?.data);
   const train = trainingGlance(training.data?.data);
@@ -455,7 +455,13 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
           )}
         </Panel>
 
-        <Panel title="Bucket list" icon={<ListChecks size={14} />} envelope={bucket.data} order={7} className="hidden 2xl:flex 2xl:row-span-2">
+        <Panel
+          title="Bucket list"
+          icon={<ListChecks size={14} />}
+          envelope={bucket.data}
+          order={7}
+          className="hidden 2xl:col-start-4 2xl:row-start-1 2xl:row-span-2 2xl:flex"
+        >
           {!bucket.data?.data ? (
             <Empty text="No bucket list yet" />
           ) : (
