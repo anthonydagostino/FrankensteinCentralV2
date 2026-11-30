@@ -1,0 +1,8 @@
+# Applies the last monitor request the dashboard wrote ("off" or "on"). Runs as root so the flag file is readable
+# whatever the container wrote it as, then drops to the kiosk user to talk to X.
+[Unit]
+Description=Apply the dashboard's monitor request
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/frankenstein-kiosk-screen-apply __DATA_DIR__/kiosk-screen __KIOSK_USER__

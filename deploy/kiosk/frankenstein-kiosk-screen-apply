@@ -1,0 +1,9 @@
+#!/bin/sh
+# frankenstein-kiosk-screen-apply <flag file> <kiosk user>: read "off" or "on" from the file and run it as the kiosk user.
+file="$1"; user="$2"
+[ -r "$file" ] || exit 0
+state="$(head -c 3 "$file" | tr -cd 'a-z')"
+case "$state" in
+  off|on) exec runuser -u "$user" -- env DISPLAY=:0 /usr/local/bin/frankenstein-kiosk-screen "$state" ;;
+  *) exit 0 ;;
+esac

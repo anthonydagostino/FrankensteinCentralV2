@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { sendJson } from "../api/client";
 import { KioskContext } from "../lib/kioskContext";
 
 const IDLE_MS = 5000;
@@ -7,12 +8,24 @@ const IDLE_MS = 5000;
 /**
  * Wraps the kiosk page: after five idle seconds the cursor is hidden (the .kiosk-idle rule) until the mouse,
  * keyboard or touch wakes it, and the page can be blacked out with the moon button (a click or key wakes it; a
- * nudged mouse does not). Black pixels, not DPMS: the night timer in deploy/kiosk is what turns the panel off.
+ * nudged mouse does not). The same press asks the box to put the monitor into DPMS sleep through /api/kiosk/screen.
  */
 export function KioskFrame({ children }: { children: ReactNode }) {
   const [idle, setIdle] = useState(false);
   const [dark, setDark] = useState(false);
-  const screenOff = useCallback(() => setDark(true), []);
+  // The monitor itself: the backend writes the request to data/kiosk-screen and the box's path unit runs DPMS.
+  // Fire and forget, so the page goes black on the click (Doherty) whether or not the box is wired for it.
+  const monitor = useCallback((state: "off" | "on") => {
+    sendJson("/api/kiosk/screen", "POST", { state }).catch(() => {});
+  }, []);
+  const screenOff = useCallback(() => {
+    setDark(true);
+    monitor("off");
+  }, [monitor]);
+  const wake = useCallback(() => {
+    setDark(false);
+    monitor("on");
+  }, [monitor]);
   // the periodic reload that picks up new builds lives in KioskGate (App.tsx) so it also runs while locked
   useEffect(() => {
     let timer = window.setTimeout(() => setIdle(true), IDLE_MS);
@@ -33,17 +46,16 @@ export function KioskFrame({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!dark) return;
-    const wake = () => setDark(false);
     window.addEventListener("keydown", wake);
     return () => window.removeEventListener("keydown", wake);
-  }, [dark]);
+  }, [dark, wake]);
   return (
     <KioskContext.Provider value={{ screenOff }}>
       <div className={idle ? "kiosk-idle" : ""}>{children}</div>
       {dark && (
         <button
           type="button"
-          onClick={() => setDark(false)}
+          onClick={wake}
           className="screen-off fixed inset-0 z-50 h-screen w-screen bg-black"
           aria-label="Screen off, click to wake"
           title="Click to wake"

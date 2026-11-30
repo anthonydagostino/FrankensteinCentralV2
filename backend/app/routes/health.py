@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -24,6 +25,26 @@ async def health(request: Request) -> dict[str, Any]:
 @router.get("/config/public", dependencies=[Depends(require_read)])
 async def public_config(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return state.public_config()
+
+
+class ScreenBody(BaseModel):
+    state: Literal["off", "on"]
+
+
+SCREEN_FILE = "kiosk-screen"
+
+
+@router.post("/kiosk/screen", dependencies=[Depends(require_read)])
+async def kiosk_screen(body: ScreenBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The monitor's moon button. The browser cannot touch the display, so the request is written to
+    data/kiosk-screen; on the box, deploy/kiosk's path unit watches that file and runs the DPMS command.
+    Read access is enough: the kiosk session is read-only and this only darkens or wakes the monitor."""
+    path = Path(state.settings.data_dir) / SCREEN_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(f"{body.state} {iso(utcnow())}\n", encoding="utf-8")
+    tmp.replace(path)
+    return {"ok": True, "state": body.state}
 
 
 @router.get("/status", dependencies=[Depends(require_read)])

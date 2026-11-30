@@ -1,0 +1,11 @@
+# Watches the flag file the dashboard writes when the moon button is pressed (POST /api/kiosk/screen) and runs
+# frankenstein-kiosk-screen.service, which puts the monitor to sleep or wakes it.
+[Unit]
+Description=Watch the dashboard's monitor request
+
+[Path]
+PathModified=__DATA_DIR__/kiosk-screen
+Unit=frankenstein-kiosk-screen.service
+
+[Install]
+WantedBy=multi-user.target
