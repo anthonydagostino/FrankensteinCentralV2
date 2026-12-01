@@ -6,6 +6,7 @@ import asyncio
 import logging
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -338,13 +339,33 @@ class FireflyIntegration(BaseIntegration):
 # --------------------------------------------------------------------------
 # Optional: Firefly Data Importer auto import trigger
 # --------------------------------------------------------------------------
+def importer_base(settings: Settings) -> str:
+    """The importer URL with a scheme: a bare host:port in .env is taken as http://, not refused."""
+    url = settings.firefly_importer_url.strip().rstrip("/")
+    if url and "://" not in url:
+        url = "http://" + url
+    return url
+
+
 async def trigger_importer(settings: Settings) -> dict[str, Any]:
-    """Ask the Firefly Data Importer to run its configured auto import."""
-    url = settings.firefly_importer_url.rstrip("/") + "/autoimport"
-    params = {"directory": settings.firefly_importer_dir, "secret": settings.firefly_importer_secret}
-    async with make_client(timeout=30.0) as client:
-        resp = await client.post(url, params=params, headers={"Accept": "application/json"})
-    return {"status_code": resp.status_code, "ok": resp.status_code < 400, "triggered_at": iso(utcnow())}
+    """Ask the Firefly Data Importer to run: upload one configuration JSON (/autoupload) when
+    FIREFLY_IMPORT_CONFIG names a readable file, otherwise its configured directory (/autoimport)."""
+    base = importer_base(settings)
+    config_path = Path(settings.firefly_import_config) if settings.firefly_import_config else None
+    async with make_client(timeout=120.0) as client:
+        if config_path is not None:
+            if not config_path.is_file():
+                raise FileNotFoundError(f"FIREFLY_IMPORT_CONFIG not found inside the container: {config_path}")
+            files = {"json": (config_path.name, config_path.read_bytes(), "application/json")}
+            resp = await client.post(
+                f"{base}/autoupload", data={"secret": settings.firefly_importer_secret}, files=files, headers={"Accept": "application/json"}
+            )
+            mode = "autoupload"
+        else:
+            params = {"directory": settings.firefly_importer_dir, "secret": settings.firefly_importer_secret}
+            resp = await client.post(f"{base}/autoimport", params=params, headers={"Accept": "application/json"})
+            mode = "autoimport"
+    return {"status_code": resp.status_code, "ok": resp.status_code < 400, "mode": mode, "triggered_at": iso(utcnow())}
 
 
 # --------------------------------------------------------------------------

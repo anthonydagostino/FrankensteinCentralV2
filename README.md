@@ -22,7 +22,7 @@ The build environment for this repository had no outbound network access to the 
 | Lock-In training tracker (summary, week squares, day streak, weight trend) | implemented | respx plus unit tests | `LOCKIN_URL`, `LOCKIN_TOKEN` |
 | HTTP probes | implemented | mock | `probes` in `config/dashboard.yaml` |
 | Recurring charge detector | implemented | 10 unit tests plus an API test on mock data | Firefly |
-| Firefly "Sync now" (data importer) | implemented | manual only | `FIREFLY_IMPORTER_URL`, `FIREFLY_IMPORTER_SECRET` |
+| Firefly "Sync now" and the daily bank import (data importer) | implemented | respx tests for both importer modes and the recorded attempt | `FIREFLY_IMPORTER_URL`, `FIREFLY_IMPORTER_SECRET`, `FIREFLY_IMPORT_CONFIG` or `FIREFLY_IMPORTER_DIR`, `FIREFLY_SYNC_AT` |
 | Firefly tag write back | implemented behind `FIREFLY_WRITEBACK_TAGS` | respx | off by default |
 | Container restart | implemented behind `DOCKER_ALLOW_RESTART` | API test (403 by default) | proxy `POST=1`, `ALLOW_RESTARTS=1` |
 
@@ -77,7 +77,9 @@ Every variable `.env` understands. Empty means off unless a default is listed.
 | `FIREFLY_VANITY_URL` | empty | Firefly URL you open in the browser, for deep links. |
 | `FIREFLY_TOKEN` | empty | Firefly Personal Access Token. |
 | `FIREFLY_WRITEBACK_TAGS` | `false` | Tag labeled statement credits in Firefly. |
-| `FIREFLY_IMPORTER_URL`, `FIREFLY_IMPORTER_SECRET`, `FIREFLY_IMPORTER_DIR` | empty, empty, `/import` | "Sync now" through the Firefly Data Importer. |
+| `FIREFLY_IMPORTER_URL`, `FIREFLY_IMPORTER_SECRET` | empty | The Firefly Data Importer, for "Sync now" and the daily import. A bare `host:port` is taken as `http://`. |
+| `FIREFLY_IMPORT_CONFIG` or `FIREFLY_IMPORTER_DIR` | empty, `/import` | What the importer runs: one configuration JSON uploaded to `/autoupload` (path inside the container, for example `/app/config/firefly-import.json`), or a directory it reads through `/autoimport`. The config file wins when set. |
+| `FIREFLY_SYNC_AT` | `06:10` | Local time of the daily bank import; empty disables it. |
 | `PLEX_TOKEN` | empty | Plex account token. |
 | `PLEX_URL` | empty | Direct server address; empty discovers servers through plex.tv. |
 | `PLEX_SERVER_NAME` | empty | Which discovered server to show when the account sees several. |
@@ -125,7 +127,7 @@ The dashboard is meant for the LAN and your tailnet only. Pick one:
 
 ### Optional features
 
-* **Sync now** (Finance widget): set `FIREFLY_IMPORTER_URL`, `FIREFLY_IMPORTER_SECRET`, and `FIREFLY_IMPORTER_DIR`. On the importer side set `AUTO_IMPORT_SECRET`, `CAN_POST_AUTOIMPORT=true`, and `IMPORT_DIR_ALLOWLIST` to that directory, and keep a saved SimpleFIN import configuration JSON there. The dashboard calls `POST /autoimport?directory=...&secret=...` and refreshes Firefly 90 seconds later. The dashboard never changes the importer's configuration.
+* **Bank import** (Finance widget's "Sync now", and automatically once a day at `FIREFLY_SYNC_AT`): set `FIREFLY_IMPORTER_URL` and `FIREFLY_IMPORTER_SECRET` (the importer's `AUTO_IMPORT_SECRET`). Then either drop your saved importer configuration JSON (the SimpleFIN flow) into `config/` and set `FIREFLY_IMPORT_CONFIG=/app/config/firefly-import.json`, with `CAN_POST_FILES=true` on the importer (it is uploaded to `/autoupload`), or set `FIREFLY_IMPORTER_DIR` to a directory the importer allows in `IMPORT_DIR_ALLOWLIST` with `CAN_POST_AUTOIMPORT=true` (it runs `/autoimport`). Either way Firefly is re-read 90 seconds later. `GET /api/finance/sync` reports the last attempt. The dashboard never changes the importer's configuration.
 * **Tag write back**: `FIREFLY_WRITEBACK_TAGS=true` tags statement credits you label on the Discovery screen with `amex-credit` and `benefit:<id>:<period>` in Firefly. Existing tags and splits are preserved. Off by default.
 * **Container restart**: `DOCKER_ALLOW_RESTART=true` plus `POST: 1` and `ALLOW_RESTARTS: 1` on the socket proxy adds a restart button with a confirmation step. The tradeoff: the proxy then accepts POST requests from the dashboard container, so anyone who can log in to the dashboard can restart containers. Leave it off unless you want that.
 * **Air quality**: shown automatically when the US AQI is 101 or higher.
