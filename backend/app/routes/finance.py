@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,7 +9,6 @@ from pydantic import BaseModel
 
 from ..auth import require_read, require_write
 from ..deps import get_state
-from ..integrations.firefly import trigger_importer
 from ..services.finance import firefly_links, recent_transactions
 from ..state import AppState
 
@@ -58,17 +56,15 @@ async def finance_sync(state: AppState = Depends(get_state)) -> dict[str, Any]:
     if integration is not None and integration.is_mocked():
         state.scheduler.trigger("firefly")
         return {"ok": True, "mocked": True}
-    try:
-        result = await trigger_importer(s)
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Importer unreachable: {exc.__class__.__name__}") from exc
+    record = await state.run_sync(reason="manual")
+    if record["error"]:
+        raise HTTPException(status_code=502, detail=f"Importer unreachable: {record['error']}")
+    return {"ok": record["ok"], "importer_status": record["status_code"], "mode": record["mode"], "refresh_in_seconds": 90}
 
-    async def refresh_after_import() -> None:
-        await asyncio.sleep(90)
-        state.scheduler.trigger("firefly")
 
-    state.spawn(refresh_after_import())
-    return {"ok": result["ok"], "importer_status": result["status_code"], "refresh_in_seconds": 90}
+@router.get("/finance/sync")
+async def finance_sync_status(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    return state.sync_status()
 
 
 @router.get("/cards")

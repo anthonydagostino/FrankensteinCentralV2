@@ -64,6 +64,12 @@ class Settings(BaseSettings):
     firefly_importer_url: str = ""
     firefly_importer_secret: str = ""
     firefly_importer_dir: str = "/import"
+    # One importer configuration JSON to upload instead (the data importer's /autoupload): the path as seen inside
+    # this container, for example /app/config/firefly-import.json with the file dropped in config/. Set, it wins.
+    firefly_import_config: str = ""
+    # Daily automatic import, local time "HH:MM"; empty disables. The importer is asked once a day and Firefly is
+    # re-read 90 seconds later, the same as pressing Sync now.
+    firefly_sync_at: str = "06:10"
 
     # Plex
     plex_url: str = ""

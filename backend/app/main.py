@@ -94,6 +94,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ",".join(f"{n}:{'mock' if i.is_mocked() else ('live' if i.is_configured() else 'off')}" for n, i in state.integrations.items()),
     )
     await state.scheduler.start()
+    if state.sync_configured():
+        state.spawn(state.sync_loop())
+        log.info("daily bank import scheduled at %s local time", settings.firefly_sync_at)
     try:
         yield
     finally:

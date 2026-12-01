@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable, Coroutine
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +15,7 @@ from .auth import password_configured
 from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig
 from .db import Database
+from .integrations.firefly import trigger_importer
 from .scheduler import Scheduler
 from .services.attention import build_attention
 from .services.benefits.engine import BenefitsEngine, strip_internal
@@ -26,6 +28,18 @@ from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSet
 from .services.recurring import detect as detect_recurring
 from .settings import Settings
 from .util import iso, local_now, money, today_local, utcnow
+
+SYNC_LAST_KEY = "firefly_sync_last"
+
+
+def parse_clock(value: str) -> tuple[int, int] | None:
+    """(hour, minute) from "HH:MM", or None when it is not a time of day."""
+    parts = value.strip().split(":")
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        return None
+    hour, minute = int(parts[0]), int(parts[1])
+    return (hour, minute) if 0 <= hour < 24 and 0 <= minute < 60 else None
+
 
 MEMO_SLOTS = 16  # benefits per year plus finance, recurring, cards: cleared wholesale if a client asks for many years
 
@@ -53,6 +67,55 @@ class AppState:
         self.bucket = BucketList(db)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
+
+    # ---- daily bank import (the importer is asked once a day; Firefly is re-read 90 seconds later)
+    def sync_configured(self) -> bool:
+        s = self.settings
+        integration = self.integrations.get("firefly")
+        return bool(s.firefly_importer_url and s.firefly_importer_secret and s.firefly_sync_at) and not (integration is not None and integration.is_mocked())
+
+    def sync_status(self) -> dict[str, Any]:
+        """The last automatic import attempt, for the status page and the finance widget."""
+        try:
+            last = json.loads(self.db.get_setting(SYNC_LAST_KEY) or "null")
+        except ValueError:
+            last = None
+        return {"configured": self.sync_configured(), "at": self.settings.firefly_sync_at or None, "last": last if isinstance(last, dict) else None}
+
+    async def run_sync(self, reason: str = "schedule") -> dict[str, Any]:
+        """One import attempt, recorded whatever the outcome; the Firefly refresh follows 90 seconds later."""
+        record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason}
+        try:
+            result = await trigger_importer(self.settings)
+            record.update(ok=bool(result["ok"]), status_code=result["status_code"], mode=result["mode"], error=None)
+        except Exception as exc:
+            record.update(ok=False, status_code=None, mode=None, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            log.warning("bank import (%s) failed: %s", reason, record["error"])
+        self.db.set_setting(SYNC_LAST_KEY, json.dumps(record))
+        if record["ok"]:
+
+            async def refresh_after_import() -> None:
+                await asyncio.sleep(90)
+                self.scheduler.trigger("firefly")
+
+            self.spawn(refresh_after_import())
+        return record
+
+    async def sync_loop(self) -> None:
+        """Sleep until the next FIREFLY_SYNC_AT in local time, import, repeat. A bad time string logs once and exits."""
+        parsed = parse_clock(self.settings.firefly_sync_at)
+        if parsed is None:
+            log.error("FIREFLY_SYNC_AT must look like 06:10 (got %r); the daily import is off", self.settings.firefly_sync_at)
+            return
+        hour, minute = parsed
+        while True:
+            now = local_now()
+            due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if due <= now:
+                due = due + timedelta(days=1)
+            await asyncio.sleep((due - now).total_seconds())
+            if self.sync_configured():
+                await self.run_sync()
 
     def spawn(self, coro: Coroutine[Any, Any, Any]) -> None:
         """Run a coroutine in the background without losing the task reference."""
