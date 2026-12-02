@@ -67,6 +67,12 @@ async def finance_sync_status(state: AppState = Depends(get_state)) -> dict[str,
     return state.sync_status()
 
 
+@router.get("/finance/interest")
+async def finance_interest_status(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The last monthly interest attempt: month, APY and where it came from, amount, and whether it posted."""
+    return state.interest_status()
+
+
 @router.get("/cards")
 async def cards(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return state.derived_envelope("cards", state.cards)

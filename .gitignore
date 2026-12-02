@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.example
+# local importer exports (the SimpleFIN configuration carries an access URL)
+config/*.json
 data/*
 !data/.gitkeep
 node_modules/
