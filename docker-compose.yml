@@ -11,7 +11,8 @@ services:
       - ./data:/app/data
       # - /path/to/vaultwarden/backups:/backups/vaultwarden:ro
     ports:
-      - "8088:8000"          # README: change to "<tailscale-ip>:8088:8000" to bind to Tailscale only
+      - "192.168.1.185:8088:8000"   # LAN
+      - "127.0.0.1:8088:8000"       # Tailscale Serve (:8443) proxies to this
     networks:
       - frankenstein
       - socket
