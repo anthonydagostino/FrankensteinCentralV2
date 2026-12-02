@@ -7,7 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable, Coroutine
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -16,6 +16,7 @@ from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig
 from .db import Database
 from .integrations.firefly import trigger_importer
+from .integrations.interest import post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
 from .services.attention import build_attention
 from .services.benefits.engine import BenefitsEngine, strip_internal
@@ -30,6 +31,8 @@ from .settings import Settings
 from .util import iso, local_now, money, today_local, utcnow
 
 SYNC_LAST_KEY = "firefly_sync_last"
+INTEREST_LAST_KEY = "interest_last"
+INTEREST_APY_KEY = "interest_apy_last"
 
 
 def parse_clock(value: str) -> tuple[int, int] | None:
@@ -116,6 +119,63 @@ class AppState:
             await asyncio.sleep((due - now).total_seconds())
             if self.sync_configured():
                 await self.run_sync()
+
+    # ---- monthly savings interest (the day before the last day of each month)
+    def interest_configured(self) -> bool:
+        s = self.settings
+        integration = self.integrations.get("firefly")
+        return bool(s.firefly_url and s.firefly_token and s.interest_account) and not (integration is not None and integration.is_mocked())
+
+    async def run_interest(self, year: int, month: int, reason: str = "schedule") -> dict[str, Any]:
+        """Look up the APY, post the month's interest if it is not there yet, and record the attempt."""
+        record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason}
+        try:
+            apy, source = await resolve_apy(self.settings, self.db.get_setting(INTEREST_APY_KEY))
+            if apy is None:
+                raise LookupError(f"no APY found ({source}); set INTEREST_APY in .env")
+            if source.startswith("search"):
+                self.db.set_setting(INTEREST_APY_KEY, str(apy))
+            record.update(await post_month(self.settings, year, month, apy, source), ok=True, error=None)
+        except Exception as exc:
+            record.update(ok=False, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            log.warning("interest for %04d-%02d (%s) failed: %s", year, month, reason, record["error"])
+        self.db.set_setting(INTEREST_LAST_KEY, json.dumps(record))
+        if record.get("posted"):
+            log.info("posted %s interest for %s: %s at %s%% APY", record["account"], record["month"], record["amount"], record["apy"])
+            self.scheduler.trigger("firefly")
+        return record
+
+    async def interest_loop(self) -> None:
+        """Catch up the last month (and this one if its day has passed), then sleep until each posting day."""
+        parsed = parse_clock(self.settings.interest_post_at)
+        if parsed is None:
+            log.error("INTEREST_POST_AT must look like 09:00 (got %r); monthly interest is off", self.settings.interest_post_at)
+            return
+        hour, minute = parsed
+
+        def due_in(year: int, month: int) -> datetime:
+            return datetime.combine(posting_day(year, month), time(hour, minute), tzinfo=local_now().tzinfo)
+
+        now = local_now()
+        prev = (now.year - 1, 12) if now.month == 1 else (now.year, now.month - 1)
+        await self.run_interest(*prev, reason="catch up")
+        if now >= due_in(now.year, now.month):
+            await self.run_interest(now.year, now.month, reason="catch up")
+        while True:
+            now = local_now()
+            year, month = now.year, now.month
+            if now >= due_in(year, month):
+                year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+            await asyncio.sleep((due_in(year, month) - now).total_seconds())
+            if self.interest_configured():
+                await self.run_interest(year, month)
+
+    def interest_status(self) -> dict[str, Any]:
+        try:
+            last = json.loads(self.db.get_setting(INTEREST_LAST_KEY) or "null")
+        except ValueError:
+            last = None
+        return {"configured": self.interest_configured(), "account": self.settings.interest_account or None, "last": last if isinstance(last, dict) else None}
 
     def spawn(self, coro: Coroutine[Any, Any, Any]) -> None:
         """Run a coroutine in the background without losing the task reference."""

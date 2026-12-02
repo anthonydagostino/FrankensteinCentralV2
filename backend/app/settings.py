@@ -70,6 +70,14 @@ class Settings(BaseSettings):
     # Daily automatic import, local time "HH:MM"; empty disables. The importer is asked once a day and Firefly is
     # re-read 90 seconds later, the same as pressing Sync now.
     firefly_sync_at: str = "06:10"
+    # Monthly savings interest, posted the day before the last day of each month at INTEREST_POST_AT local time.
+    # The APY is looked up with INTEREST_SEARCH on DuckDuckGo then Bing; INTEREST_APY (percent) is the fallback
+    # when search fails and no rate has worked before. Empty INTEREST_ACCOUNT turns it off.
+    interest_account: str = "Marcus"
+    interest_revenue: str = "Marcus Interest"
+    interest_search: str = "Marcus by Goldman Sachs online savings account APY"
+    interest_apy: str = ""
+    interest_post_at: str = "09:00"
 
     # Plex
     plex_url: str = ""

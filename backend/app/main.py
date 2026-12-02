@@ -97,6 +97,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if state.sync_configured():
         state.spawn(state.sync_loop())
         log.info("daily bank import scheduled at %s local time", settings.firefly_sync_at)
+    if state.interest_configured():
+        state.spawn(state.interest_loop())
+        log.info("monthly %s interest scheduled for the day before month end at %s", settings.interest_account, settings.interest_post_at)
     try:
         yield
     finally:
