@@ -36,6 +36,9 @@ BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 APY_RE = re.compile(r"(\d{1,2}\.\d{1,2})\s*%\s*APY", re.IGNORECASE)
 MIN_AGREEING = 2  # a rate must appear at least this often in the results to be trusted
 SANE_APY = (Decimal("0.05"), Decimal("10"))
+CONTEXT_CHARS = 120  # how far before a rate the bank's name must appear for the rate to count
+OFFER_WORDS = re.compile(r"\b(cds?|certificates?|up to|bonus|promo\w*|checking|money market)\b", re.IGNORECASE)
+MAX_STEP = Decimal("0.75")  # a search rate further than this from the last good rate is treated as a misread
 
 
 def posting_day(year: int, month: int) -> date:
@@ -43,11 +46,20 @@ def posting_day(year: int, month: int) -> date:
     return date(year, month, calendar.monthrange(year, month)[1]) - timedelta(days=1)
 
 
-def apy_from_text(raw_html: str) -> Decimal | None:
-    """The APY most search results agree on (percent, e.g. 3.50), or None when nothing agrees."""
+def apy_from_text(raw_html: str, bank: str = "marcus") -> Decimal | None:
+    """The APY most search results agree on for the bank's savings account (percent, e.g. 3.50), or None.
+
+    A rate counts only when the bank's name appears shortly before it and no CD, checking, "up to" or
+    promotional wording sits between the two, so roundups listing other banks or products do not outvote it."""
     text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw_html, flags=re.S)
-    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
-    rates = [Decimal(m.group(1)) for m in APY_RE.finditer(text)]
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text)))
+    rates = []
+    for m in APY_RE.finditer(text):
+        before = text[max(0, m.start() - CONTEXT_CHARS) : m.start()]
+        named = before.lower().rfind(bank.lower())
+        if named < 0 or OFFER_WORDS.search(before[named:]):
+            continue
+        rates.append(Decimal(m.group(1)))
     rates = [r for r in rates if SANE_APY[0] <= r <= SANE_APY[1]]
     if not rates:
         return None
@@ -158,9 +170,25 @@ class FireflyInterest:
             "notes": notes,
         }
         body = {"apply_rules": False, "fire_webhooks": False, "error_if_duplicate_hash": True, "transactions": [split]}
-        resp = await request(self.client, "POST", self.base + "/transactions", json=body, service="Firefly")
+        # one attempt only: a retry after a timeout that Firefly did commit would be refused as a duplicate
+        resp = await request(self.client, "POST", self.base + "/transactions", json=body, retries=0, service="Firefly")
         resp.raise_for_status()
         return str(resp.json()["data"]["id"])
+
+
+async def find_posted(ff: FireflyInterest, account_id: str, year: int, month: int) -> bool:
+    """True when the month's interest deposit is already in Firefly, wherever in the month it is dated."""
+    first = date(year, month, 1)
+    last = date(year, month, calendar.monthrange(year, month)[1])
+    ext = external_id(account_id, year, month)
+    return any((s.get("external_id") or "") == ext for s in await ff.splits(account_id, first, last))
+
+
+async def month_posted(settings: Settings, year: int, month: int) -> bool:
+    """Whether the month's interest is already posted, without looking up a rate."""
+    async with make_client(timeout=30.0, headers=bearer_headers(settings.firefly_token, FIREFLY_ACCEPT)) as client:
+        ff = FireflyInterest(settings, client)
+        return await find_posted(ff, await ff.account_id(settings.interest_account), year, month)
 
 
 def balance_changes(splits: list[dict[str, Any]], account_id: str, skip_external: str) -> dict[date, Decimal]:
@@ -189,29 +217,42 @@ async def post_month(
         ff = FireflyInterest(settings, client)
         acct = await ff.account_id(settings.interest_account)
         ext = external_id(acct, year, month)
-        splits = await ff.splits(acct, start, last)
         record: dict[str, Any] = {"month": f"{year:04d}-{month:02d}", "account": settings.interest_account, "apy": f"{apy:.2f}", "apy_source": apy_source}
-        if any((s.get("external_id") or "") == ext for s in splits):
+        if await find_posted(ff, acct, year, month):
             return {**record, "posted": False, "skipped": "already posted"}
+        splits = await ff.splits(acct, start, last)
         opening = await ff.balance_on(acct, start - timedelta(days=1))
         amount = month_interest(opening, balance_changes(splits, acct, ext), start, last, apy)
         record.update(amount=f"{amount:.2f}", days=(last - start).days + 1, opening=f"{opening:.2f}")
         if amount <= 0 or dry_run:
             return {**record, "posted": False, "skipped": "dry run" if dry_run else "nothing earned"}
         notes = f"Computed by FrankensteinCentral: {apy:.2f}% APY ({apy_source}), daily compounding on daily balances {start} to {last}."
-        record["group_id"] = await ff.post_deposit(acct, settings.interest_revenue, posting_day(year, month), amount, ext, notes)
+        try:
+            record["group_id"] = await ff.post_deposit(acct, settings.interest_revenue, posting_day(year, month), amount, ext, notes)
+        except Exception:
+            # the request may have failed after Firefly saved it (a timeout, a proxy error): look before reporting failure
+            if await find_posted(ff, acct, year, month):
+                return {**record, "posted": True, "group_id": None}
+            raise
         return {**record, "posted": True}
 
 
 async def resolve_apy(settings: Settings, last_known: str | None) -> tuple[Decimal | None, str]:
-    """Search first; then the last rate that worked; then INTEREST_APY from .env."""
+    """Search first, checked against a reference rate; failing that, the reference itself.
+
+    The reference is INTEREST_APY when set (Anthony's own number wins), otherwise the last rate that worked.
+    A search result more than MAX_STEP away from it is taken as a misread roundup and not used."""
+    reference, ref_name = (
+        (Decimal(settings.interest_apy), "INTEREST_APY") if settings.interest_apy else (Decimal(last_known), "last known rate") if last_known else (None, "")
+    )
     apy, source = await lookup_apy(settings.interest_search)
+    if apy is not None and reference is not None and abs(apy - reference) > MAX_STEP:
+        source = f"{source} found {apy:.2f}%, too far from the {ref_name} {reference:.2f}%"
+        apy = None
     if apy is not None:
         return apy, f"search: {source}"
-    if last_known:
-        return Decimal(last_known), f"last known rate (search failed: {source})"
-    if settings.interest_apy:
-        return Decimal(settings.interest_apy), f"INTEREST_APY (search failed: {source})"
+    if reference is not None:
+        return reference, f"{ref_name} (search failed: {source})"
     return None, source
 
 

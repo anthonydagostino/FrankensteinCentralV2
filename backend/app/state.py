@@ -16,7 +16,7 @@ from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig
 from .db import Database
 from .integrations.firefly import trigger_importer
-from .integrations.interest import post_month, posting_day, resolve_apy
+from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
 from .services.attention import build_attention
 from .services.benefits.engine import BenefitsEngine, strip_internal
@@ -28,11 +28,12 @@ from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
 from .services.recurring import detect as detect_recurring
 from .settings import Settings
-from .util import iso, local_now, money, today_local, utcnow
+from .util import iso, local_now, local_tz, money, today_local, utcnow
 
 SYNC_LAST_KEY = "firefly_sync_last"
 INTEREST_LAST_KEY = "interest_last"
 INTEREST_APY_KEY = "interest_apy_last"
+INTEREST_RETRY_SECONDS = 3600
 
 
 def parse_clock(value: str) -> tuple[int, int] | None:
@@ -127,15 +128,21 @@ class AppState:
         return bool(s.firefly_url and s.firefly_token and s.interest_account) and not (integration is not None and integration.is_mocked())
 
     async def run_interest(self, year: int, month: int, reason: str = "schedule") -> dict[str, Any]:
-        """Look up the APY, post the month's interest if it is not there yet, and record the attempt."""
-        record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason}
+        """Post the month's interest if it is not there yet, and record the attempt.
+
+        Whether the month is already posted is checked before the rate is looked up, so a restart or a retry
+        of a finished month costs one Firefly read and no web search."""
+        record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason, "month": f"{year:04d}-{month:02d}"}
         try:
-            apy, source = await resolve_apy(self.settings, self.db.get_setting(INTEREST_APY_KEY))
-            if apy is None:
-                raise LookupError(f"no APY found ({source}); set INTEREST_APY in .env")
-            if source.startswith("search"):
-                self.db.set_setting(INTEREST_APY_KEY, str(apy))
-            record.update(await post_month(self.settings, year, month, apy, source), ok=True, error=None)
+            if await month_posted(self.settings, year, month):
+                record.update(account=self.settings.interest_account, posted=False, skipped="already posted", ok=True, error=None)
+            else:
+                apy, source = await resolve_apy(self.settings, self.db.get_setting(INTEREST_APY_KEY))
+                if apy is None:
+                    raise LookupError(f"no APY found ({source}); set INTEREST_APY in .env")
+                if source.startswith("search"):
+                    self.db.set_setting(INTEREST_APY_KEY, str(apy))
+                record.update(await post_month(self.settings, year, month, apy, source), ok=True, error=None)
         except Exception as exc:
             record.update(ok=False, error=f"{exc.__class__.__name__}: {exc}"[:200])
             log.warning("interest for %04d-%02d (%s) failed: %s", year, month, reason, record["error"])
@@ -145,30 +152,43 @@ class AppState:
             self.scheduler.trigger("firefly")
         return record
 
+    def interest_due(self, year: int, month: int) -> datetime:
+        """When a month's interest is posted: INTEREST_POST_AT local time on the day before month end."""
+        hour, minute = parse_clock(self.settings.interest_post_at) or (9, 0)
+        return datetime.combine(posting_day(year, month), time(hour, minute), tzinfo=local_tz())
+
+    async def interest_until_done(self, year: int, month: int, reason: str) -> None:
+        """Run the month, and after a failure retry hourly until the next month's posting time."""
+        nxt = (year + 1, 1) if month == 12 else (year, month + 1)
+        deadline = self.interest_due(*nxt)
+        while True:
+            record = await self.run_interest(year, month, reason)
+            if record["ok"] or utcnow() + timedelta(seconds=INTEREST_RETRY_SECONDS) >= deadline:
+                return
+            await asyncio.sleep(INTEREST_RETRY_SECONDS)
+            reason = "retry"
+
     async def interest_loop(self) -> None:
-        """Catch up the last month (and this one if its day has passed), then sleep until each posting day."""
-        parsed = parse_clock(self.settings.interest_post_at)
-        if parsed is None:
+        """Catch up the last month (and this one if its time has passed), then wake at each posting time.
+        Sleeps are measured in UTC so a daylight saving change cannot wake the loop an hour early."""
+        if parse_clock(self.settings.interest_post_at) is None:
             log.error("INTEREST_POST_AT must look like 09:00 (got %r); monthly interest is off", self.settings.interest_post_at)
             return
-        hour, minute = parsed
-
-        def due_in(year: int, month: int) -> datetime:
-            return datetime.combine(posting_day(year, month), time(hour, minute), tzinfo=local_now().tzinfo)
-
         now = local_now()
         prev = (now.year - 1, 12) if now.month == 1 else (now.year, now.month - 1)
         await self.run_interest(*prev, reason="catch up")
-        if now >= due_in(now.year, now.month):
-            await self.run_interest(now.year, now.month, reason="catch up")
+        if now >= self.interest_due(now.year, now.month):
+            await self.interest_until_done(now.year, now.month, reason="catch up")
         while True:
             now = local_now()
             year, month = now.year, now.month
-            if now >= due_in(year, month):
+            if now >= self.interest_due(year, month):
                 year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-            await asyncio.sleep((due_in(year, month) - now).total_seconds())
+            due = self.interest_due(year, month)
+            while (wait := (due - utcnow()).total_seconds()) > 0:
+                await asyncio.sleep(wait)
             if self.interest_configured():
-                await self.run_interest(year, month)
+                await self.interest_until_done(year, month, reason="schedule")
 
     def interest_status(self) -> dict[str, Any]:
         try:
