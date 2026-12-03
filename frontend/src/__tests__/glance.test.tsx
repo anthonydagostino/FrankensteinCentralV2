@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   BenefitsData,
   BucketData,
@@ -32,6 +32,18 @@ import { GlancePage } from "../pages/Glance";
 import { KioskFrame } from "../pages/Kiosk";
 
 const NOW = new Date("2026-11-12T14:00:00Z"); // 9:00 AM New York
+
+// jsdom has no ResizeObserver; Recharts ResponsiveContainer needs one to mount
+beforeAll(() => {
+  if (!("ResizeObserver" in globalThis)) {
+    class ResizeObserverStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
+  }
+});
 
 function env<T>(module: string, data: T, extra: Partial<Envelope<T>> = {}): Envelope<T> {
   return { module, status: "ok", configured: true, fetched_at: NOW.toISOString(), stale: false, error: null, data, setup_hint: null, ...extra };
@@ -555,6 +567,21 @@ const seedAll = (qc: QueryClient) => {
       today: "2026-11-12",
       latest_day: "2026-11-12",
       synced_today: true,
+      nights_in_window: 14,
+      has_data: true,
+      verdict: {
+        verdict: "light",
+        title: "Go light: Legs A",
+        reason: "Half recovered.",
+        factors: ["readiness 66", "slept 7h 12m"],
+        session: "Legs A",
+        trained_today: false,
+      },
+      health: {
+        status: "watch",
+        signals: [{ key: "temperature", label: "Body temperature +0.6°", detail: "over your baseline" }],
+        advice: "One sign of strain: nothing to act on yet, keep an eye on it tomorrow.",
+      },
       sleep: {
         score: 82,
         contributors: {},
@@ -602,7 +629,7 @@ describe("GlancePage", () => {
 
   it("shows every section with the headline numbers", () => {
     renderGlance(seedAll);
-    for (const name of ["Calendar", "Weather", "Money", "Trains", "Lock-In", "Amex benefits", "Home", "Attention"]) {
+    for (const name of ["Calendar", "Weather", "Money", "Trains", "Lock-In", "Amex benefits", "Bucket list", "Health (Oura)", "Home", "Attention"]) {
       expect(screen.getByLabelText(name)).toBeTruthy();
     }
     expect(screen.getByText("Standup")).toBeTruthy();
@@ -611,9 +638,16 @@ describe("GlancePage", () => {
     expect(screen.getByText("$25,311")).toBeTruthy();
     expect(screen.getByText("15% above last month")).toBeTruthy();
     expect(screen.getByText("3 / 6")).toBeTruthy();
-    expect(screen.getByLabelText("Oura")).toBeTruthy();
-    expect(screen.getByText("7h 12m")).toBeTruthy();
-    expect(screen.getByText("48 ms")).toBeTruthy();
+    expect(screen.getByLabelText("Health (Oura)")).toBeTruthy(); // the kiosk panel
+    expect(screen.getByLabelText("Oura summary")).toBeTruthy(); // the row inside Lock-In for three-column screens
+    expect(screen.getAllByText("7h 12m").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("48 ms").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Sleep stages")).toBeTruthy();
+    expect(screen.getByText("Go light")).toBeTruthy();
+    expect(screen.getByText("readiness 66, slept 7h 12m")).toBeTruthy();
+    expect(screen.getByLabelText("Health (Oura)")).toBeTruthy();
+    expect(screen.getByText("One sign of strain")).toBeTruthy();
+    expect(screen.getByText("Body temperature +0.6°")).toBeTruthy();
     expect(screen.getByText("Netflix went up")).toBeTruthy();
     expect(screen.getByText("Heat for anthony")).toBeTruthy();
     expect(screen.getByText("Dunkin")).toBeTruthy();

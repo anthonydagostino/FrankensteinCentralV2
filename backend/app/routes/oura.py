@@ -7,10 +7,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from ..auth import require_read, require_write
+from ..auth import kiosk_token_valid, require_read, require_write
 from ..deps import get_state
 from ..integrations.base import TokenRejected, describe_error
 from ..integrations.oura import OuraIntegration
+from ..services.body import health_signals, training_verdict
 from ..state import AppState
 
 router = APIRouter(prefix="/api/oura", tags=["oura"])
@@ -33,9 +34,36 @@ def redirect_uri(request: Request, state: AppState) -> str:
     return f"{proto}://{host}/api/oura/callback"
 
 
+def with_readings(state: AppState, env: dict[str, Any]) -> dict[str, Any]:
+    """The cached Oura payload plus the two readings computed on it: today's lift verdict and the health signals."""
+    data = env.get("data")
+    if isinstance(data, dict):
+        env["data"] = {**data, "verdict": training_verdict(data, state.cache.data("lockin")), "health": health_signals(data)}
+    return env
+
+
 @router.get("", dependencies=[Depends(require_read)])
 async def oura(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("oura")
+    return with_readings(state, state.cache.envelope("oura"))
+
+
+@router.get("/verdict")
+async def verdict(request: Request, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Today's lift verdict for other apps on the LAN (Lock-In). A dashboard cookie works, and so does the kiosk
+    token as a bearer header, so a server with no browser can ask: Authorization: Bearer <KIOSK_TOKEN>."""
+    from ..auth import auth_mode
+
+    header = request.headers.get("authorization") or ""
+    token_ok = header.lower().startswith("bearer ") and kiosk_token_valid(header[7:].strip())
+    if auth_mode(request) is None and not token_ok:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    data = state.cache.data("oura")
+    return {
+        "ok": True,
+        "fetched_at": state.cache.envelope("oura").get("fetched_at"),
+        "verdict": training_verdict(data, state.cache.data("lockin")),
+        "health": health_signals(data),
+    }
 
 
 @router.get("/auth/status", dependencies=[Depends(require_read)])

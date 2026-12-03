@@ -401,6 +401,7 @@ export interface OuraSeriesPoint {
   total_sleep_min: number | null;
   average_hrv: number | null;
   lowest_heart_rate: number | null;
+  average_breath?: number | null;
   temperature_deviation: number | null;
 }
 export interface OuraWorkout {
@@ -413,6 +414,19 @@ export interface OuraWorkout {
   distance_m: number | null;
   intensity: "easy" | "moderate" | "hard" | null;
   source: string | null;
+}
+export interface OuraVerdict {
+  verdict: "go" | "light" | "rest" | "unknown";
+  title: string;
+  reason: string;
+  factors: string[];
+  session: string | null;
+  trained_today: boolean;
+}
+export interface OuraHealth {
+  status: "clear" | "watch" | "alert" | "stale" | "unknown";
+  signals: { key: string; label: string; detail: string }[];
+  advice: string | null;
 }
 export interface OuraData {
   today: string;
@@ -451,6 +465,9 @@ export interface OuraData {
   workouts: OuraWorkout[];
   series: OuraSeriesPoint[];
   generated_at: string;
+  /** Computed by the dashboard on the way out: today's lift verdict and the health signals. */
+  verdict?: OuraVerdict;
+  health?: OuraHealth;
 }
 export interface OuraAuthStatus {
   configured: boolean;

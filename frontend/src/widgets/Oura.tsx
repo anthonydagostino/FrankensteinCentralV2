@@ -6,7 +6,7 @@ import type { OuraData } from "../api/types";
 import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { formatDateOnly, formatTime } from "../lib/format";
-import { hoursMinutes, scoreLabel, scoreTone, stageShares, tempDelta, weekAverage } from "../lib/oura";
+import { HEALTH_TONE, VERDICT_TONE, healthTitle, hoursMinutes, scoreLabel, scoreTone, stageShares, tempDelta, weekAverage } from "../lib/oura";
 import { TOOLTIP_STYLE } from "../lib/ui";
 
 const TONE_TEXT = { good: "text-accent", ok: "text-ink-200", warn: "text-amber-300" } as const;
@@ -55,6 +55,36 @@ function Body({ data }: { data: OuraData }) {
   return (
     <div className="space-y-4">
       {!data.synced_today && <Chip tone="warn">Last synced night: {formatDateOnly(data.latest_day, "EEE MMM d")}</Chip>}
+      {(data.verdict || data.health) && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {data.verdict && (
+            <div className="rounded-lg bg-ink-800/50 p-3" aria-label="Today's verdict">
+              <div className="flex items-center gap-2">
+                <Chip tone={VERDICT_TONE[data.verdict.verdict]}>
+                  {data.verdict.verdict === "unknown" ? "no verdict" : data.verdict.verdict === "go" ? "lift" : data.verdict.verdict}
+                </Chip>
+                <span className="text-sm font-medium text-ink-200">{data.verdict.title}</span>
+              </div>
+              <p className="mt-1 text-xs text-ink-400">{data.verdict.reason}</p>
+            </div>
+          )}
+          {data.health && (
+            <div className="rounded-lg bg-ink-800/50 p-3" aria-label="Health signals">
+              <Chip tone={HEALTH_TONE[data.health.status]}>{healthTitle(data.health)}</Chip>
+              {data.health.signals.length > 0 && (
+                <ul className="mt-1 text-xs text-ink-300">
+                  {data.health.signals.map((sig) => (
+                    <li key={sig.key}>
+                      {sig.label} <span className="text-ink-500">{sig.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {data.health.advice && <p className="mt-1 text-xs text-ink-400">{data.health.advice}</p>}
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2">
         <Score label="Readiness" score={data.readiness?.score} icon={<Zap size={12} />} />
         <Score label="Sleep" score={data.sleep?.score} icon={<Moon size={12} />} />

@@ -64,3 +64,16 @@ export function weekAverage(
   if (values.length < 3) return null;
   return Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10;
 }
+
+export const VERDICT_TONE = { go: "good", light: "warn", rest: "bad", unknown: "neutral" } as const;
+export const HEALTH_TONE = { clear: "good", watch: "warn", alert: "bad", stale: "neutral", unknown: "neutral" } as const;
+export const healthTitle = (h: OuraData["health"] | undefined): string =>
+  !h || h.status === "unknown"
+    ? "No reading yet"
+    : h.status === "stale"
+      ? "Ring not synced"
+      : h.status === "clear"
+        ? "All clear"
+        : h.status === "watch"
+          ? "One sign of strain"
+          : "Body under strain";
