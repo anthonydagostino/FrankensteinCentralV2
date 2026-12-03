@@ -589,6 +589,25 @@ describe("GlancePage", () => {
     expect(screen.getByText("All clear")).toBeTruthy();
   });
 
+  it("keeps the page up when the forecast failed and the location has alerts only", () => {
+    const alertsOnly: WeatherData = { ...weather, current: undefined, next_12h: undefined, daily: undefined, badges: undefined };
+    renderGlance((qc) => {
+      seedAll(qc);
+      qc.setQueryData(["weather", undefined], env("weather", alertsOnly, { status: "degraded", error: "NYC: Open-Meteo returned HTTP 503" }));
+    });
+    expect(screen.getByText("No weather data")).toBeTruthy();
+    expect(screen.getByText("Standup")).toBeTruthy();
+  });
+  it("empties one panel when its payload cannot be read", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderGlance((qc) => {
+      seedAll(qc);
+      qc.setQueryData(["finance"], env("finance", {}));
+    });
+    expect(screen.getByText("No finance data")).toBeTruthy();
+    expect(screen.getByText("Standup")).toBeTruthy();
+    log.mockRestore();
+  });
   it("the full dashboard button clears the saved choice and leaves the view", () => {
     writeViewMode("glance");
     renderGlance(seedAll);

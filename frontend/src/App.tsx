@@ -35,6 +35,8 @@ const queryClient = new QueryClient({
 });
 
 const KIOSK_RELOAD_MS = 6 * 60 * 60 * 1000;
+/** A page that failed to render tries again by itself, so the wall monitor recovers once the data does. */
+const CRASH_RETRY_MS = 30_000;
 
 /** The kiosk route: locked until the kiosk cookie is present, then the glance view (one screen, no scrolling) with the cursor hidden when idle. */
 function KioskGate() {
@@ -103,7 +105,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <ErrorBoundary name="FrankensteinCentral">
+        <ErrorBoundary name="FrankensteinCentral" retryMs={CRASH_RETRY_MS}>
           <Routes>
             <Route path="/kiosk" element={<KioskGate />} />
             <Route path="/*" element={<Shell />} />

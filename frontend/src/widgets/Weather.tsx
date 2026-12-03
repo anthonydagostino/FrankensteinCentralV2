@@ -2,12 +2,13 @@ import { ChevronDown, Droplets, MapPin, Wind } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useSaveSettings, useWeather } from "../api/hooks";
-import type { WeatherAlert, WeatherData } from "../api/types";
+import type { WeatherAlert, WeatherData, WeatherForecast } from "../api/types";
 import { Card } from "../components/Card";
 import { Chip } from "../components/Bars";
 import { SEVERITY_CLASS, TOOLTIP_STYLE } from "../lib/ui";
 import { formatDateOnly, formatHour } from "../lib/format";
 import { DynamicIcon } from "../lib/icons";
+import { hasForecast } from "../lib/weather";
 
 const BADGE_LABEL: Record<string, string> = { umbrella: "Umbrella", wind: "Windy", freeze: "Freeze tonight", uv: "High UV" };
 
@@ -45,15 +46,23 @@ function AlertBanner({ alert }: { alert: WeatherAlert }) {
 }
 
 export function WeatherBody({ data, kiosk }: { data: WeatherData; kiosk?: boolean }) {
-  const unitT = data.units === "metric" ? "°C" : "°F";
-  const unitW = data.units === "metric" ? "km/h" : "mph";
-  const hours = useMemo(() => data.next_12h.map((h) => ({ ...h, label: formatHour(h.time) })), [data.next_12h]);
   return (
     <div className="space-y-3">
       {data.alerts.map((a, i) => (
         <AlertBanner key={a.id ?? `${a.event}-${i}`} alert={a} />
       ))}
       {data.alerts_error && <p className="text-[11px] text-amber-300">Alerts unavailable: {data.alerts_error}</p>}
+      {hasForecast(data) ? <Forecast data={data} kiosk={kiosk} /> : <p className="text-sm text-ink-400">No forecast for {data.location} right now</p>}
+    </div>
+  );
+}
+
+function Forecast({ data, kiosk }: { data: WeatherData & WeatherForecast; kiosk?: boolean }) {
+  const unitT = data.units === "metric" ? "°C" : "°F";
+  const unitW = data.units === "metric" ? "km/h" : "mph";
+  const hours = useMemo(() => data.next_12h.map((h) => ({ ...h, label: formatHour(h.time) })), [data.next_12h]);
+  return (
+    <>
       <div className="flex items-center gap-4">
         <DynamicIcon name={data.current.icon} size={kiosk ? 72 : 52} className="text-accent" />
         <div>
@@ -114,7 +123,7 @@ export function WeatherBody({ data, kiosk }: { data: WeatherData; kiosk?: boolea
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -16,8 +17,9 @@ from app.integrations.docker_proxy import DockerIntegration
 from app.integrations.firefly import FireflyIntegration, add_tags_to_group
 from app.integrations.plex import PlexIntegration
 from app.integrations.vaultwarden import VaultwardenIntegration
-from app.integrations.weather import WeatherIntegration
+from app.integrations.weather import WeatherIntegration, _shift_forecast_dates
 from app.settings import Settings
+from app.util import utcnow
 
 
 def settings(**overrides) -> Settings:
@@ -146,6 +148,45 @@ async def test_weather_nws_failure_is_degraded():
     data = exc.value.data
     assert data["locations"]["Toms River"]["current"]["temp"] == 58
     assert data["locations"]["Toms River"]["alerts"] == []
+
+
+@respx.mock
+async def test_weather_one_location_failing_keeps_its_last_forecast():
+    config = get_dashboard_config()
+    failing, healthy = config.weather.locations[0], config.weather.locations[1]
+    forecast = _shift_forecast_dates(load_fixture("weather/open_meteo.json"), utcnow())
+    respx.get("https://api.open-meteo.com/v1/forecast", params__contains={"latitude": str(failing.lat)}).mock(return_value=httpx.Response(503))
+    respx.get("https://api.open-meteo.com/v1/forecast").mock(return_value=httpx.Response(200, json=forecast))
+    respx.get("https://air-quality-api.open-meteo.com/v1/air-quality").mock(return_value=httpx.Response(200, json={"current": {"us_aqi": 30}}))
+    respx.get("https://api.weather.gov/alerts/active").mock(return_value=httpx.Response(200, json={"features": []}))
+    integration = WeatherIntegration(settings(), config)
+
+    integration._forecast_cache[failing.name] = (utcnow() - timedelta(minutes=20), forecast)  # past the TTL, so it is asked for again
+    with pytest.raises(Degraded) as exc:
+        await integration.fetch()
+    kept = exc.value.data["locations"][failing.name]
+    assert kept["current"]["temp"] == 58
+    assert len(kept["daily"]) == 7
+    assert "503" in kept["forecast_error"]
+
+    integration._forecast_cache[failing.name] = (utcnow() - timedelta(hours=7), forecast)  # too old to stand in
+    with pytest.raises(Degraded) as exc:
+        await integration.fetch()
+    assert "current" not in exc.value.data["locations"][failing.name]
+    assert "current" in exc.value.data["locations"][healthy.name]
+
+
+@respx.mock
+async def test_weather_total_outage_is_an_error_so_the_cache_shows_its_age():
+    config = get_dashboard_config()
+    respx.get("https://api.open-meteo.com/v1/forecast").mock(return_value=httpx.Response(503))
+    respx.get("https://air-quality-api.open-meteo.com/v1/air-quality").mock(return_value=httpx.Response(503))
+    respx.get("https://api.weather.gov/alerts/active").mock(return_value=httpx.Response(200, json={"features": []}))
+    integration = WeatherIntegration(settings(), config)
+    for loc in config.weather.locations:
+        integration._forecast_cache[loc.name] = (utcnow() - timedelta(minutes=20), load_fixture("weather/open_meteo.json"))
+    with pytest.raises(RuntimeError, match="503"):
+        await integration.fetch()
 
 
 @respx.mock

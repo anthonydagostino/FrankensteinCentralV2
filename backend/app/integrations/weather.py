@@ -21,6 +21,7 @@ AIR_QUALITY = "https://air-quality-api.open-meteo.com/v1/air-quality"
 NWS_ALERTS = "https://api.weather.gov/alerts/active"
 
 FORECAST_TTL = 15 * 60
+FORECAST_FALLBACK_TTL = 6 * 60 * 60  # how old a forecast may be and still stand in while Open-Meteo is failing
 
 FIXTURE_ANCHOR = "2026-10-20"
 
@@ -201,6 +202,16 @@ class WeatherIntegration(BaseIntegration):
         self._forecast_cache[loc.name] = (now, raw)
         return raw
 
+    def _last_good_forecast(self, loc: Location, now: datetime, units: str) -> dict[str, Any]:
+        """The previous forecast re-read for the current hour, or nothing when there is none recent enough."""
+        cached = self._forecast_cache.get(loc.name)
+        if not cached or not fresh(cached[0], now, FORECAST_FALLBACK_TTL):
+            return {}
+        forecast = parse_forecast(cached[1], now, units)
+        today = now.astimezone(local_tz()).date().isoformat()
+        forecast["daily"] = [d for d in forecast["daily"] if d["date"] >= today]  # the outage may span midnight
+        return forecast
+
     async def _aqi(self, client: httpx.AsyncClient, loc: Location, now: datetime) -> int | None:
         cached = self._aqi_cache.get(loc.name)
         if cached and (now - cached[0]).total_seconds() < FORECAST_TTL * 4:
@@ -228,16 +239,19 @@ class WeatherIntegration(BaseIntegration):
         units = self.config.weather.units
         out: dict[str, dict[str, Any]] = {}
         errors: list[str] = []
+        forecasts = 0
         async with make_client() as client:
             for loc in self.config.weather.locations:
                 entry: dict[str, Any] = {"location": loc.name, "lat": loc.lat, "lon": loc.lon}
                 try:
                     raw = await self._forecast(client, loc, now)
                     entry.update(parse_forecast(raw, now, units))
+                    forecasts += 1
                 except Exception as exc:
                     # alerts are independent of the forecast, so the location still lists with its warnings
                     errors.append(f"{loc.name}: {describe_error(exc, 'Open-Meteo')}")
                     entry["forecast_error"] = errors[-1]
+                    entry.update(self._last_good_forecast(loc, now, units))
                 try:
                     entry["alerts"] = await self._alerts(client, loc)
                 except Exception as exc:
@@ -247,7 +261,7 @@ class WeatherIntegration(BaseIntegration):
                 entry["aqi"] = await self._aqi(client, loc, now)
                 out[loc.name] = entry
         data = {"locations": out, "default": self.config.weather.default_location.name, "units": units}
-        if not any("current" in e for e in out.values()):
+        if not forecasts:  # nothing new at all: the cache keeps the last good payload and its real age
             raise RuntimeError("; ".join(errors) or "no forecast")
         if errors:
             raise Degraded(data, "; ".join(errors))

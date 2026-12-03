@@ -58,14 +58,18 @@ export interface WeatherAlert {
   expires: string | null;
   area: string | null;
 }
-export interface WeatherData {
-  location: string;
+export interface WeatherForecast {
   current: WeatherCurrent;
   next_12h: WeatherHour[];
   daily: WeatherDay[];
+  badges: string[];
+}
+/** The forecast fields are absent when Open-Meteo failed for this location; its alerts still arrive. */
+export interface WeatherData extends Partial<WeatherForecast> {
+  location: string;
+  forecast_error?: string;
   alerts: WeatherAlert[];
   alerts_error?: string;
-  badges: string[];
   aqi: number | null;
   available: string[];
   units: "imperial" | "metric";

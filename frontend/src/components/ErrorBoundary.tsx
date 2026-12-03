@@ -4,6 +4,8 @@ interface Props {
   /** Shown in the fallback so the user knows which widget failed. */
   name: string;
   children: ReactNode;
+  /** Try again on its own after this long, for screens nobody is there to click. */
+  retryMs?: number;
 }
 
 interface State {
@@ -16,6 +18,7 @@ interface State {
  */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
+  private retryTimer?: number;
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
@@ -23,6 +26,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`[${this.props.name}] render failed`, error, info.componentStack);
+    window.clearTimeout(this.retryTimer);
+    if (this.props.retryMs) this.retryTimer = window.setTimeout(() => this.setState({ error: null }), this.props.retryMs);
+  }
+
+  componentWillUnmount() {
+    window.clearTimeout(this.retryTimer);
   }
 
   componentDidUpdate(prev: Props) {
