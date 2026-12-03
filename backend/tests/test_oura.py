@@ -236,6 +236,32 @@ async def test_fetch_is_degraded_when_a_side_collection_fails_and_errors_when_th
 
 
 @respx.mock
+async def test_a_403_skips_only_that_collection_and_names_the_scope(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
+    db, auth = connected_db(tmp_path)
+    fx = load_fixture("oura/oura.json")
+    mock_api({k: v for k, v in fx.items() if k not in ("daily_spo2", "vO2_max")})
+    respx.get(f"{API}/v2/usercollection/daily_spo2").mock(return_value=httpx.Response(403, json={"detail": "forbidden"}))
+    respx.get(f"{API}/v2/usercollection/vO2_max").mock(return_value=httpx.Response(403, json={"detail": "forbidden"}))
+    with pytest.raises(Degraded) as deg:
+        await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
+    assert deg.value.data["sleep"] and deg.value.data["spo2"] is None and deg.value.data["vo2_max"] is None
+    assert "daily_spo2: not granted" in deg.value.message and "vO2_max: not granted" in deg.value.message
+    assert auth.connected(), "a missing scope must not throw the token away"
+
+
+@respx.mock
+async def test_a_401_clears_the_pair_and_asks_to_reconnect(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
+    db, auth = connected_db(tmp_path)
+    mock_api(load_fixture("oura/oura.json"))
+    respx.get(f"{API}/v2/usercollection/daily_sleep").mock(return_value=httpx.Response(401, json={"detail": "expired"}))
+    with pytest.raises(TokenRejected, match="Connect Oura"):
+        await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
+    assert not auth.connected()
+
+
+@respx.mock
 async def test_fetch_without_membership_is_a_clear_error(tmp_path, monkeypatch):
     monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
     db, _ = connected_db(tmp_path)

@@ -108,13 +108,15 @@ async def request(
     *,
     retries: int = 2,
     service: str = "service",
+    raise_on_auth: bool = True,
     **kwargs: Any,
 ) -> httpx.Response:
     """Request with retries on 5xx and network errors.
 
     A 401/403 raises TokenRejected immediately, but only when the call carried credentials: an
     anonymous call (NWS, a locked down docker-socket-proxy endpoint) gets the response back so the
-    caller can report the real status code.
+    caller can report the real status code. `raise_on_auth=False` hands a 401/403 back as well, for a
+    caller that tells an expired token (401) from a scope it was not granted (403).
     """
     sent = {k.lower() for k in client.headers} | {k.lower() for k in (kwargs.get("headers") or {})}
     authed = any(h in sent for h in CREDENTIAL_HEADERS)
@@ -128,7 +130,7 @@ async def request(
                 await asyncio.sleep(0.5 * (2**attempt) + random.random() * 0.3)
                 continue
             raise ConnectionError(f"{service} unreachable: {exc.__class__.__name__}") from exc
-        if authed and resp.status_code in (401, 403):
+        if authed and raise_on_auth and resp.status_code in (401, 403):
             raise TokenRejected(f"{service}: token rejected, regenerate it and update .env")
         if resp.status_code >= 500 and attempt < retries:
             last_exc = httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
