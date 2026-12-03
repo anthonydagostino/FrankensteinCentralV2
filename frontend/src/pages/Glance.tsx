@@ -72,6 +72,16 @@ function Panel({
   );
 }
 
+/** One module's bad payload empties its own panel instead of taking down the page. */
+function safely<T>(module: string, derive: () => T, fallback: T): T {
+  try {
+    return derive();
+  } catch (error) {
+    console.error(`[glance] ${module} payload could not be read`, error);
+    return fallback;
+  }
+}
+
 const Empty = ({ text }: { text: string }) => <p className="text-sm text-ink-500">{text}</p>;
 
 /** One direction of the train board: departure time, minutes away, status, and whether it runs through. */
@@ -125,13 +135,13 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const containers = useContainers();
 
   const items = attention.data?.data?.items ?? [];
-  const events = upcomingEvents(calendar.data?.data, now, 5);
-  const w = weatherGlance(weather.data?.data);
-  const money = moneyGlance(finance.data?.data);
-  const train = trainingGlance(training.data?.data);
-  const cards = benefitSummary(benefits.data?.data);
-  const trains = transitGlance(transit.data?.data, now);
-  const home = homeGlance(plex.data?.data, vault.data?.data, containers.data?.data);
+  const events = safely("calendar", () => upcomingEvents(calendar.data?.data, now, 5), []);
+  const w = safely("weather", () => weatherGlance(weather.data?.data), null);
+  const money = safely("finance", () => moneyGlance(finance.data?.data), null);
+  const train = safely("lockin", () => trainingGlance(training.data?.data), null);
+  const cards = safely("benefits", () => benefitSummary(benefits.data?.data), []);
+  const trains = safely("transit", () => transitGlance(transit.data?.data, now), null);
+  const home = safely("home", () => homeGlance(plex.data?.data, vault.data?.data, containers.data?.data), homeGlance(null, null, null));
   const [time, ampm, day] = formatInTimeZone(now, TZ, "h:mm|a|EEEE, MMMM d").split("|");
 
   return (

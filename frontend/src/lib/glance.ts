@@ -11,6 +11,7 @@ import type {
   VaultData,
   WeatherData,
 } from "../api/types";
+import { hasForecast } from "./weather";
 
 /** The glance view: one fixed screen of the few numbers worth a look on the way out the door. Pure helpers live here. */
 
@@ -149,7 +150,7 @@ export interface WeatherGlance {
 
 /** Now, today's range, every other hour of the next ten, the next three days, and how many alerts are active. */
 export function weatherGlance(w: WeatherData | null | undefined): WeatherGlance | null {
-  if (!w) return null;
+  if (!w || !hasForecast(w)) return null;
   const today = w.daily[0];
   return {
     temp: w.current.temp,
