@@ -16,13 +16,13 @@ import {
   useVault,
   useWeather,
 } from "../api/hooks";
-import type { Envelope, PublicConfig } from "../api/types";
+import type { Envelope, OuraData, PublicConfig } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Money } from "../components/Money";
 import { PrivacyToggle } from "../components/PrivacyToggle";
 import { BucketRows } from "../components/BucketList";
 import { useKiosk } from "../lib/kioskContext";
-import { ouraGlance } from "../lib/oura";
+import { HEALTH_TONE, healthTitle, hoursMinutes, ouraGlance, scoreTone, stageShares, tempDelta } from "../lib/oura";
 import { formatDateOnly, formatHour, formatTime, greeting } from "../lib/format";
 import { benefitSummary, homeGlance, moneyGlance, trainingGlance, transitGlance, upcomingEvents, weatherGlance, writeViewMode } from "../lib/glance";
 import type { TransitRow } from "../lib/glance";
@@ -31,7 +31,7 @@ import { PANEL_CLASS, SEVERITY_CLASS } from "../lib/ui";
 import { useNow } from "../lib/useNow";
 import { TZ } from "../lib/format";
 import { formatInTimeZone } from "date-fns-tz";
-import { Bar, BarChart, ResponsiveContainer } from "recharts";
+import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, YAxis } from "recharts";
 import { ProgressBar } from "../components/Bars";
 
 /** A panel that never grows the page: content past its box is clipped, not scrolled. */
@@ -85,6 +85,109 @@ function safely<T>(module: string, derive: () => T, fallback: T): T {
 }
 
 const Empty = ({ text }: { text: string }) => <p className="text-sm text-ink-500">{text}</p>;
+
+const SCORE_TEXT = { good: "text-accent", ok: "text-ink-200", warn: "text-amber-300" } as const;
+const STAGE_BG = { deep: "bg-indigo-400", rem: "bg-sky-400", light: "bg-ink-500", awake: "bg-amber-300/70" } as const;
+
+/** The ring on the kiosk: three scores, last night's stage bar, four vitals, and a 14 day readiness line. */
+function OuraPanel({ data }: { data: OuraData }) {
+  const night = data.sleep?.night ?? null;
+  const stages = stageShares(night);
+  const scores: [string, number | null | undefined][] = [
+    ["Readiness", data.readiness?.score],
+    ["Sleep", data.sleep?.score],
+    ["Activity", data.activity?.score],
+  ];
+  const vitals: [string, string][] = [
+    ["HRV", night?.average_hrv != null ? `${night.average_hrv} ms` : "--"],
+    ["Resting HR", night?.lowest_heart_rate != null ? `${night.lowest_heart_rate} bpm` : "--"],
+    ["Body temp", tempDelta(data.readiness?.temperature_deviation)],
+    ["SpO2", data.spo2?.average != null ? `${data.spo2.average.toFixed(1)}%` : "--"],
+  ];
+  return (
+    <div className="flex h-full flex-col justify-between gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        {scores.map(([label, score]) => {
+          const tone = scoreTone(score);
+          return (
+            <div key={label} className="rounded-lg bg-ink-800/50 px-3 py-2">
+              <div className="text-[11px] uppercase tracking-wide text-ink-400">{label}</div>
+              <div className={`tabular text-3xl font-semibold ${tone ? SCORE_TEXT[tone] : "text-ink-500"}`}>{score ?? "--"}</div>
+            </div>
+          );
+        })}
+      </div>
+      {night && (
+        <div>
+          <div className="flex items-baseline justify-between text-xs text-ink-400">
+            <span>
+              {!data.synced_today ? `${formatDateOnly(data.latest_day, "EEE")} night` : "Last night"}
+              {night.bedtime_start && night.bedtime_end ? ` ${formatTime(night.bedtime_start)} to ${formatTime(night.bedtime_end)}` : ""}
+            </span>
+            <span className="tabular text-base text-ink-200">{hoursMinutes(night.total_sleep_min)}</span>
+          </div>
+          {stages.length > 0 && (
+            <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-ink-800" aria-label="Sleep stages">
+              {stages.map((s) => (
+                <div key={s.key} className={STAGE_BG[s.key]} style={{ width: `${s.pct}%` }} title={`${s.label} ${hoursMinutes(s.min)}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="grid grid-cols-4 gap-2">
+        {vitals.map(([label, value]) => (
+          <div key={label}>
+            <div className="text-[11px] text-ink-400">{label}</div>
+            <div className="tabular whitespace-nowrap text-base text-ink-200">{value}</div>
+          </div>
+        ))}
+      </div>
+      {data.series.length > 1 && (
+        <div className="h-16" aria-label="Readiness, 14 days">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data.series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+              <YAxis domain={[40, 100]} hide />
+              <Area
+                type="monotone"
+                dataKey="readiness_score"
+                stroke="#4ade80"
+                fill="#4ade80"
+                fillOpacity={0.15}
+                strokeWidth={1.5}
+                isAnimationActive={false}
+                connectNulls
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      <div className="rounded-lg bg-ink-800/50 px-3 py-2" aria-label="Health signals">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-sm text-ink-200">
+            <Chip tone={HEALTH_TONE[data.health?.status ?? "unknown"]}>{healthTitle(data.health)}</Chip>
+            {data.stress?.day_summary && <span className="text-xs text-ink-400">stress {data.stress.day_summary}</span>}
+          </span>
+          {data.battery?.level != null && (
+            <span className={`text-xs ${data.battery.level <= 20 && !data.battery.charging ? "text-amber-300" : "text-ink-500"}`}>
+              Ring {data.battery.level}%
+            </span>
+          )}
+        </div>
+        {data.health && data.health.signals.length > 0 && (
+          <ul className="mt-1 space-y-0.5 text-xs text-ink-300">
+            {data.health.signals.slice(0, 3).map((sig) => (
+              <li key={sig.key}>
+                {sig.label} <span className="text-ink-500">{sig.detail}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {data.health?.advice && <div className="mt-1 text-xs text-ink-400">{data.health.advice}</div>}
+      </div>
+    </div>
+  );
+}
 
 /** One direction of the train board: departure time, minutes away, status, and whether it runs through. */
 function TrainBoard({ heading, rows }: { heading: string; rows: TransitRow[] }) {
@@ -145,6 +248,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const cards = safely("benefits", () => benefitSummary(benefits.data?.data), []);
   const trains = safely("transit", () => transitGlance(transit.data?.data, now), null);
   const ring = safely("oura", () => ouraGlance(oura.data?.data), null);
+  const verdict = oura.data?.data?.verdict ?? null;
   const home = safely("home", () => homeGlance(plex.data?.data, vault.data?.data, containers.data?.data), homeGlance(null, null, null));
   const [time, ampm, day] = formatInTimeZone(now, TZ, "h:mm|a|EEEE, MMMM d").split("|");
 
@@ -383,7 +487,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                 </div>
               </div>
               {ring && (
-                <div className="grid grid-cols-4 gap-2 short:hidden" aria-label="Oura">
+                <div className="grid grid-cols-4 gap-2 short:hidden 2xl:hidden" aria-label="Oura summary">
                   {[
                     ["Readiness", ring.readiness == null ? "--" : String(ring.readiness), ring.synced ? "last night" : "not synced"],
                     ["Sleep", ring.sleep == null ? "--" : String(ring.sleep), ring.slept],
@@ -427,12 +531,33 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                     </div>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0" aria-label="Today's verdict">
                   <div className="text-xs text-ink-400">Today</div>
-                  <div className="text-2xl text-ink-200">{train.trained_today ? "Trained" : train.next ? train.next : "Rest"}</div>
-                  <div className={`text-xs ${train.weighed_today ? "text-ink-500" : "text-amber-300"}`}>
-                    {train.weighed_today ? "Weighed in" : "No weigh-in yet"}
-                  </div>
+                  {verdict && verdict.verdict !== "unknown" ? (
+                    <>
+                      <div
+                        className={`truncate text-2xl ${verdict.verdict === "go" ? "text-accent" : verdict.verdict === "light" ? "text-amber-300" : verdict.verdict === "rest" ? "text-red-300" : "text-ink-200"}`}
+                      >
+                        {verdict.trained_today
+                          ? "Trained"
+                          : verdict.verdict === "go"
+                            ? `Lift: ${verdict.session ?? "go"}`
+                            : verdict.verdict === "light"
+                              ? "Go light"
+                              : "Rest"}
+                      </div>
+                      <div className="truncate text-xs text-ink-500" title={verdict.reason}>
+                        {verdict.factors.slice(0, 2).join(", ")}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-2xl text-ink-200">{train.trained_today ? "Trained" : train.next ? train.next : "Rest"}</div>
+                      <div className={`text-xs ${train.weighed_today ? "text-ink-500" : "text-amber-300"}`}>
+                        {train.weighed_today ? "Weighed in" : "No weigh-in yet"}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -485,13 +610,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
           )}
         </Panel>
 
-        <Panel
-          title="Bucket list"
-          icon={<ListChecks size={14} />}
-          envelope={bucket.data}
-          order={7}
-          className="hidden 2xl:col-start-4 2xl:row-start-1 2xl:row-span-2 2xl:flex"
-        >
+        <Panel title="Bucket list" icon={<ListChecks size={14} />} envelope={bucket.data} order={7} className="hidden 2xl:col-start-4 2xl:row-start-1 2xl:flex">
           {!bucket.data?.data ? (
             <Empty text="No bucket list yet" />
           ) : (
@@ -506,6 +625,16 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                 <BucketRows items={bucket.data.data.items} dense />
               </div>
             </div>
+          )}
+        </Panel>
+
+        <Panel title="Health (Oura)" icon={<Moon size={14} />} envelope={oura.data} order={8} className="hidden 2xl:col-start-4 2xl:row-start-2 2xl:flex">
+          {!oura.data?.data ? (
+            <Empty text="No Oura data" />
+          ) : !oura.data.data.has_data ? (
+            <Empty text="No nights yet: wear the ring tonight and sync the Oura app in the morning" />
+          ) : (
+            <OuraPanel data={oura.data.data} />
           )}
         </Panel>
       </div>

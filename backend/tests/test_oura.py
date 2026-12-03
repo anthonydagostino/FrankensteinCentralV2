@@ -81,6 +81,7 @@ def test_build_before_the_ring_synced_falls_back_to_yesterday():
         "total_sleep_min": None,
         "average_hrv": None,
         "lowest_heart_rate": None,
+        "average_breath": None,
         "temperature_deviation": None,
     }
 
@@ -377,7 +378,7 @@ def test_attention_rules(client, monkeypatch):
         state.cache.set_ok("oura", low, source="mock")
         items = [i for i in build_attention(state.cache, None, None, utcnow(), None, None) if i["source"] == "oura"]
         titles = [i["title"] for i in items]
-        assert "Readiness 55: take it easy today" in titles and "Ring battery 15%" in titles
+        assert any(t.startswith("Rest day: readiness 55") for t in titles) and "Ring battery 15%" in titles
         state.cache.set_ok("oura", {**base, "synced_today": False, "battery": None}, source="mock")
         at_noon = datetime(2026, 11, 30, 17, 0, tzinfo=NY).astimezone(NY)
         items = [i["title"] for i in build_attention(state.cache, None, None, at_noon, None, None) if i["source"] == "oura"]

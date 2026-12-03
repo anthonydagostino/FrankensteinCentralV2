@@ -48,6 +48,8 @@ for (const [width, height] of sizes) {
   // the bucket list is the fourth column on a wide screen and hidden below 1536px
   const bucketVisible = await page.locator("section[aria-label='Bucket list']").isVisible();
   check(bucketVisible === width >= 1536, `bucket list ${width >= 1536 ? "shown" : "hidden"} at ${width}x${height}`);
+  const ouraVisible = await page.locator("section[aria-label='Health (Oura)']").isVisible();
+  check(ouraVisible === width >= 1536, `oura panel ${width >= 1536 ? "shown" : "hidden"} at ${width}x${height}`);
   check(errors.length === 0, `no page errors at ${width}x${height}: ${errors.join("; ")}`);
   if (width === 1920) {
     // toggle round trip: full -> glance sticks across a reload, glance -> full clears it

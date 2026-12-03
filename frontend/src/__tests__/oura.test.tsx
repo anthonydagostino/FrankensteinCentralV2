@@ -15,6 +15,15 @@ const data: OuraData = {
   synced_today: true,
   nights_in_window: 14,
   has_data: true,
+  verdict: {
+    verdict: "go",
+    title: "Lift today: Legs A",
+    reason: "Recovered. readiness 88, slept 7h 12m.",
+    factors: ["readiness 88", "slept 7h 12m"],
+    session: "Legs A",
+    trained_today: false,
+  },
+  health: { status: "clear", signals: [], advice: null },
   sleep: {
     score: 82,
     contributors: { deep_sleep: 80 },
@@ -150,8 +159,10 @@ describe("OuraWidget", () => {
     expect(screen.getByText(/Stress: restored/)).toBeTruthy();
     expect(screen.getByText(/Resilience: solid/)).toBeTruthy();
     expect(screen.getByText(/Ring 18%/)).toBeTruthy();
-    expect(screen.getByText(/Legs A/)).toBeTruthy();
+    expect(screen.getAllByText(/Legs A/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Last synced night/)).toBeNull();
+    expect(screen.getByText("Lift today: Legs A")).toBeTruthy();
+    expect(screen.getByText("All clear")).toBeTruthy();
   });
   it("says so when Oura has no nights yet instead of showing dashes", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

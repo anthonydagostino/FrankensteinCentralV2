@@ -258,6 +258,7 @@ def build_oura(raw: dict[str, list[dict[str, Any]]], today: date, now: datetime)
                 "total_sleep_min": _secs_to_min(n.get("total_sleep_duration")) if n else None,
                 "average_hrv": n.get("average_hrv") if n else None,
                 "lowest_heart_rate": n.get("lowest_heart_rate") if n else None,
+                "average_breath": n.get("average_breath") if n else None,
                 "temperature_deviation": (readiness.get(d) or {}).get("temperature_deviation"),
             }
         )

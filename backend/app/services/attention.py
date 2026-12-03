@@ -7,6 +7,7 @@ from typing import Any
 
 from ..cache import Cache
 from ..util import local_tz as _local_tz
+from .body import health_signals, training_verdict
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 MAX_ITEMS = 6
@@ -207,9 +208,16 @@ def build_attention(
     oura_entry = cache.get("oura")
     oura = cache.data("oura") or {}
     if oura_entry and oura_entry.status not in ("disabled",) and oura:
-        readiness = (oura.get("readiness") or {}).get("score")
-        if readiness is not None and readiness < 60 and oura.get("synced_today"):
-            items.append(_item("info", "moon", f"Readiness {readiness}: take it easy today", "Oura", None, "oura", None))
+        verdict = training_verdict(oura, cache.data("lockin"))
+        if verdict["verdict"] == "rest" and not verdict["trained_today"]:
+            items.append(_item("info", "moon", "Rest day: " + ", ".join(verdict["factors"][:3]), "Oura says under-recovered", None, "oura", None))
+        health = health_signals(oura)
+        if health["status"] == "alert":
+            items.append(
+                _item(
+                    "warning", "thermometer", "Body under strain: " + ", ".join(s["label"] for s in health["signals"][:2]), health["advice"], None, "oura", None
+                )
+            )
         battery = oura.get("battery") or {}
         if battery.get("level") is not None and int(battery["level"]) <= 20 and not battery.get("charging"):
             items.append(_item("warning", "battery-low", f"Ring battery {battery['level']}%", "Charge the Oura ring", None, "oura", None))
