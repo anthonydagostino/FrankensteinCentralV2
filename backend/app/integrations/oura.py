@@ -41,6 +41,10 @@ class NotConnected(Exception):
     """No token pair is stored: Oura has not been connected (or was disconnected) in Settings."""
 
 
+class ScopeMissing(Exception):
+    """A collection answered 403: its scope was not granted when Oura asked for consent."""
+
+
 # ------------------------------------------------------------------------- OAuth
 def pkce_pair() -> tuple[str, str]:
     """(code_verifier, code_challenge) per RFC 7636 with S256."""
@@ -341,14 +345,22 @@ class OuraIntegration(BaseIntegration):
             return list(self.required_env)
         return ["Connect Oura in Settings"]
 
-    async def _get(self, client: httpx.AsyncClient, path: str, token: str, **params: str) -> list[dict[str, Any]]:
-        """One collection, following next_token pages."""
+    async def _get(self, client: httpx.AsyncClient, path: str, **params: str) -> list[dict[str, Any]]:
+        """One collection, following next_token pages. 401 means the token is dead (the pair is cleared so Settings
+        shows Connect again); 403 means this collection's scope was not granted and only it is skipped."""
         out: list[dict[str, Any]] = []
         query: dict[str, str] = dict(params)
         for _ in range(10):
-            resp = await request(client, "GET", f"{API}/v2/usercollection/{path}", params=query, headers=bearer_headers(token), service="Oura")
+            resp = await request(client, "GET", f"{API}/v2/usercollection/{path}", params=query, service="Oura", raise_on_auth=False)
+            if resp.status_code == 401:
+                self.auth.clear()
+                raise TokenRejected("Oura no longer accepts the sign-in; press Connect Oura in Settings")
+            if resp.status_code == 403:
+                raise ScopeMissing(f"{path}: not granted on Oura's consent screen (disconnect and connect again to grant it)")
             if resp.status_code == 426:
                 raise RuntimeError("Oura needs an active Oura Membership for API data")
+            if resp.status_code == 429:
+                raise RuntimeError("Oura rate limit reached; it resets within five minutes")
             if resp.status_code >= 400:
                 raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
             body = resp.json()
@@ -367,7 +379,7 @@ class OuraIntegration(BaseIntegration):
         end = (today + timedelta(days=1)).isoformat()
         raw: dict[str, list[dict[str, Any]]] = {}
         errors: list[str] = []
-        async with make_client(timeout=20.0) as client:
+        async with make_client(timeout=20.0, headers=bearer_headers(token)) as client:
             for path in (
                 "daily_sleep",
                 "daily_readiness",
@@ -381,14 +393,17 @@ class OuraIntegration(BaseIntegration):
                 "daily_cardiovascular_age",
             ):
                 try:
-                    raw[path] = await self._get(client, path, token, start_date=start, end_date=end)
+                    raw[path] = await self._get(client, path, start_date=start, end_date=end)
                 except TokenRejected:
                     raise
+                except ScopeMissing as exc:
+                    raw[path] = []
+                    errors.append(str(exc))
                 except Exception as exc:
                     raw[path] = []
                     errors.append(f"{path}: {describe_error(exc, 'Oura')}")
             try:
-                raw["ring_battery_level"] = await self._get(client, "ring_battery_level", token, latest="true")
+                raw["ring_battery_level"] = await self._get(client, "ring_battery_level", latest="true")
             except Exception as exc:
                 raw["ring_battery_level"] = []
                 errors.append(f"ring_battery_level: {describe_error(exc, 'Oura')}")
