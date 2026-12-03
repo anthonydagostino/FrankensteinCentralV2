@@ -1,4 +1,5 @@
-import { usePublicConfig, useSaveSettings, useSettings, useStatus } from "../api/hooks";
+import { useOuraAuth, useOuraDisconnect, usePublicConfig, useSaveSettings, useSettings, useStatus } from "../api/hooks";
+import { useSearchParams } from "react-router-dom";
 import { Chip } from "../components/Bars";
 import { StatusDot } from "../components/Card";
 import { PANEL_CLASS } from "../lib/ui";
@@ -11,6 +12,10 @@ export function SettingsPage() {
   const config = usePublicConfig();
   const save = useSaveSettings();
   const { blurred, setBlurred } = usePrivacy();
+  const ouraAuth = useOuraAuth();
+  const ouraDisconnect = useOuraDisconnect();
+  const [params] = useSearchParams();
+  const ouraResult = params.get("oura");
   const s = settings.data;
   const cfg = config.data;
   return (
@@ -80,6 +85,48 @@ export function SettingsPage() {
             </p>
           </div>
         </div>
+      </section>
+
+      <section className={`${PANEL_CLASS} p-4`} aria-label="Oura">
+        <h2 className="text-base font-semibold text-ink-200">Oura ring</h2>
+        {ouraAuth.data?.mocked ? (
+          <p className="mt-2 text-sm text-ink-400">Mock data. Set OURA_CLIENT_ID and OURA_CLIENT_SECRET and turn MOCK_OURA off to connect a real ring.</p>
+        ) : !ouraAuth.data?.configured ? (
+          <p className="mt-2 text-sm text-ink-400">
+            Create an application at cloud.ouraring.com (My Applications) with the redirect URI{" "}
+            <code className="rounded bg-ink-900 px-1.5 py-0.5 font-mono text-xs text-accent">{ouraAuth.data?.redirect_uri ?? "/api/oura/callback"}</code>, then
+            set OURA_CLIENT_ID and OURA_CLIENT_SECRET in .env and restart.
+          </p>
+        ) : (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+            {ouraAuth.data.connected ? (
+              <>
+                <Chip tone="good">connected</Chip>
+                <span className="text-ink-400">since {relativeTime(ouraAuth.data.connected_at)}</span>
+                <button
+                  type="button"
+                  onClick={() => ouraDisconnect.mutate()}
+                  className="inline-flex h-10 items-center rounded-lg border border-ink-700 px-3 text-sm text-ink-300 hover:border-red-400/50 hover:text-red-200"
+                >
+                  Disconnect
+                </button>
+              </>
+            ) : (
+              <>
+                <Chip>not connected</Chip>
+                <a
+                  href="/api/oura/auth/start"
+                  className="inline-flex h-10 items-center rounded-lg bg-accent/20 px-4 text-sm font-medium text-accent hover:bg-accent/30"
+                >
+                  Connect Oura
+                </a>
+                <span className="text-ink-400">You will sign in at Oura once; the dashboard keeps the token and refreshes it itself.</span>
+              </>
+            )}
+            {ouraResult === "connected" && <Chip tone="good">Oura connected</Chip>}
+            {ouraResult === "denied" && <Chip tone="warn">Oura sign-in was cancelled</Chip>}
+          </div>
+        )}
       </section>
 
       <section className={`${PANEL_CLASS} p-4`}>

@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     mock_docker: bool | None = None
     mock_lockin: bool | None = None
     mock_transit: bool | None = None
+    mock_oura: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
@@ -105,6 +106,12 @@ class Settings(BaseSettings):
     njt_from: str = "Union"
     njt_to: str = "New York Penn Station"
     njt_via: str = "Newark Penn Station"  # transfer station shown as "via" when a train does not run through; empty disables
+
+    # Oura ring (OAuth2 app from cloud.ouraring.com, "My Applications"; the redirect URI registered there must be
+    # <dashboard url>/api/oura/callback, or OURA_REDIRECT_URI when the dashboard sits behind another address)
+    oura_client_id: str = ""
+    oura_client_secret: str = ""
+    oura_redirect_uri: str = ""
 
     # Docker
     docker_host: str = "tcp://socket-proxy:2375"
@@ -165,6 +172,7 @@ class Settings(BaseSettings):
             self.plex_token,
             self.lockin_token,
             self.njt_password,
+            self.oura_client_secret,
             self.gcal_ics_primary,
             self.gcal_ics_second,
         ]

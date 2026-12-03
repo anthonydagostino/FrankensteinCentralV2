@@ -549,6 +549,48 @@ const seedAll = (qc: QueryClient) => {
   qc.setQueryData(["containers"], env("containers", containers));
   qc.setQueryData(["transit"], env("transit", transit));
   qc.setQueryData(["bucket"], env("bucket", bucketData));
+  qc.setQueryData(
+    ["oura"],
+    env("oura", {
+      today: "2026-11-12",
+      latest_day: "2026-11-12",
+      synced_today: true,
+      sleep: {
+        score: 82,
+        contributors: {},
+        night: {
+          day: "2026-11-12",
+          type: "long_sleep",
+          bedtime_start: null,
+          bedtime_end: null,
+          total_sleep_min: 432,
+          time_in_bed_min: 460,
+          deep_min: 80,
+          rem_min: 95,
+          light_min: 257,
+          awake_min: 28,
+          latency_min: 10,
+          efficiency: 90,
+          average_hrv: 48,
+          average_heart_rate: 56,
+          lowest_heart_rate: 51,
+          average_breath: 14,
+          restless_periods: 30,
+        },
+      },
+      readiness: { score: 88, contributors: {}, temperature_deviation: 0, temperature_trend_deviation: 0 },
+      activity: null,
+      stress: null,
+      spo2: null,
+      resilience: null,
+      vo2_max: null,
+      cardio_age: null,
+      battery: null,
+      workouts: [],
+      series: [],
+      generated_at: NOW.toISOString(),
+    }),
+  );
 };
 
 describe("GlancePage", () => {
@@ -569,6 +611,9 @@ describe("GlancePage", () => {
     expect(screen.getByText("$25,311")).toBeTruthy();
     expect(screen.getByText("15% above last month")).toBeTruthy();
     expect(screen.getByText("3 / 6")).toBeTruthy();
+    expect(screen.getByLabelText("Oura")).toBeTruthy();
+    expect(screen.getByText("7h 12m")).toBeTruthy();
+    expect(screen.getByText("48 ms")).toBeTruthy();
     expect(screen.getByText("Netflix went up")).toBeTruthy();
     expect(screen.getByText("Heat for anthony")).toBeTruthy();
     expect(screen.getByText("Dunkin")).toBeTruthy();

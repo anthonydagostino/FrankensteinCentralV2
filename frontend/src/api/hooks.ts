@@ -15,6 +15,8 @@ import type {
   Me,
   MuscleMap,
   MuscleMapInput,
+  OuraAuthStatus,
+  OuraData,
   PlexData,
   ProbesData,
   PublicConfig,
@@ -86,6 +88,9 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useOura = () => useEnvelope<OuraData>(["oura"], "/api/oura", 10 * MIN);
+export const useOuraAuth = () =>
+  useQuery<OuraAuthStatus>({ queryKey: ["oura-auth"], queryFn: () => getJson<OuraAuthStatus>("/api/oura/auth/status"), staleTime: 30_000 });
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
 export const useProbes = () => useEnvelope<ProbesData>(["probes"], "/api/probes", MIN);
 export const useStatus = () =>
@@ -218,4 +223,16 @@ export function useBucketMutations() {
     onSettled: settle,
   });
   return { toggle, add, remove };
+}
+
+export function useOuraDisconnect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendJson<{ ok: boolean }>("/api/oura/auth/disconnect", "POST"),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["oura-auth"] });
+      void qc.invalidateQueries({ queryKey: ["oura"] });
+      void qc.invalidateQueries({ queryKey: ["status"] });
+    },
+  });
 }
