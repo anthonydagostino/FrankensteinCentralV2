@@ -34,6 +34,7 @@ SCOPES = "daily heartrate workout spo2 heart_health"
 TOKENS_KEY = "oura_tokens"
 PENDING_KEY = "oura_oauth_pending"
 HISTORY_DAYS = 14
+CORE = frozenset({"daily_sleep", "daily_readiness", "daily_activity", "sleep"})
 REFRESH_MARGIN = timedelta(minutes=5)
 FIXTURE_ANCHOR = date(2026, 11, 30)
 
@@ -418,8 +419,15 @@ class OuraIntegration(BaseIntegration):
             ):
                 try:
                     raw[path] = await self._get(client, path, start_date=start, end_date=end)
-                except (TokenRejected, AccessRejected):
+                except TokenRejected:
                     raise
+                except AccessRejected as exc:
+                    # Oura answers 401, not 403, for a collection the token is not allowed (resilience on some
+                    # accounts); only the core collections speak for the token itself
+                    if path in CORE:
+                        raise
+                    raw[path] = []
+                    errors.append(f"{path}: not available to this account ({redact_text(str(exc))[:60]})")
                 except ScopeMissing as exc:
                     raw[path] = []
                     errors.append(str(exc))
@@ -428,11 +436,13 @@ class OuraIntegration(BaseIntegration):
                     errors.append(f"{path}: {describe_error(exc, 'Oura')}")
             try:
                 raw["ring_battery_level"] = await self._get(client, "ring_battery_level", latest="true")
+            except TokenRejected:
+                raise
             except Exception as exc:
                 raw["ring_battery_level"] = []
                 errors.append(f"ring_battery_level: {describe_error(exc, 'Oura')}")
         failed = {e.split(":")[0] for e in errors}
-        if {"daily_sleep", "daily_readiness", "daily_activity", "sleep"} <= failed:
+        if failed >= CORE:
             raise RuntimeError("; ".join(errors))
         data = build_oura(raw, today, now)
         if errors:

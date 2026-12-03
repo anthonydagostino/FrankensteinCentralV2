@@ -251,6 +251,21 @@ async def test_a_403_skips_only_that_collection_and_names_the_scope(tmp_path, mo
 
 
 @respx.mock
+async def test_a_401_on_a_side_collection_only_marks_it_unavailable(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
+    db, auth = connected_db(tmp_path)
+    fx = load_fixture("oura/oura.json")
+    mock_api({k: v for k, v in fx.items() if k != "daily_resilience"})
+    respx.get(f"{API}/v2/usercollection/daily_resilience").mock(return_value=httpx.Response(401, json={"detail": "Unauthorized"}))
+    refresh = respx.post(TOKEN_URL).mock(return_value=httpx.Response(200, json=token_body(2)))
+    with pytest.raises(Degraded) as deg:
+        await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
+    assert deg.value.data["sleep"] and deg.value.data["resilience"] is None
+    assert "daily_resilience: not available to this account" in deg.value.message
+    assert refresh.call_count == 0 and auth.connected(), "a side collection's 401 must not touch the token"
+
+
+@respx.mock
 async def test_a_401_refreshes_once_and_then_succeeds(tmp_path, monkeypatch):
     monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
     db, auth = connected_db(tmp_path)
