@@ -20,6 +20,7 @@ import httpx
 
 from ..config_loader import DashboardConfig
 from ..db import Database
+from ..logsetup import redact_text
 from ..settings import Settings
 from ..util import iso, local_tz, parse_iso, today_local, utcnow
 from .base import BaseIntegration, Degraded, TokenRejected, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
@@ -43,6 +44,10 @@ class NotConnected(Exception):
 
 class ScopeMissing(Exception):
     """A collection answered 403: its scope was not granted when Oura asked for consent."""
+
+
+class AccessRejected(Exception):
+    """A collection answered 401: the access token is not accepted. One refresh is tried before giving up."""
 
 
 # ------------------------------------------------------------------------- OAuth
@@ -353,8 +358,7 @@ class OuraIntegration(BaseIntegration):
         for _ in range(10):
             resp = await request(client, "GET", f"{API}/v2/usercollection/{path}", params=query, service="Oura", raise_on_auth=False)
             if resp.status_code == 401:
-                self.auth.clear()
-                raise TokenRejected("Oura no longer accepts the sign-in; press Connect Oura in Settings")
+                raise AccessRejected(resp.text[:160])
             if resp.status_code == 403:
                 raise ScopeMissing(f"{path}: not granted on Oura's consent screen (disconnect and connect again to grant it)")
             if resp.status_code == 426:
@@ -373,6 +377,26 @@ class OuraIntegration(BaseIntegration):
 
     async def fetch(self) -> dict[str, Any]:
         token = await self.auth.access_token()
+        try:
+            return await self._fetch_with(token)
+        except AccessRejected as first:
+            # the access token was refused: refresh once (Oura's refresh tokens are single use, the new pair is
+            # stored by refresh()); a refused refresh clears the pair and asks for Connect again
+            pair = self.auth.tokens()
+            if pair is None:
+                raise TokenRejected("Oura no longer accepts the sign-in; press Connect Oura in Settings") from first
+            log.warning("Oura refused the access token (%s); refreshing once", redact_text(str(first)))
+            try:
+                token = await self.auth.refresh(pair)
+            except TokenRejected as exc:
+                raise TokenRejected(f"Oura no longer accepts the sign-in ({redact_text(str(first))[:100]}); press Connect Oura in Settings") from exc
+            try:
+                return await self._fetch_with(token)
+            except AccessRejected as second:
+                self.auth.clear()
+                raise TokenRejected(f"Oura refuses a freshly refreshed token ({redact_text(str(second))[:100]}); press Connect Oura in Settings") from second
+
+    async def _fetch_with(self, token: str) -> dict[str, Any]:
         today = today_local()
         now = utcnow()
         start = (today - timedelta(days=HISTORY_DAYS)).isoformat()
@@ -394,7 +418,7 @@ class OuraIntegration(BaseIntegration):
             ):
                 try:
                     raw[path] = await self._get(client, path, start_date=start, end_date=end)
-                except TokenRejected:
+                except (TokenRejected, AccessRejected):
                     raise
                 except ScopeMissing as exc:
                     raw[path] = []

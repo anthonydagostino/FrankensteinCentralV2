@@ -251,12 +251,46 @@ async def test_a_403_skips_only_that_collection_and_names_the_scope(tmp_path, mo
 
 
 @respx.mock
-async def test_a_401_clears_the_pair_and_asks_to_reconnect(tmp_path, monkeypatch):
+async def test_a_401_refreshes_once_and_then_succeeds(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
+    db, auth = connected_db(tmp_path)
+    fx = load_fixture("oura/oura.json")
+    respx.post(TOKEN_URL).mock(return_value=httpx.Response(200, json=token_body(2)))
+
+    def by_token(path):
+        def _h(request):
+            if request.headers["Authorization"] != "Bearer access-2":
+                return httpx.Response(401, json={"detail": "expired"})
+            return httpx.Response(200, json={"data": fx.get(path, []), "next_token": None})
+
+        return _h
+
+    for path in fx:
+        respx.get(f"{API}/v2/usercollection/{path}").mock(side_effect=by_token(path))
+    data = await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
+    assert data["sleep"] and auth.tokens()["access_token"] == "access-2" and auth.tokens()["refresh_token"] == "refresh-2"
+
+
+@respx.mock
+async def test_a_401_whose_refresh_is_refused_clears_the_pair(tmp_path, monkeypatch):
     monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
     db, auth = connected_db(tmp_path)
     mock_api(load_fixture("oura/oura.json"))
     respx.get(f"{API}/v2/usercollection/daily_sleep").mock(return_value=httpx.Response(401, json={"detail": "expired"}))
+    respx.post(TOKEN_URL).mock(return_value=httpx.Response(401, json={"error": "invalid_grant"}))
     with pytest.raises(TokenRejected, match="Connect Oura"):
+        await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
+    assert not auth.connected()
+
+
+@respx.mock
+async def test_a_401_after_a_good_refresh_clears_the_pair_and_quotes_oura(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.integrations.oura.today_local", lambda: TODAY)
+    db, auth = connected_db(tmp_path)
+    mock_api(load_fixture("oura/oura.json"))
+    respx.get(f"{API}/v2/usercollection/daily_sleep").mock(return_value=httpx.Response(401, json={"detail": "Membership required"}))
+    respx.post(TOKEN_URL).mock(return_value=httpx.Response(200, json=token_body(2)))
+    with pytest.raises(TokenRejected, match="Membership required"):
         await OuraIntegration(settings(), get_dashboard_config(), db).fetch()
     assert not auth.connected()
 
