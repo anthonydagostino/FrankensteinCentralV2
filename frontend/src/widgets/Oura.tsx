@@ -41,6 +41,14 @@ function Body({ data }: { data: OuraData }) {
   const night = data.sleep?.night ?? null;
   const stages = stageShares(night);
   const series = useMemo(() => data.series.map((p) => ({ ...p, label: formatDateOnly(p.day, "EEE") })), [data.series]);
+  if (!data.has_data) {
+    return (
+      <div className="rounded-lg border border-dashed border-ink-600 bg-ink-800/40 p-4 text-sm text-ink-300">
+        <p className="font-medium text-ink-200">Oura is connected, but has no nights for the last two weeks.</p>
+        <p className="mt-1">Wear the ring tonight and open the Oura app in the morning so it syncs; scores appear here within ten minutes of that.</p>
+      </div>
+    );
+  }
   const hrvAvg = weekAverage(data, "average_hrv");
   const rhrAvg = weekAverage(data, "lowest_heart_rate");
   const sleepAvg = weekAverage(data, "total_sleep_min");

@@ -13,6 +13,8 @@ const data: OuraData = {
   today: "2026-11-30",
   latest_day: "2026-11-30",
   synced_today: true,
+  nights_in_window: 14,
+  has_data: true,
   sleep: {
     score: 82,
     contributors: { deep_sleep: 80 },
@@ -150,5 +152,21 @@ describe("OuraWidget", () => {
     expect(screen.getByText(/Ring 18%/)).toBeTruthy();
     expect(screen.getByText(/Legs A/)).toBeTruthy();
     expect(screen.queryByText(/Last synced night/)).toBeNull();
+  });
+  it("says so when Oura has no nights yet instead of showing dashes", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const empty: OuraData = { ...data, has_data: false, nights_in_window: 0, sleep: null, readiness: null, activity: null, series: [], workouts: [] };
+    qc.setQueryData(["oura"], { module: "oura", status: "ok", configured: true, fetched_at: NOW, stale: false, error: null, data: empty, setup_hint: null });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <PrivacyProvider initial={false}>
+            <OuraWidget />
+          </PrivacyProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/has no nights for the last two weeks/)).toBeTruthy();
+    expect(screen.queryByText("--")).toBeNull();
   });
 });

@@ -48,6 +48,7 @@ def test_build_from_fixture_gives_today_and_a_fourteen_day_series():
     fx = load_fixture("oura/oura.json")
     data = build_oura(fx, TODAY, NOW)
     assert data["today"] == "2026-11-30" and data["latest_day"] == "2026-11-30" and data["synced_today"] is True
+    assert data["has_data"] is True and data["nights_in_window"] >= 14
     assert 50 <= data["sleep"]["score"] <= 100 and data["sleep"]["night"]["type"] == "long_sleep"
     night = data["sleep"]["night"]
     assert abs(night["total_sleep_min"] - (night["deep_min"] + night["rem_min"] + night["light_min"])) <= 2  # per-stage rounding
@@ -89,7 +90,9 @@ def test_build_ignores_naps_and_survives_empty_endpoints():
     data = build_oura({"sleep": [nap], "daily_sleep": [{"day": "2026-11-30", "score": 80, "contributors": {}}]}, TODAY, NOW)
     assert data["sleep"]["score"] == 80 and data["sleep"]["night"] is None
     assert data["readiness"] is None and data["activity"] is None and data["battery"] is None and data["workouts"] == []
-    assert build_oura({}, TODAY, NOW)["sleep"] is None
+    empty = build_oura({}, TODAY, NOW)
+    assert empty["sleep"] is None and empty["has_data"] is False and empty["nights_in_window"] == 0
+    assert data["has_data"] is True
 
 
 def test_mock_is_anchored_on_today(tmp_path):
@@ -118,7 +121,7 @@ def test_begin_builds_the_consent_url_and_remembers_state(tmp_path):
     q = parse_qs(parsed.query)
     assert parsed.netloc == "cloud.ouraring.com" and parsed.path == "/oauth/authorize"
     assert q["response_type"] == ["code"] and q["client_id"] == ["cid"] and q["code_challenge_method"] == ["S256"]
-    assert q["scope"] == ["daily heartrate workout spo2 heart_health"]
+    assert q["scope"] == ["daily heartrate workout spo2 heart_health stress"]
     assert q["redirect_uri"] == ["http://192.168.1.185:8088/api/oura/callback"]
     assert auth.pending()["state"] == q["state"][0]
     assert not auth.connected()
