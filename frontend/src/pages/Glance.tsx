@@ -9,6 +9,7 @@ import {
   useCalendar,
   useContainers,
   useFinance,
+  useOura,
   usePlex,
   useTraining,
   useTransit,
@@ -21,6 +22,7 @@ import { Money } from "../components/Money";
 import { PrivacyToggle } from "../components/PrivacyToggle";
 import { BucketRows } from "../components/BucketList";
 import { useKiosk } from "../lib/kioskContext";
+import { ouraGlance } from "../lib/oura";
 import { formatDateOnly, formatHour, formatTime, greeting } from "../lib/format";
 import { benefitSummary, homeGlance, moneyGlance, trainingGlance, transitGlance, upcomingEvents, weatherGlance, writeViewMode } from "../lib/glance";
 import type { TransitRow } from "../lib/glance";
@@ -130,6 +132,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const benefits = useBenefits();
   const transit = useTransit();
   const bucket = useBucket();
+  const oura = useOura();
   const plex = usePlex();
   const vault = useVault();
   const containers = useContainers();
@@ -141,6 +144,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const train = safely("lockin", () => trainingGlance(training.data?.data), null);
   const cards = safely("benefits", () => benefitSummary(benefits.data?.data), []);
   const trains = safely("transit", () => transitGlance(transit.data?.data, now), null);
+  const ring = safely("oura", () => ouraGlance(oura.data?.data), null);
   const home = safely("home", () => homeGlance(plex.data?.data, vault.data?.data, containers.data?.data), homeGlance(null, null, null));
   const [time, ampm, day] = formatInTimeZone(now, TZ, "h:mm|a|EEEE, MMMM d").split("|");
 
@@ -378,6 +382,22 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                   {train.phase && (train.risk === "safe" || train.risk === "ok") && <div className="text-xs text-ink-400">{train.phase}</div>}
                 </div>
               </div>
+              {ring && (
+                <div className="grid grid-cols-4 gap-2 short:hidden" aria-label="Oura">
+                  {[
+                    ["Readiness", ring.readiness == null ? "--" : String(ring.readiness), ring.synced ? "last night" : "not synced"],
+                    ["Sleep", ring.sleep == null ? "--" : String(ring.sleep), ring.slept],
+                    ["HRV", ring.hrv == null ? "--" : `${ring.hrv} ms`, ""],
+                    ["Resting HR", ring.rhr == null ? "--" : `${ring.rhr} bpm`, ""],
+                  ].map(([label, value, sub]) => (
+                    <div key={label} className="rounded-lg bg-ink-800/50 px-3 py-2">
+                      <div className="text-[11px] text-ink-400">{label}</div>
+                      <div className={`tabular whitespace-nowrap text-lg ${ring.synced ? "text-ink-200" : "text-ink-500"}`}>{value}</div>
+                      <div className="text-[11px] text-ink-500">{sub || "\u00a0"}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
               {train.week && (
                 <div className="grid grid-cols-7 gap-2">
                   {train.week.map((d) => (

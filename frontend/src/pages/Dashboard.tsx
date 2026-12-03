@@ -2,6 +2,7 @@ import type { PublicConfig } from "../api/types";
 import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BucketWidget } from "../widgets/Bucket";
+import { OuraWidget } from "../widgets/Oura";
 import { CalendarWidget } from "../widgets/Calendar";
 import { CardsWidget } from "../widgets/Cards";
 import { ContainersWidget } from "../widgets/Containers";
@@ -25,6 +26,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         <div className="order-2 min-w-0 space-y-4 lg:order-none lg:col-span-4">
           <WeatherWidget location={config?.selected_location} />
           <TrainingWidget />
+          <OuraWidget />
           <FitnessWidget />
         </div>
         <div className="order-4 min-w-0 space-y-4 lg:order-none lg:col-span-8">

@@ -372,6 +372,93 @@ export interface TransitData {
   generated_at: string;
 }
 
+// ---- oura
+export interface OuraNight {
+  day: string | null;
+  type: string | null;
+  bedtime_start: string | null;
+  bedtime_end: string | null;
+  total_sleep_min: number | null;
+  time_in_bed_min: number | null;
+  deep_min: number | null;
+  rem_min: number | null;
+  light_min: number | null;
+  awake_min: number | null;
+  latency_min: number | null;
+  efficiency: number | null;
+  average_hrv: number | null;
+  average_heart_rate: number | null;
+  lowest_heart_rate: number | null;
+  average_breath: number | null;
+  restless_periods: number | null;
+}
+export interface OuraSeriesPoint {
+  day: string;
+  sleep_score: number | null;
+  readiness_score: number | null;
+  activity_score: number | null;
+  steps: number | null;
+  total_sleep_min: number | null;
+  average_hrv: number | null;
+  lowest_heart_rate: number | null;
+  temperature_deviation: number | null;
+}
+export interface OuraWorkout {
+  activity: string | null;
+  label: string | null;
+  day: string | null;
+  start: string | null;
+  end: string | null;
+  calories: number | null;
+  distance_m: number | null;
+  intensity: "easy" | "moderate" | "hard" | null;
+  source: string | null;
+}
+export interface OuraData {
+  today: string;
+  latest_day: string;
+  synced_today: boolean;
+  sleep: { score: number | null; contributors: Record<string, number | null>; night: OuraNight | null } | null;
+  readiness: {
+    score: number | null;
+    contributors: Record<string, number | null>;
+    temperature_deviation: number | null;
+    temperature_trend_deviation: number | null;
+  } | null;
+  activity: {
+    day: string | null;
+    score: number | null;
+    steps: number | null;
+    active_calories: number | null;
+    total_calories: number | null;
+    target_calories: number | null;
+    walking_km: number;
+    high_min: number | null;
+    medium_min: number | null;
+    low_min: number | null;
+    sedentary_min: number | null;
+    inactivity_alerts: number | null;
+    contributors: Record<string, number | null>;
+  } | null;
+  stress: { day_summary: "restored" | "normal" | "stressful" | null; stress_min: number | null; recovery_min: number | null } | null;
+  spo2: { average: number | null; breathing_disturbance_index: number | null } | null;
+  resilience: { level: "limited" | "adequate" | "solid" | "strong" | "exceptional" | null; contributors: Record<string, number> } | null;
+  vo2_max: { value: number | null; day: string | null } | null;
+  cardio_age: { vascular_age: number | null; day: string | null } | null;
+  battery: { level: number | null; charging: boolean; at: string | null } | null;
+  workouts: OuraWorkout[];
+  series: OuraSeriesPoint[];
+  generated_at: string;
+}
+export interface OuraAuthStatus {
+  configured: boolean;
+  connected: boolean;
+  connected_at: string | null;
+  expires_at: string | null;
+  mocked: boolean;
+  redirect_uri: string;
+}
+
 // ---- bucket list
 export interface BucketItem {
   id: number;

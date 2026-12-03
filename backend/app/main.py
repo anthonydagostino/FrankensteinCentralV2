@@ -21,6 +21,7 @@ from .integrations.docker_proxy import DockerIntegration
 from .integrations.firefly import FireflyIntegration
 from .integrations.lockin import LockInIntegration
 from .integrations.njtransit import NJTransitIntegration
+from .integrations.oura import OuraIntegration
 from .integrations.plex import PlexIntegration
 from .integrations.probes import ProbesIntegration
 from .integrations.vaultwarden import VaultwardenIntegration
@@ -33,6 +34,7 @@ from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
 from .routes import modules as module_routes
+from .routes import oura as oura_routes
 from .settings import Settings, get_settings
 from .state import AppState
 
@@ -63,6 +65,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         DockerIntegration(settings, config),
         LockInIntegration(settings, config),
         NJTransitIntegration(settings, config),
+        OuraIntegration(settings, config, db),
         ProbesIntegration(settings, config),
     ]
     for integration in integrations:
@@ -114,6 +117,7 @@ app.include_router(module_routes.router)
 app.include_router(finance_routes.router)
 app.include_router(benefits_routes.router)
 app.include_router(bucket_routes.router)
+app.include_router(oura_routes.router)
 app.include_router(fitness_routes.router)
 
 

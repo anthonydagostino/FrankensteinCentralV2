@@ -203,5 +203,19 @@ def build_attention(
     elif nxt and nxt.get("in_progress"):
         items.append(_item("info", "calendar-check", f"Now: {nxt['title']}", nxt.get("location"), nxt.get("join_url"), "calendar", nxt.get("start")))
 
+    # Oura: a low readiness is worth knowing before the day starts; a ring that did not sync or is nearly flat too
+    oura_entry = cache.get("oura")
+    oura = cache.data("oura") or {}
+    if oura_entry and oura_entry.status not in ("disabled",) and oura:
+        readiness = (oura.get("readiness") or {}).get("score")
+        if readiness is not None and readiness < 60 and oura.get("synced_today"):
+            items.append(_item("info", "moon", f"Readiness {readiness}: take it easy today", "Oura", None, "oura", None))
+        battery = oura.get("battery") or {}
+        if battery.get("level") is not None and int(battery["level"]) <= 20 and not battery.get("charging"):
+            items.append(_item("warning", "battery-low", f"Ring battery {battery['level']}%", "Charge the Oura ring", None, "oura", None))
+        local_hour = now.astimezone(_local_tz()).hour
+        if not oura.get("synced_today") and local_hour >= 10:
+            items.append(_item("info", "refresh-cw", "Oura has no sleep for last night yet", "Open the Oura app to sync the ring", None, "oura", None))
+
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
     return items[:MAX_ITEMS]
