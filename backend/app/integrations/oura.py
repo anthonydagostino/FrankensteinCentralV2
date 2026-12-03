@@ -30,7 +30,7 @@ log = logging.getLogger("frankenstein.oura")
 API = "https://api.ouraring.com"
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"  # noqa: S105 - an endpoint, not a credential
-SCOPES = "daily heartrate workout spo2 heart_health"
+SCOPES = "daily heartrate workout spo2 heart_health stress"  # stress covers daily_stress and daily_resilience
 TOKENS_KEY = "oura_tokens"
 PENDING_KEY = "oura_oauth_pending"
 HISTORY_DAYS = 14
@@ -282,10 +282,13 @@ def build_oura(raw: dict[str, list[dict[str, Any]]], today: date, now: datetime)
     vo2 = max(raw.get("vO2_max", []), key=lambda v: str(v.get("day") or ""), default=None)
     cardio = max([c for c in raw.get("daily_cardiovascular_age", []) if c.get("vascular_age") is not None], key=lambda c: str(c.get("day") or ""), default=None)
     synced_today = latest_day == today.isoformat()
+    nights_in_window = sum(1 for n in nights if n.get("type") in ("long_sleep", "sleep"))
     return {
         "today": today.isoformat(),
         "latest_day": latest_day,
         "synced_today": synced_today,
+        "nights_in_window": nights_in_window,
+        "has_data": bool(ds or dr or da or night),
         "sleep": {"score": ds.get("score") if ds else None, "contributors": (ds.get("contributors") if ds else None) or {}, "night": night_out(night)}
         if ds or night
         else None,

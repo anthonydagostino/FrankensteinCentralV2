@@ -418,6 +418,8 @@ export interface OuraData {
   today: string;
   latest_day: string;
   synced_today: boolean;
+  nights_in_window: number;
+  has_data: boolean;
   sleep: { score: number | null; contributors: Record<string, number | null>; night: OuraNight | null } | null;
   readiness: {
     score: number | null;
