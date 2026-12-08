@@ -1,0 +1,18 @@
+{
+  "stations": [
+    {
+      "id": "128",
+      "north": [{"route": "1", "in_minutes": 2}, {"route": "3", "in_minutes": 4}, {"route": "2", "in_minutes": 7}, {"route": "1", "in_minutes": 11}],
+      "south": [{"route": "2", "in_minutes": 1}, {"route": "1", "in_minutes": 5}, {"route": "3", "in_minutes": 8}, {"route": "1", "in_minutes": 12}]
+    },
+    {
+      "id": "A28",
+      "north": [{"route": "E", "in_minutes": 3}, {"route": "A", "in_minutes": 6}, {"route": "C", "in_minutes": 9}],
+      "south": [{"route": "A", "in_minutes": 2}, {"route": "C", "in_minutes": 5}, {"route": "E", "in_minutes": 6}, {"route": "A", "in_minutes": 13}]
+    }
+  ],
+  "alerts": [
+    {"routes": ["2", "3"], "kind": "Delays", "header": "Downtown [2] and [3] trains are running with delays after signal problems at 96 St.", "disruption": true, "minutes_ago": 14},
+    {"routes": ["C"], "kind": "Planned - Stops Skipped", "header": "Weekend: Uptown [C] trains skip 50 St, 23 St and Spring St.", "disruption": false, "minutes_ago": 300}
+  ]
+}

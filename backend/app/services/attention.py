@@ -186,6 +186,15 @@ def build_attention(
             for r in bumps[:2]
         )
 
+    # Subway: live trouble on the lines of the watched stations (planned work stays in the panel)
+    subway = cache.data("subway") or {}
+    trouble = [a for a in subway.get("alerts") or [] if a.get("disruption")]
+    if trouble:
+        routes = sorted({r for a in trouble for r in a.get("routes") or []})
+        items.append(
+            _item("warning", "train-track", f"Subway delays on the {', '.join(routes)}", trouble[0].get("header"), None, "subway", trouble[0].get("updated_at"))
+        )
+
     # Calendar
     cal = cache.data("calendar") or {}
     nxt = cal.get("next_event")

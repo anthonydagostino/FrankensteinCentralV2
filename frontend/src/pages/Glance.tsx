@@ -1,16 +1,30 @@
-import { Activity, AlertTriangle, BadgeDollarSign, CalendarDays, CloudSun, LayoutDashboard, ListChecks, Moon, TrainFront, Wallet } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  BadgeDollarSign,
+  CalendarDays,
+  CloudSun,
+  LayoutDashboard,
+  ListChecks,
+  Moon,
+  Sparkles,
+  TrainFront,
+  Wallet,
+} from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   useAttention,
   useBenefits,
+  useBrief,
   useBucket,
   useCalendar,
   useContainers,
   useFinance,
   useOura,
   usePlex,
+  useSubway,
   useTraining,
   useTransit,
   useVault,
@@ -24,8 +38,21 @@ import { BucketRows } from "../components/BucketList";
 import { useKiosk } from "../lib/kioskContext";
 import { HEALTH_TONE, healthTitle, hoursMinutes, ouraGlance, scoreTone, stageShares, tempDelta } from "../lib/oura";
 import { formatDateOnly, formatHour, formatTime, greeting } from "../lib/format";
-import { benefitSummary, homeGlance, moneyGlance, trainingGlance, transitGlance, upcomingEvents, weatherGlance, writeViewMode } from "../lib/glance";
-import type { TransitRow } from "../lib/glance";
+import {
+  BRIEF_TONE_CLASS,
+  benefitSummary,
+  briefGlance,
+  homeGlance,
+  moneyGlance,
+  routeColor,
+  subwayGlance,
+  trainingGlance,
+  transitGlance,
+  upcomingEvents,
+  weatherGlance,
+  writeViewMode,
+} from "../lib/glance";
+import type { SubwayRow, TransitRow } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
 import { PANEL_CLASS, SEVERITY_CLASS } from "../lib/ui";
 import { useNow } from "../lib/useNow";
@@ -222,18 +249,63 @@ function TrainBoard({ heading, rows }: { heading: string; rows: TransitRow[] }) 
   );
 }
 
+/** One line per direction: the sign label, then the next trains as colored bullets with minutes. */
+function SubwayRows({ stations, large }: { stations: SubwayRow[]; large?: boolean }) {
+  return (
+    <ul className={large ? "space-y-3" : "space-y-1.5"} aria-label="Subway">
+      {stations.map((st) => (
+        <li key={st.id} className="rounded-lg bg-ink-800/50 px-3 py-2">
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
+            <span className="truncate">{st.name}</span>
+            <span className="flex gap-1">
+              {st.routes.map((r) => (
+                <span key={r} className={`grid h-4 w-4 place-items-center rounded-full text-[10px] font-bold ${routeColor(r)}`}>
+                  {r}
+                </span>
+              ))}
+            </span>
+          </div>
+          <div className={`grid gap-x-4 ${large ? "grid-cols-1 gap-y-2" : "grid-cols-2"}`}>
+            {st.directions.map((d) => (
+              <div key={d.label} className="flex min-w-0 items-center gap-2">
+                <span className={`shrink-0 truncate ${large ? "w-24 text-base" : "w-16 text-[11px]"} text-ink-400`}>{d.label}</span>
+                {d.arrivals.length === 0 ? (
+                  <span className="text-xs text-ink-500">none soon</span>
+                ) : (
+                  d.arrivals.map((a, i) => (
+                    <span key={`${a.route}-${i}`} className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <span
+                        className={`grid ${large ? "h-7 w-7 text-sm" : "h-5 w-5 text-[11px]"} place-items-center rounded-full font-bold ${routeColor(a.route)}`}
+                      >
+                        {a.route}
+                      </span>
+                      <span className={`tabular ${large ? "text-xl" : "text-base"} text-ink-200`}>{a.minutes === 0 ? "now" : a.minutes}</span>
+                    </span>
+                  ))
+                )}
+              </div>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function GlancePage({ config }: { config?: PublicConfig }) {
   const now = useNow(1000);
   const navigate = useNavigate();
   const kiosk = useKiosk();
   const [moonPulse, setMoonPulse] = useState(0);
   const attention = useAttention(config?.selected_location);
+  const brief = useBrief(config?.selected_location);
   const calendar = useCalendar(3);
   const weather = useWeather(config?.selected_location);
   const finance = useFinance();
   const training = useTraining();
   const benefits = useBenefits();
   const transit = useTransit();
+  const subway = useSubway();
   const bucket = useBucket();
   const oura = useOura();
   const plex = usePlex();
@@ -247,6 +319,8 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const train = safely("lockin", () => trainingGlance(training.data?.data), null);
   const cards = safely("benefits", () => benefitSummary(benefits.data?.data), []);
   const trains = safely("transit", () => transitGlance(transit.data?.data, now), null);
+  const metro = safely("subway", () => subwayGlance(subway.data?.data), null);
+  const daily = safely("brief", () => briefGlance(brief.data?.data), null);
   const ring = safely("oura", () => ouraGlance(oura.data?.data), null);
   const verdict = oura.data?.data?.verdict ?? null;
   const home = safely("home", () => homeGlance(plex.data?.data, vault.data?.data, containers.data?.data), homeGlance(null, null, null));
@@ -307,21 +381,42 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
         </div>
       </div>
 
-      <div className="flex h-9 items-center gap-2 overflow-hidden" aria-label="Attention">
-        {items.length === 0 ? (
-          <span className="text-sm text-accent">All clear</span>
-        ) : (
-          items.slice(0, 4).map((item) => (
-            <span
-              key={`${item.source}:${item.title}`}
-              className={`inline-flex max-w-[26rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm ${SEVERITY_CLASS[item.severity]}`}
-            >
-              <DynamicIcon name={item.icon} size={14} className="shrink-0" />
-              <span className="truncate">{item.title}</span>
+      <div className="flex h-[4.25rem] flex-col justify-center gap-1.5 overflow-hidden" aria-label="Brief">
+        {daily && (
+          <div className="flex items-center gap-2 text-lg text-ink-100">
+            <Sparkles size={18} className="shrink-0 text-accent" />
+            <span className="truncate" title={daily.lines.map((l) => l.text).join("\n")}>
+              {daily.headline}
             </span>
-          ))
+          </div>
         )}
-        {items.length > 4 && <span className="text-xs text-ink-400">+{items.length - 4} more</span>}
+        <div className="flex h-9 items-center gap-2 overflow-hidden" aria-label="Attention">
+          {daily && daily.lines.length > 0 ? (
+            daily.lines.map((line) => (
+              <span
+                key={line.key}
+                title={line.text}
+                className={`inline-flex max-w-[30rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm ${BRIEF_TONE_CLASS[line.tone] ?? BRIEF_TONE_CLASS.info}`}
+              >
+                <DynamicIcon name={line.icon} size={14} className="shrink-0" />
+                <span className="truncate">{line.text}</span>
+              </span>
+            ))
+          ) : items.length === 0 ? (
+            <span className="text-sm text-accent">All clear</span>
+          ) : (
+            items.slice(0, 4).map((item) => (
+              <span
+                key={`${item.source}:${item.title}`}
+                className={`inline-flex max-w-[26rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm ${SEVERITY_CLASS[item.severity]}`}
+              >
+                <DynamicIcon name={item.icon} size={14} className="shrink-0" />
+                <span className="truncate">{item.title}</span>
+              </span>
+            ))
+          )}
+          {!daily && items.length > 4 && <span className="text-xs text-ink-400">+{items.length - 4} more</span>}
+        </div>
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-3 2xl:grid-cols-4">
@@ -458,13 +553,33 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
           )}
         </Panel>
 
-        <Panel title="Trains" order={4} icon={<TrainFront size={14} />} envelope={transit.data}>
-          {!trains ? (
+        <Panel title="Trains" order={4} icon={<TrainFront size={14} />} envelope={transit.data ?? subway.data}>
+          {!trains && !metro ? (
             <Empty text="No train data" />
           ) : (
-            <div className="grid h-full grid-cols-2 gap-4">
-              <TrainBoard heading={`${trains.from} to ${trains.to}`} rows={trains.outbound} />
-              <TrainBoard heading={`${trains.to} to ${trains.from}`} rows={trains.inbound} />
+            <div className="flex h-full flex-col gap-3">
+              {trains && (
+                <div className={`grid grid-cols-2 gap-4 ${metro ? "min-h-0 flex-1 overflow-hidden" : "h-full"}`}>
+                  <TrainBoard heading={`${trains.from} to ${trains.to}`} rows={trains.outbound} />
+                  <TrainBoard heading={`${trains.to} to ${trains.from}`} rows={trains.inbound} />
+                </div>
+              )}
+              {metro && (
+                <div className={trains ? "shrink-0" : "min-h-0 flex-1"}>
+                  <SubwayRows stations={metro.stations} large={!trains} />
+                  {metro.disruptions > 0 && (
+                    <div
+                      className="mt-1.5 truncate text-xs text-amber-300"
+                      title={metro.alerts
+                        .filter((a) => a.disruption)
+                        .map((a) => a.header)
+                        .join("\n")}
+                    >
+                      {metro.alerts.find((a) => a.disruption)?.header}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </Panel>

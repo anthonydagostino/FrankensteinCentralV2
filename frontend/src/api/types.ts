@@ -532,6 +532,65 @@ export interface ContainersData {
   generated_at: string;
 }
 
+// ---- subway (MTA)
+export interface SubwayArrival {
+  route: string;
+  minutes: number;
+  time: string | null;
+  trip: string | null;
+}
+export interface SubwayDirection {
+  label: string;
+  arrivals: SubwayArrival[];
+}
+export interface SubwayStation {
+  id: string;
+  name: string;
+  routes: string[];
+  borough: string;
+  directions: SubwayDirection[];
+}
+export interface SubwayAlert {
+  routes: string[];
+  kind: string | null;
+  header: string;
+  disruption: boolean;
+  updated_at: string | null;
+}
+export interface SubwayData {
+  stations: SubwayStation[];
+  alerts: SubwayAlert[];
+  disruptions: number;
+  feed_errors: string[];
+  generated_at: string;
+}
+
+// ---- the daily brief
+export type BriefTone = "bad" | "warn" | "good" | "info";
+export interface BriefLine {
+  key: string;
+  icon: string;
+  tone: BriefTone;
+  short: string;
+  text: string;
+  detail: string | null;
+  sources: string[];
+}
+export interface BriefPush {
+  configured: boolean;
+  at: string | null;
+  last: { at: string; reason: string; ok: boolean; error: string | null; headline?: string } | null;
+}
+export interface BriefData {
+  date: string;
+  day_part: "night" | "morning" | "afternoon" | "evening";
+  headline: string;
+  lines: BriefLine[];
+  sources: string[];
+  generated_at: string;
+  push: BriefPush;
+}
+
 // ---- probes and attention
 export interface ProbesData {
   probes: { name: string; url: string | null; ok: boolean; status_code: number | null; latency_ms: number | null; error: string | null }[];

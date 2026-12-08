@@ -62,6 +62,8 @@ def test_login_and_envelopes(client):
         "/api/containers",
         "/api/lockin",
         "/api/transit",
+        "/api/subway",
+        "/api/brief",
         "/api/probes",
         "/api/attention",
     ]:
@@ -207,3 +209,15 @@ def test_derived_views_are_memoized_per_year_and_invalidated(client):
     assert state.recurring() is not before, "changing the ignore list recomputes the recurring view"
     assert state.benefits() is not this_year, "any override change clears every derived view"
     state.set_recurring_ignored(key, False)
+
+
+def test_brief_route_shape_and_station_lookup(client):
+    client.post("/api/auth/login", json={"password": "x"})
+    body = client.get("/api/brief").json()
+    assert body["module"] == "brief" and isinstance(body["data"]["lines"], list) and body["data"]["headline"]
+    assert body["data"]["push"] == {"configured": False, "at": "07:00", "last": None}
+    assert client.post("/api/brief/send").json()["ok"] is False  # no NTFY_TOPIC in tests
+    hits = client.get("/api/subway/stations", params={"q": "penn station"}).json()["stations"]
+    assert {h["id"] for h in hits} == {"128", "A28"}
+    subway = client.get("/api/subway").json()["data"]
+    assert subway["stations"][0]["name"] == "34 St-Penn Station" and len(subway["stations"][0]["directions"]) == 2

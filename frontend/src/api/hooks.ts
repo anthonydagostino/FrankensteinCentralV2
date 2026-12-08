@@ -3,6 +3,7 @@ import { getJson, sendJson } from "./client";
 import type {
   AttentionData,
   BenefitsData,
+  BriefData,
   BucketData,
   BucketItem,
   CalendarData,
@@ -23,6 +24,7 @@ import type {
   RecurringData,
   SettingsData,
   StatusRow,
+  SubwayData,
   TrainingData,
   TransactionRow,
   TransitData,
@@ -92,6 +94,8 @@ export const useOura = () => useEnvelope<OuraData>(["oura"], "/api/oura", 10 * M
 export const useOuraAuth = () =>
   useQuery<OuraAuthStatus>({ queryKey: ["oura-auth"], queryFn: () => getJson<OuraAuthStatus>("/api/oura/auth/status"), staleTime: 30_000 });
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
+export const useSubway = () => useEnvelope<SubwayData>(["subway"], "/api/subway", 30_000);
+export const useBrief = (location?: string) => useEnvelope<BriefData>(["brief", location], withLocation("/api/brief", location), MIN);
 export const useProbes = () => useEnvelope<ProbesData>(["probes"], "/api/probes", MIN);
 export const useStatus = () =>
   useQuery<{ integrations: StatusRow[]; mock_mode: boolean }>({ queryKey: ["status"], queryFn: () => getJson("/api/status"), refetchInterval: 30_000 });
@@ -182,6 +186,14 @@ export function useFinanceSync() {
     mutationFn: () => sendJson<{ ok: boolean; refresh_in_seconds?: number }>("/api/finance/sync", "POST"),
     // the backend re-reads Firefly 90 s after the importer is triggered; refresh every Firefly view just after
     onSuccess: (result) => setTimeout(() => invalidateFirefly(qc), ((result.refresh_in_seconds ?? 90) + 5) * 1000),
+  });
+}
+
+export function useBriefSend() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendJson<{ ok: boolean; error: string | null }>("/api/brief/send", "POST"),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["brief"] }),
   });
 }
 

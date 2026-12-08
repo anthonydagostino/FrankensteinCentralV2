@@ -35,6 +35,12 @@ import {
   Wind,
   Snowflake,
   SunMedium,
+  Sunrise,
+  Thermometer,
+  TrainFront,
+  TrainTrack,
+  BatteryLow,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 
@@ -76,6 +82,12 @@ const MAP: Record<string, LucideIcon> = {
   flame: Flame,
   scale: Scale,
   link: Link,
+  thermometer: Thermometer,
+  "train-front": TrainFront,
+  "train-track": TrainTrack,
+  sunrise: Sunrise,
+  "battery-low": BatteryLow,
+  "refresh-cw": RefreshCw,
 };
 
 export function DynamicIcon({ name, className, size }: { name: string | null | undefined; className?: string; size?: number }) {

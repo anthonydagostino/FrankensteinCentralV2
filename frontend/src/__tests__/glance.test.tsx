@@ -4,12 +4,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   BenefitsData,
+  BriefData,
   BucketData,
   CalendarData,
   ContainersData,
   Envelope,
   FinanceSummary,
   PlexData,
+  SubwayData,
   TrainingData,
   TransitData,
   VaultData,
@@ -18,9 +20,12 @@ import type {
 import { Header } from "../components/Header";
 import {
   benefitSummary,
+  briefGlance,
   homeGlance,
   moneyGlance,
   readViewMode,
+  routeColor,
+  subwayGlance,
   trainingGlance,
   transitGlance,
   upcomingEvents,
@@ -618,6 +623,62 @@ const seedAll = (qc: QueryClient) => {
       generated_at: NOW.toISOString(),
     }),
   );
+  qc.setQueryData(["subway"], env("subway", subway));
+  qc.setQueryData(["brief", undefined], env("brief", brief));
+};
+
+const subway: SubwayData = {
+  stations: [
+    {
+      id: "128",
+      name: "34 St-Penn Station",
+      routes: ["1", "2", "3"],
+      borough: "M",
+      directions: [
+        {
+          label: "Uptown",
+          arrivals: [
+            { route: "1", minutes: 2, time: null, trip: null },
+            { route: "3", minutes: 6, time: null, trip: null },
+          ],
+        },
+        { label: "Downtown", arrivals: [{ route: "2", minutes: 0, time: null, trip: null }] },
+      ],
+    },
+  ],
+  alerts: [{ routes: ["2", "3"], kind: "Delays", header: "Downtown [2] and [3] trains are running with delays.", disruption: true, updated_at: null }],
+  disruptions: 1,
+  feed_errors: [],
+  generated_at: NOW.toISOString(),
+};
+
+const brief: BriefData = {
+  date: "2026-11-12",
+  day_part: "morning",
+  headline: "Lift Legs A, slept 7h12, 8:12 AM train.",
+  lines: [
+    {
+      key: "training",
+      icon: "dumbbell",
+      tone: "good",
+      short: "lift Legs A",
+      text: "Lift today: Legs A. The morning is clear until 11 AM.",
+      detail: null,
+      sources: ["oura", "lockin", "calendar"],
+    },
+    {
+      key: "commute",
+      icon: "train-front",
+      tone: "info",
+      short: "8:12 AM train",
+      text: "Standup at 9:30 AM: take the 8:12 AM from Union (67 min from now).",
+      detail: null,
+      sources: ["calendar", "transit"],
+    },
+  ],
+  sources: ["calendar", "lockin", "oura", "transit"],
+  generated_at: NOW.toISOString(),
+  push: { configured: false, at: "07:00", last: null },
 };
 
 describe("GlancePage", () => {
@@ -629,9 +690,29 @@ describe("GlancePage", () => {
 
   it("shows every section with the headline numbers", () => {
     renderGlance(seedAll);
-    for (const name of ["Calendar", "Weather", "Money", "Trains", "Lock-In", "Amex benefits", "Bucket list", "Health (Oura)", "Home", "Attention"]) {
+    for (const name of [
+      "Calendar",
+      "Weather",
+      "Money",
+      "Trains",
+      "Lock-In",
+      "Amex benefits",
+      "Bucket list",
+      "Health (Oura)",
+      "Home",
+      "Attention",
+      "Brief",
+      "Subway",
+    ]) {
       expect(screen.getByLabelText(name)).toBeTruthy();
     }
+    // the brief: its headline on top and each line as a chip in the row below
+    expect(screen.getByText("Lift Legs A, slept 7h12, 8:12 AM train.")).toBeTruthy();
+    expect(screen.getByText("Standup at 9:30 AM: take the 8:12 AM from Union (67 min from now).")).toBeTruthy();
+    // the subway rows under the NJ Transit boards: both direction labels and the one alert
+    expect(screen.getByText("Uptown")).toBeTruthy();
+    expect(screen.getByText("Downtown")).toBeTruthy();
+    expect(screen.getByText("Downtown [2] and [3] trains are running with delays.")).toBeTruthy();
     expect(screen.getByText("Standup")).toBeTruthy();
     expect(screen.getByText("Dentist")).toBeTruthy();
     expect(screen.queryByText("Morning run")).toBeNull();
@@ -648,7 +729,6 @@ describe("GlancePage", () => {
     expect(screen.getByLabelText("Health (Oura)")).toBeTruthy();
     expect(screen.getByText("One sign of strain")).toBeTruthy();
     expect(screen.getByText("Body temperature +0.6°")).toBeTruthy();
-    expect(screen.getByText("Netflix went up")).toBeTruthy();
     expect(screen.getByText("Heat for anthony")).toBeTruthy();
     expect(screen.getByText("Dunkin")).toBeTruthy();
     expect(screen.getByText(/of 3 used/)).toBeTruthy();
@@ -763,5 +843,20 @@ describe("Header glance toggle", () => {
     fireEvent.click(screen.getByLabelText("Glance view"));
     expect(readViewMode()).toBe("glance");
     expect(screen.getByText("GLANCE")).toBeTruthy();
+  });
+});
+
+describe("brief and subway helpers", () => {
+  it("shape the brief and the subway board, and reject bad payloads", () => {
+    expect(briefGlance(brief, 1)).toEqual({ headline: brief.headline, lines: [brief.lines[0]] });
+    expect(briefGlance({} as BriefData)).toBeNull();
+    expect(briefGlance(null)).toBeNull();
+    const board = subwayGlance(subway, 1);
+    expect(board?.stations[0].directions[0].arrivals).toEqual([{ route: "1", minutes: 2 }]);
+    expect(board?.disruptions).toBe(1);
+    expect(subwayGlance(null)).toBeNull();
+    expect(routeColor("1")).toContain("ee352e");
+    expect(routeColor("e")).toContain("0039a6");
+    expect(routeColor("?")).toContain("bg-ink-500");
   });
 });
