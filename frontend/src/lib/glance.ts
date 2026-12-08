@@ -1,4 +1,7 @@
 import type {
+  BriefData,
+  BriefLine,
+  SubwayData,
   BenefitsData,
   CalEvent,
   CalendarData,
@@ -265,4 +268,57 @@ export function transitGlance(t: TransitData | null | undefined, now: Date, limi
     inbound: rows(t.inbound),
     messages: t.messages,
   };
+}
+
+// ---- subway
+export interface SubwayRow {
+  id: string;
+  name: string;
+  routes: string[];
+  /** One entry per direction: the sign label and "1 in 2, 3 in 4, 2 in 7" style arrivals. */
+  directions: { label: string; arrivals: { route: string; minutes: number }[] }[];
+}
+
+/** The watched stations with at most `limit` arrivals per direction; null without data. */
+export function subwayGlance(s: SubwayData | null | undefined, limit = 3): { stations: SubwayRow[]; alerts: SubwayData["alerts"]; disruptions: number } | null {
+  if (!s || !Array.isArray(s.stations)) return null;
+  return {
+    stations: s.stations.map((st) => ({
+      id: st.id,
+      name: st.name,
+      routes: st.routes,
+      directions: st.directions.map((d) => ({ label: d.label, arrivals: d.arrivals.slice(0, limit).map((a) => ({ route: a.route, minutes: a.minutes })) })),
+    })),
+    alerts: s.alerts ?? [],
+    disruptions: s.disruptions ?? 0,
+  };
+}
+
+/** Background and text classes for a subway bullet, by the MTA's line colors. */
+export function routeColor(route: string): string {
+  const r = route.toUpperCase();
+  if ("123".includes(r)) return "bg-[#ee352e] text-white";
+  if ("456".includes(r)) return "bg-[#00933c] text-white";
+  if (r === "7") return "bg-[#b933ad] text-white";
+  if ("ACE".includes(r)) return "bg-[#0039a6] text-white";
+  if ("BDFM".includes(r)) return "bg-[#ff6319] text-white";
+  if (r === "G") return "bg-[#6cbe45] text-white";
+  if ("JZ".includes(r)) return "bg-[#996633] text-white";
+  if (r === "L") return "bg-[#a7a9ac] text-ink-900";
+  if ("NQRW".includes(r)) return "bg-[#fccc0a] text-ink-900";
+  return "bg-ink-500 text-ink-100";
+}
+
+// ---- the brief
+export const BRIEF_TONE_CLASS: Record<BriefLine["tone"], string> = {
+  bad: "border-red-500/50 bg-red-500/10 text-red-100",
+  warn: "border-amber-500/50 bg-amber-500/10 text-amber-100",
+  good: "border-accent/40 bg-accent/10 text-accent",
+  info: "border-ink-600 bg-ink-800/60 text-ink-200",
+};
+
+/** The headline plus up to `limit` lines; null without data. */
+export function briefGlance(b: BriefData | null | undefined, limit = 4): { headline: string; lines: BriefLine[] } | null {
+  if (!b || typeof b.headline !== "string" || !Array.isArray(b.lines)) return null;
+  return { headline: b.headline, lines: b.lines.slice(0, limit) };
 }

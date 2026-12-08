@@ -20,17 +20,20 @@ from .integrations.interest import month_posted, post_month, posting_day, resolv
 from .scheduler import Scheduler
 from .services.attention import build_attention
 from .services.benefits.engine import BenefitsEngine, strip_internal
+from .services.brief import brief_as_text, build_brief
 from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
+from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .settings import Settings
 from .util import iso, local_now, local_tz, money, today_local, utcnow
 
 SYNC_LAST_KEY = "firefly_sync_last"
+BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 INTEREST_APY_KEY = "interest_apy_last"
 INTEREST_RETRY_SECONDS = 3600
@@ -391,6 +394,67 @@ class AppState:
         except Exception as exc:
             log.warning("recurring for attention failed: %s", exc)
         return build_attention(self.cache, benefits, finance, utcnow(), location, recurring)
+
+    def brief(self, location: str | None = None) -> dict[str, Any]:
+        """The daily brief, built from cached data only."""
+        benefits = None
+        finance = None
+        try:
+            benefits = self.benefits_public()
+        except Exception as exc:
+            log.warning("benefits for brief failed: %s", exc)
+        try:
+            finance = self.finance_summary()
+        except Exception as exc:
+            log.warning("finance for brief failed: %s", exc)
+        now = utcnow()
+        return build_brief(self.cache, finance, benefits, self.attention(location), now, location, self.settings.brief_commute_min)
+
+    # ---- the morning push (ntfy)
+    def brief_push_configured(self) -> bool:
+        return bool(self.settings.ntfy_topic and self.settings.ntfy_url and self.settings.brief_at)
+
+    def brief_push_status(self) -> dict[str, Any]:
+        last = self.db.get_setting(BRIEF_LAST_KEY)
+        try:
+            parsed = json.loads(last) if last else None
+        except ValueError:
+            parsed = None
+        return {"configured": self.brief_push_configured(), "at": self.settings.brief_at or None, "last": parsed if isinstance(parsed, dict) else None}
+
+    async def send_brief(self, reason: str = "schedule") -> dict[str, Any]:
+        """Build the brief and push it to the phone; the attempt is recorded whatever happens."""
+        record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason}
+        try:
+            brief = self.brief()
+            await send_ntfy(
+                self.settings,
+                title=f"{brief['day_part'].capitalize()} brief",
+                body=brief_as_text(brief),
+                tags=["sunrise"] if brief["day_part"] == "morning" else [],
+            )
+            record.update(ok=True, error=None, headline=brief["headline"])
+        except Exception as exc:
+            record.update(ok=False, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            log.warning("brief push (%s) failed: %s", reason, record["error"])
+        self.db.set_setting(BRIEF_LAST_KEY, json.dumps(record))
+        return record
+
+    async def brief_loop(self) -> None:
+        """Sleep until the next BRIEF_AT in local time, push, repeat. A bad time string logs once and exits."""
+        parsed = parse_clock(self.settings.brief_at)
+        if parsed is None:
+            log.error("BRIEF_AT must look like 07:00 (got %r); the morning push is off", self.settings.brief_at)
+            return
+        hour, minute = parsed
+        while True:
+            now = local_now()
+            due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if due <= now:
+                due = due + timedelta(days=1)
+            await asyncio.sleep((due - now).total_seconds())
+            if self.brief_push_configured():
+                await self.send_brief()
 
     def snapshot_benefits(self) -> None:
         """Upsert one row per benefit per period for history."""

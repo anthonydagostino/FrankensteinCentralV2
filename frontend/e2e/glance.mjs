@@ -42,7 +42,7 @@ for (const [width, height] of sizes) {
   }));
   check(metrics.scroll <= metrics.inner, `no vertical scroll at ${width}x${height} (page ${metrics.scroll}px, window ${metrics.inner}px)`);
   check(metrics.wide <= metrics.innerW, `no horizontal scroll at ${width}x${height}`);
-  for (const name of ["Attention", "Calendar", "Weather", "Money", "Trains", "Lock-In", "Amex benefits", "Home"]) {
+  for (const name of ["Brief", "Attention", "Calendar", "Weather", "Money", "Trains", "Lock-In", "Amex benefits", "Home"]) {
     check((await page.locator(`[aria-label='${name}']`).count()) === 1, `section ${name} present at ${width}x${height}`);
   }
   // the bucket list is the fourth column on a wide screen and hidden below 1536px

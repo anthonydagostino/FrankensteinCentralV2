@@ -1,0 +1,5233 @@
+{
+"101": {
+"borough": "Bx",
+"complex": "293",
+"name": "Van Cortlandt Park-242 St",
+"north": "Last Stop",
+"routes": [
+"1"
+],
+"south": "Manhattan"
+},
+"103": {
+"borough": "Bx",
+"complex": "294",
+"name": "238 St",
+"north": "Van Cortlandt",
+"routes": [
+"1"
+],
+"south": "Manhattan"
+},
+"104": {
+"borough": "Bx",
+"complex": "295",
+"name": "231 St",
+"north": "Van Cortlandt",
+"routes": [
+"1"
+],
+"south": "Manhattan"
+},
+"106": {
+"borough": "M",
+"complex": "296",
+"name": "Marble Hill-225 St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"107": {
+"borough": "M",
+"complex": "297",
+"name": "215 St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"108": {
+"borough": "M",
+"complex": "298",
+"name": "207 St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"109": {
+"borough": "M",
+"complex": "299",
+"name": "Dyckman St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"110": {
+"borough": "M",
+"complex": "300",
+"name": "191 St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"111": {
+"borough": "M",
+"complex": "301",
+"name": "181 St",
+"north": "The Bronx",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"112": {
+"borough": "M",
+"complex": "605",
+"name": "168 St-Washington Hts",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"113": {
+"borough": "M",
+"complex": "303",
+"name": "157 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"114": {
+"borough": "M",
+"complex": "304",
+"name": "145 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"115": {
+"borough": "M",
+"complex": "305",
+"name": "137 St-City College",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"116": {
+"borough": "M",
+"complex": "306",
+"name": "125 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"117": {
+"borough": "M",
+"complex": "307",
+"name": "116 St-Columbia University",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"118": {
+"borough": "M",
+"complex": "308",
+"name": "Cathedral Pkwy (110 St)",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"119": {
+"borough": "M",
+"complex": "309",
+"name": "103 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"120": {
+"borough": "M",
+"complex": "310",
+"name": "96 St",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"121": {
+"borough": "M",
+"complex": "311",
+"name": "86 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"122": {
+"borough": "M",
+"complex": "312",
+"name": "79 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"123": {
+"borough": "M",
+"complex": "313",
+"name": "72 St",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"124": {
+"borough": "M",
+"complex": "314",
+"name": "66 St-Lincoln Center",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"125": {
+"borough": "M",
+"complex": "614",
+"name": "59 St-Columbus Circle",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"126": {
+"borough": "M",
+"complex": "316",
+"name": "50 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"127": {
+"borough": "M",
+"complex": "611",
+"name": "Times Sq-42 St",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"128": {
+"borough": "M",
+"complex": "318",
+"name": "34 St-Penn Station",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"129": {
+"borough": "M",
+"complex": "319",
+"name": "28 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"130": {
+"borough": "M",
+"complex": "320",
+"name": "23 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"131": {
+"borough": "M",
+"complex": "321",
+"name": "18 St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"132": {
+"borough": "M",
+"complex": "601",
+"name": "14 St",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"133": {
+"borough": "M",
+"complex": "323",
+"name": "Christopher St-Stonewall",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"134": {
+"borough": "M",
+"complex": "324",
+"name": "Houston St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"135": {
+"borough": "M",
+"complex": "325",
+"name": "Canal St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"136": {
+"borough": "M",
+"complex": "326",
+"name": "Franklin St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"137": {
+"borough": "M",
+"complex": "327",
+"name": "Chambers St",
+"north": "Uptown",
+"routes": [
+"1",
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"138": {
+"borough": "M",
+"complex": "328",
+"name": "WTC Cortlandt",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"139": {
+"borough": "M",
+"complex": "329",
+"name": "Rector St",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Downtown"
+},
+"142": {
+"borough": "M",
+"complex": "635",
+"name": "South Ferry",
+"north": "Uptown",
+"routes": [
+"1"
+],
+"south": "Last Stop"
+},
+"201": {
+"borough": "Bx",
+"complex": "416",
+"name": "Wakefield-241 St",
+"north": "Last Stop",
+"routes": [
+"2"
+],
+"south": "Manhattan"
+},
+"204": {
+"borough": "Bx",
+"complex": "417",
+"name": "Nereid Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"205": {
+"borough": "Bx",
+"complex": "418",
+"name": "233 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"206": {
+"borough": "Bx",
+"complex": "419",
+"name": "225 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"207": {
+"borough": "Bx",
+"complex": "420",
+"name": "219 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"208": {
+"borough": "Bx",
+"complex": "421",
+"name": "Gun Hill Rd",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"209": {
+"borough": "Bx",
+"complex": "422",
+"name": "Burke Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"210": {
+"borough": "Bx",
+"complex": "423",
+"name": "Allerton Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"211": {
+"borough": "Bx",
+"complex": "424",
+"name": "Pelham Pkwy",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"212": {
+"borough": "Bx",
+"complex": "425",
+"name": "Bronx Park East",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"213": {
+"borough": "Bx",
+"complex": "426",
+"name": "E 180 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"214": {
+"borough": "Bx",
+"complex": "427",
+"name": "West Farms Sq-E Tremont Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"215": {
+"borough": "Bx",
+"complex": "428",
+"name": "174 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"216": {
+"borough": "Bx",
+"complex": "429",
+"name": "Freeman St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"217": {
+"borough": "Bx",
+"complex": "430",
+"name": "Simpson St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"218": {
+"borough": "Bx",
+"complex": "431",
+"name": "Intervale Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"219": {
+"borough": "Bx",
+"complex": "432",
+"name": "Prospect Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"220": {
+"borough": "Bx",
+"complex": "433",
+"name": "Jackson Av",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"221": {
+"borough": "Bx",
+"complex": "434",
+"name": "3 Av-149 St",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"222": {
+"borough": "Bx",
+"complex": "603",
+"name": "149 St-Hostos",
+"north": "Northbound",
+"routes": [
+"2",
+"5"
+],
+"south": "Manhattan"
+},
+"224": {
+"borough": "M",
+"complex": "438",
+"name": "135 St",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"225": {
+"borough": "M",
+"complex": "439",
+"name": "125 St",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"226": {
+"borough": "M",
+"complex": "440",
+"name": "116 St",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"227": {
+"borough": "M",
+"complex": "441",
+"name": "110 St-Malcolm X Plaza",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Downtown"
+},
+"228": {
+"borough": "M",
+"complex": "624",
+"name": "Park Place",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Brooklyn"
+},
+"229": {
+"borough": "M",
+"complex": "628",
+"name": "Fulton St",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Brooklyn"
+},
+"230": {
+"borough": "M",
+"complex": "333",
+"name": "Wall St",
+"north": "Uptown",
+"routes": [
+"2",
+"3"
+],
+"south": "Brooklyn"
+},
+"231": {
+"borough": "Bk",
+"complex": "334",
+"name": "Clark St",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"232": {
+"borough": "Bk",
+"complex": "620",
+"name": "Borough Hall",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"233": {
+"borough": "Bk",
+"complex": "336",
+"name": "Hoyt St",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"234": {
+"borough": "Bk",
+"complex": "337",
+"name": "Nevins St",
+"north": "Manhattan",
+"routes": [
+"2",
+"3",
+"4",
+"5"
+],
+"south": "Outbound"
+},
+"235": {
+"borough": "Bk",
+"complex": "617",
+"name": "Atlantic Av-Barclays Ctr",
+"north": "Manhattan",
+"routes": [
+"2",
+"3",
+"4",
+"5"
+],
+"south": "Outbound"
+},
+"236": {
+"borough": "Bk",
+"complex": "339",
+"name": "Bergen St",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"237": {
+"borough": "Bk",
+"complex": "340",
+"name": "Grand Army Plaza",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"238": {
+"borough": "Bk",
+"complex": "341",
+"name": "Eastern Pkwy-Brooklyn Museum",
+"north": "Manhattan",
+"routes": [
+"2",
+"3"
+],
+"south": "Outbound"
+},
+"239": {
+"borough": "Bk",
+"complex": "626",
+"name": "Franklin Av-Medgar Evers College",
+"north": "Manhattan",
+"routes": [
+"2",
+"3",
+"4",
+"5"
+],
+"south": "Outbound"
+},
+"241": {
+"borough": "Bk",
+"complex": "353",
+"name": "President St-Medgar Evers College",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"242": {
+"borough": "Bk",
+"complex": "354",
+"name": "Sterling St",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"243": {
+"borough": "Bk",
+"complex": "355",
+"name": "Winthrop St",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"244": {
+"borough": "Bk",
+"complex": "356",
+"name": "Church Av",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"245": {
+"borough": "Bk",
+"complex": "357",
+"name": "Beverly Rd",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"246": {
+"borough": "Bk",
+"complex": "358",
+"name": "Newkirk Av-Little Haiti",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Flatbush"
+},
+"247": {
+"borough": "Bk",
+"complex": "359",
+"name": "Flatbush Av-Brooklyn College",
+"north": "Manhattan",
+"routes": [
+"2",
+"5"
+],
+"south": "Last Stop"
+},
+"248": {
+"borough": "Bk",
+"complex": "343",
+"name": "Nostrand Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "Outbound"
+},
+"249": {
+"borough": "Bk",
+"complex": "344",
+"name": "Kingston Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "Outbound"
+},
+"250": {
+"borough": "Bk",
+"complex": "345",
+"name": "Crown Hts-Utica Av",
+"north": "Manhattan",
+"routes": [
+"3",
+"4"
+],
+"south": "Outbound"
+},
+"251": {
+"borough": "Bk",
+"complex": "346",
+"name": "Sutter Av-Rutland Rd",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"252": {
+"borough": "Bk",
+"complex": "347",
+"name": "Saratoga Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"253": {
+"borough": "Bk",
+"complex": "348",
+"name": "Rockaway Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"254": {
+"borough": "Bk",
+"complex": "349",
+"name": "Junius St",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"255": {
+"borough": "Bk",
+"complex": "350",
+"name": "Pennsylvania Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"256": {
+"borough": "Bk",
+"complex": "351",
+"name": "Van Siclen Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "New Lots"
+},
+"257": {
+"borough": "Bk",
+"complex": "352",
+"name": "New Lots Av",
+"north": "Manhattan",
+"routes": [
+"3"
+],
+"south": "Last Stop"
+},
+"301": {
+"borough": "M",
+"complex": "436",
+"name": "Harlem-148 St",
+"north": "Last Stop",
+"routes": [
+"3"
+],
+"south": "Downtown"
+},
+"302": {
+"borough": "M",
+"complex": "437",
+"name": "145 St",
+"north": "Harlem",
+"routes": [
+"3"
+],
+"south": "Downtown"
+},
+"401": {
+"borough": "Bx",
+"complex": "378",
+"name": "Woodlawn",
+"north": "Last Stop",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"402": {
+"borough": "Bx",
+"complex": "379",
+"name": "Mosholu Pkwy",
+"north": "Woodlawn",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"405": {
+"borough": "Bx",
+"complex": "380",
+"name": "Bedford Park Blvd-Lehman College",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"406": {
+"borough": "Bx",
+"complex": "381",
+"name": "Kingsbridge Rd",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"407": {
+"borough": "Bx",
+"complex": "382",
+"name": "Fordham Rd",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"408": {
+"borough": "Bx",
+"complex": "383",
+"name": "183 St",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"409": {
+"borough": "Bx",
+"complex": "384",
+"name": "Burnside Av",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"410": {
+"borough": "Bx",
+"complex": "385",
+"name": "176 St",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"411": {
+"borough": "Bx",
+"complex": "386",
+"name": "Mt Eden Av",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"412": {
+"borough": "Bx",
+"complex": "387",
+"name": "170 St",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"413": {
+"borough": "Bx",
+"complex": "388",
+"name": "167 St",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"414": {
+"borough": "Bx",
+"complex": "604",
+"name": "161 St-Yankee Stadium",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"415": {
+"borough": "Bx",
+"complex": "603",
+"name": "149 St-Hostos",
+"north": "Northbound",
+"routes": [
+"4"
+],
+"south": "Manhattan"
+},
+"416": {
+"borough": "Bx",
+"complex": "391",
+"name": "138 St-Grand Concourse",
+"north": "Northbound",
+"routes": [
+"4",
+"5"
+],
+"south": "Manhattan"
+},
+"418": {
+"borough": "M",
+"complex": "628",
+"name": "Fulton St",
+"north": "Uptown",
+"routes": [
+"4",
+"5"
+],
+"south": "Downtown"
+},
+"419": {
+"borough": "M",
+"complex": "413",
+"name": "Wall St",
+"north": "Uptown",
+"routes": [
+"4",
+"5"
+],
+"south": "Downtown"
+},
+"420": {
+"borough": "M",
+"complex": "414",
+"name": "Bowling Green",
+"north": "Uptown",
+"routes": [
+"4",
+"5"
+],
+"south": "Downtown"
+},
+"423": {
+"borough": "Bk",
+"complex": "620",
+"name": "Borough Hall",
+"north": "Manhattan",
+"routes": [
+"4",
+"5"
+],
+"south": "Outbound"
+},
+"501": {
+"borough": "Bx",
+"complex": "442",
+"name": "Eastchester-Dyre Av",
+"north": "Last Stop",
+"routes": [
+"5"
+],
+"south": "Manhattan"
+},
+"502": {
+"borough": "Bx",
+"complex": "443",
+"name": "Baychester Av",
+"north": "Eastchester",
+"routes": [
+"5"
+],
+"south": "Manhattan"
+},
+"503": {
+"borough": "Bx",
+"complex": "444",
+"name": "Gun Hill Rd",
+"north": "Eastchester",
+"routes": [
+"5"
+],
+"south": "Manhattan"
+},
+"504": {
+"borough": "Bx",
+"complex": "445",
+"name": "Pelham Pkwy",
+"north": "Eastchester",
+"routes": [
+"5"
+],
+"south": "Manhattan"
+},
+"505": {
+"borough": "Bx",
+"complex": "446",
+"name": "Morris Park",
+"north": "Eastchester",
+"routes": [
+"5"
+],
+"south": "Manhattan"
+},
+"601": {
+"borough": "Bx",
+"complex": "360",
+"name": "Pelham Bay Park",
+"north": "Last Stop",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"602": {
+"borough": "Bx",
+"complex": "361",
+"name": "Buhre Av",
+"north": "Pelham Bay",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"603": {
+"borough": "Bx",
+"complex": "362",
+"name": "Middletown Rd",
+"north": "Pelham Bay",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"604": {
+"borough": "Bx",
+"complex": "363",
+"name": "Westchester Sq-E Tremont Av",
+"north": "Pelham Bay",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"606": {
+"borough": "Bx",
+"complex": "364",
+"name": "Zerega Av",
+"north": "Pelham Bay",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"607": {
+"borough": "Bx",
+"complex": "365",
+"name": "Castle Hill Av",
+"north": "Pelham Bay",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"608": {
+"borough": "Bx",
+"complex": "366",
+"name": "Parkchester",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"609": {
+"borough": "Bx",
+"complex": "367",
+"name": "St Lawrence Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"610": {
+"borough": "Bx",
+"complex": "368",
+"name": "Morrison Av-Soundview",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"611": {
+"borough": "Bx",
+"complex": "369",
+"name": "Elder Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"612": {
+"borough": "Bx",
+"complex": "370",
+"name": "Whitlock Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"613": {
+"borough": "Bx",
+"complex": "371",
+"name": "Hunts Point Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"614": {
+"borough": "Bx",
+"complex": "372",
+"name": "Longwood Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"615": {
+"borough": "Bx",
+"complex": "373",
+"name": "E 149 St",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"616": {
+"borough": "Bx",
+"complex": "374",
+"name": "E 143 St-St Mary's St",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"617": {
+"borough": "Bx",
+"complex": "375",
+"name": "Cypress Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"618": {
+"borough": "Bx",
+"complex": "376",
+"name": "Brook Av",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"619": {
+"borough": "Bx",
+"complex": "377",
+"name": "3 Av-138 St",
+"north": "Northbound",
+"routes": [
+"6"
+],
+"south": "Manhattan"
+},
+"621": {
+"borough": "M",
+"complex": "392",
+"name": "125 St",
+"north": "The Bronx",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"622": {
+"borough": "M",
+"complex": "393",
+"name": "116 St",
+"north": "The Bronx",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"623": {
+"borough": "M",
+"complex": "394",
+"name": "110 St",
+"north": "The Bronx",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"624": {
+"borough": "M",
+"complex": "395",
+"name": "103 St",
+"north": "The Bronx",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"625": {
+"borough": "M",
+"complex": "396",
+"name": "96 St",
+"north": "The Bronx",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"626": {
+"borough": "M",
+"complex": "397",
+"name": "86 St",
+"north": "Uptown",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"627": {
+"borough": "M",
+"complex": "398",
+"name": "77 St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"628": {
+"borough": "M",
+"complex": "399",
+"name": "68 St-Hunter College",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"629": {
+"borough": "M",
+"complex": "613",
+"name": "59 St",
+"north": "Uptown",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"630": {
+"borough": "M",
+"complex": "612",
+"name": "51 St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"631": {
+"borough": "M",
+"complex": "610",
+"name": "Grand Central-42 St",
+"north": "Uptown",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"632": {
+"borough": "M",
+"complex": "403",
+"name": "33 St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"633": {
+"borough": "M",
+"complex": "404",
+"name": "28 St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"634": {
+"borough": "M",
+"complex": "405",
+"name": "23 St-Baruch College",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"635": {
+"borough": "M",
+"complex": "602",
+"name": "14 St-Union Sq",
+"north": "Uptown",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"636": {
+"borough": "M",
+"complex": "407",
+"name": "Astor Pl",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"637": {
+"borough": "M",
+"complex": "619",
+"name": "Bleecker St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"638": {
+"borough": "M",
+"complex": "409",
+"name": "Spring St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"639": {
+"borough": "M",
+"complex": "623",
+"name": "Canal St",
+"north": "Uptown",
+"routes": [
+"6"
+],
+"south": "Downtown"
+},
+"640": {
+"borough": "M",
+"complex": "622",
+"name": "Brooklyn Bridge-City Hall",
+"north": "Uptown",
+"routes": [
+"4",
+"5",
+"6"
+],
+"south": "Downtown"
+},
+"701": {
+"borough": "Q",
+"complex": "447",
+"name": "Flushing-Main St",
+"north": "Last Stop",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"702": {
+"borough": "Q",
+"complex": "448",
+"name": "Mets-Willets Point",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"705": {
+"borough": "Q",
+"complex": "449",
+"name": "111 St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"706": {
+"borough": "Q",
+"complex": "450",
+"name": "103 St-Corona Plaza",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"707": {
+"borough": "Q",
+"complex": "451",
+"name": "Junction Blvd",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"708": {
+"borough": "Q",
+"complex": "452",
+"name": "90 St-Elmhurst Av",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"709": {
+"borough": "Q",
+"complex": "453",
+"name": "82 St-Jackson Hts",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"710": {
+"borough": "Q",
+"complex": "616",
+"name": "74 St-Broadway",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"711": {
+"borough": "Q",
+"complex": "455",
+"name": "69 St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"712": {
+"borough": "Q",
+"complex": "456",
+"name": "61 St-Woodside",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"713": {
+"borough": "Q",
+"complex": "457",
+"name": "52 St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"714": {
+"borough": "Q",
+"complex": "458",
+"name": "46 St-Bliss St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"715": {
+"borough": "Q",
+"complex": "459",
+"name": "40 St-Lowery St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"716": {
+"borough": "Q",
+"complex": "460",
+"name": "33 St-Rawson St",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"718": {
+"borough": "Q",
+"complex": "461",
+"name": "Queensboro Plaza",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"719": {
+"borough": "Q",
+"complex": "606",
+"name": "Court Sq",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"720": {
+"borough": "Q",
+"complex": "463",
+"name": "Hunters Point Av",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"721": {
+"borough": "Q",
+"complex": "464",
+"name": "Vernon Blvd-Jackson Av",
+"north": "Outbound",
+"routes": [
+"7"
+],
+"south": "Manhattan"
+},
+"723": {
+"borough": "M",
+"complex": "610",
+"name": "Grand Central-42 St",
+"north": "Queens",
+"routes": [
+"7"
+],
+"south": "Hudson Yards"
+},
+"724": {
+"borough": "M",
+"complex": "609",
+"name": "5 Av",
+"north": "Queens",
+"routes": [
+"7"
+],
+"south": "Hudson Yards"
+},
+"725": {
+"borough": "M",
+"complex": "611",
+"name": "Times Sq-42 St",
+"north": "Queens",
+"routes": [
+"7"
+],
+"south": "Hudson Yards"
+},
+"726": {
+"borough": "M",
+"complex": "471",
+"name": "34 St-Hudson Yards",
+"north": "Last Stop",
+"routes": [
+"7"
+],
+"south": "Queens"
+},
+"901": {
+"borough": "M",
+"complex": "610",
+"name": "Grand Central-42 St",
+"north": "Times Square",
+"routes": [
+"S"
+],
+"south": "Last Stop"
+},
+"902": {
+"borough": "M",
+"complex": "611",
+"name": "Times Sq-42 St",
+"north": "Last Stop",
+"routes": [
+"S"
+],
+"south": "Grand Central"
+},
+"A02": {
+"borough": "M",
+"complex": "143",
+"name": "Inwood-207 St",
+"north": "Last Stop",
+"routes": [
+"A"
+],
+"south": "Downtown"
+},
+"A03": {
+"borough": "M",
+"complex": "144",
+"name": "Dyckman St",
+"north": "Uptown",
+"routes": [
+"A"
+],
+"south": "Downtown"
+},
+"A05": {
+"borough": "M",
+"complex": "145",
+"name": "190 St",
+"north": "Uptown",
+"routes": [
+"A"
+],
+"south": "Downtown"
+},
+"A06": {
+"borough": "M",
+"complex": "146",
+"name": "181 St",
+"north": "Uptown",
+"routes": [
+"A"
+],
+"south": "Downtown"
+},
+"A07": {
+"borough": "M",
+"complex": "147",
+"name": "175 St",
+"north": "Uptown",
+"routes": [
+"A"
+],
+"south": "Downtown"
+},
+"A09": {
+"borough": "M",
+"complex": "605",
+"name": "168 St",
+"north": "Uptown",
+"routes": [
+"A",
+"C"
+],
+"south": "Downtown"
+},
+"A10": {
+"borough": "M",
+"complex": "149",
+"name": "163 St-Amsterdam Av",
+"north": "Uptown",
+"routes": [
+"C"
+],
+"south": "Downtown"
+},
+"A11": {
+"borough": "M",
+"complex": "150",
+"name": "155 St",
+"north": "Uptown",
+"routes": [
+"C"
+],
+"south": "Downtown"
+},
+"A12": {
+"borough": "M",
+"complex": "151",
+"name": "145 St",
+"north": "Uptown",
+"routes": [
+"A",
+"C"
+],
+"south": "Downtown"
+},
+"A14": {
+"borough": "M",
+"complex": "152",
+"name": "135 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A15": {
+"borough": "M",
+"complex": "153",
+"name": "125 St",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"B",
+"D"
+],
+"south": "Downtown"
+},
+"A16": {
+"borough": "M",
+"complex": "154",
+"name": "116 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A17": {
+"borough": "M",
+"complex": "155",
+"name": "Cathedral Pkwy (110 St)",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A18": {
+"borough": "M",
+"complex": "156",
+"name": "103 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A19": {
+"borough": "M",
+"complex": "157",
+"name": "96 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A20": {
+"borough": "M",
+"complex": "158",
+"name": "86 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A21": {
+"borough": "M",
+"complex": "159",
+"name": "81 St-Museum of Natural History",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A22": {
+"borough": "M",
+"complex": "160",
+"name": "72 St",
+"north": "Uptown",
+"routes": [
+"C",
+"B"
+],
+"south": "Downtown"
+},
+"A24": {
+"borough": "M",
+"complex": "614",
+"name": "59 St-Columbus Circle",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"B",
+"D"
+],
+"south": "Downtown"
+},
+"A25": {
+"borough": "M",
+"complex": "162",
+"name": "50 St",
+"north": "Uptown",
+"routes": [
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A27": {
+"borough": "M",
+"complex": "611",
+"name": "42 St-Port Authority Bus Terminal",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A28": {
+"borough": "M",
+"complex": "164",
+"name": "34 St-Penn Station",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A30": {
+"borough": "M",
+"complex": "165",
+"name": "23 St",
+"north": "Uptown",
+"routes": [
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A31": {
+"borough": "M",
+"complex": "618",
+"name": "14 St",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A32": {
+"borough": "M",
+"complex": "167",
+"name": "W 4 St-Wash Sq",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A33": {
+"borough": "M",
+"complex": "168",
+"name": "Spring St",
+"north": "Uptown",
+"routes": [
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A34": {
+"borough": "M",
+"complex": "169",
+"name": "Canal St",
+"north": "Uptown",
+"routes": [
+"A",
+"C",
+"E"
+],
+"south": "Downtown"
+},
+"A36": {
+"borough": "M",
+"complex": "624",
+"name": "Chambers St",
+"north": "Uptown",
+"routes": [
+"A",
+"C"
+],
+"south": "Brooklyn"
+},
+"A38": {
+"borough": "M",
+"complex": "628",
+"name": "Fulton St",
+"north": "Uptown",
+"routes": [
+"A",
+"C"
+],
+"south": "Brooklyn"
+},
+"A40": {
+"borough": "Bk",
+"complex": "173",
+"name": "High St",
+"north": "Manhattan",
+"routes": [
+"A",
+"C"
+],
+"south": "Outbound"
+},
+"A41": {
+"borough": "Bk",
+"complex": "636",
+"name": "Jay St-MetroTech",
+"north": "Manhattan",
+"routes": [
+"A",
+"C",
+"F"
+],
+"south": "Outbound"
+},
+"A42": {
+"borough": "Bk",
+"complex": "175",
+"name": "Hoyt-Schermerhorn Sts",
+"north": "Westbound",
+"routes": [
+"A",
+"C",
+"G"
+],
+"south": "Queens"
+},
+"A43": {
+"borough": "Bk",
+"complex": "176",
+"name": "Lafayette Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A44": {
+"borough": "Bk",
+"complex": "177",
+"name": "Clinton-Washington Avs",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A45": {
+"borough": "Bk",
+"complex": "627",
+"name": "Franklin Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A46": {
+"borough": "Bk",
+"complex": "179",
+"name": "Nostrand Av",
+"north": "Manhattan",
+"routes": [
+"A",
+"C"
+],
+"south": "Outbound"
+},
+"A47": {
+"borough": "Bk",
+"complex": "180",
+"name": "Kingston-Throop Avs",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A48": {
+"borough": "Bk",
+"complex": "181",
+"name": "Utica Av",
+"north": "Manhattan",
+"routes": [
+"A",
+"C"
+],
+"south": "Outbound"
+},
+"A49": {
+"borough": "Bk",
+"complex": "182",
+"name": "Ralph Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A50": {
+"borough": "Bk",
+"complex": "183",
+"name": "Rockaway Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A51": {
+"borough": "Bk",
+"complex": "621",
+"name": "Broadway Junction",
+"north": "Manhattan",
+"routes": [
+"A",
+"C"
+],
+"south": "Outbound"
+},
+"A52": {
+"borough": "Bk",
+"complex": "185",
+"name": "Liberty Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A53": {
+"borough": "Bk",
+"complex": "186",
+"name": "Van Siclen Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A54": {
+"borough": "Bk",
+"complex": "187",
+"name": "Shepherd Av",
+"north": "Manhattan",
+"routes": [
+"C"
+],
+"south": "Outbound"
+},
+"A55": {
+"borough": "Bk",
+"complex": "188",
+"name": "Euclid Av",
+"north": "Manhattan",
+"routes": [
+"A",
+"C"
+],
+"south": "Queens"
+},
+"A57": {
+"borough": "Bk",
+"complex": "189",
+"name": "Grant Av",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Queens"
+},
+"A59": {
+"borough": "Q",
+"complex": "190",
+"name": "80 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Outbound"
+},
+"A60": {
+"borough": "Q",
+"complex": "191",
+"name": "88 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Outbound"
+},
+"A61": {
+"borough": "Q",
+"complex": "192",
+"name": "Rockaway Blvd",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Outbound"
+},
+"A63": {
+"borough": "Q",
+"complex": "193",
+"name": "104 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Ozone Park"
+},
+"A64": {
+"borough": "Q",
+"complex": "194",
+"name": "111 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Ozone Park"
+},
+"A65": {
+"borough": "Q",
+"complex": "195",
+"name": "Ozone Park-Lefferts Blvd",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Last Stop"
+},
+"B04": {
+"borough": "Q",
+"complex": "221",
+"name": "21 St-Queensbridge",
+"north": "Outbound",
+"routes": [
+"M"
+],
+"south": "Manhattan"
+},
+"B06": {
+"borough": "M",
+"complex": "222",
+"name": "Roosevelt Island",
+"north": "Queens",
+"routes": [
+"M"
+],
+"south": "Downtown"
+},
+"B08": {
+"borough": "M",
+"complex": "223",
+"name": "Lexington Av/63 St",
+"north": "Uptown & Queens",
+"routes": [
+"M",
+"Q"
+],
+"south": "Downtown"
+},
+"B10": {
+"borough": "M",
+"complex": "224",
+"name": "57 St",
+"north": "Uptown",
+"routes": [
+"M"
+],
+"south": "Downtown"
+},
+"B12": {
+"borough": "Bk",
+"complex": "59",
+"name": "9 Av",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B13": {
+"borough": "Bk",
+"complex": "60",
+"name": "Fort Hamilton Pkwy",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B14": {
+"borough": "Bk",
+"complex": "61",
+"name": "50 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B15": {
+"borough": "Bk",
+"complex": "62",
+"name": "55 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B16": {
+"borough": "Bk",
+"complex": "615",
+"name": "62 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B17": {
+"borough": "Bk",
+"complex": "64",
+"name": "71 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B18": {
+"borough": "Bk",
+"complex": "65",
+"name": "79 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B19": {
+"borough": "Bk",
+"complex": "66",
+"name": "18 Av",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B20": {
+"borough": "Bk",
+"complex": "67",
+"name": "20 Av",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B21": {
+"borough": "Bk",
+"complex": "68",
+"name": "Bay Pkwy",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Southbound"
+},
+"B22": {
+"borough": "Bk",
+"complex": "69",
+"name": "25 Av",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Coney Island"
+},
+"B23": {
+"borough": "Bk",
+"complex": "70",
+"name": "Bay 50 St",
+"north": "Manhattan",
+"routes": [
+"D"
+],
+"south": "Coney Island"
+},
+"D01": {
+"borough": "Bx",
+"complex": "210",
+"name": "Norwood-205 St",
+"north": "Last Stop",
+"routes": [
+"D"
+],
+"south": "Manhattan"
+},
+"D03": {
+"borough": "Bx",
+"complex": "211",
+"name": "Bedford Park Blvd",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D04": {
+"borough": "Bx",
+"complex": "212",
+"name": "Kingsbridge Rd",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D05": {
+"borough": "Bx",
+"complex": "213",
+"name": "Fordham Rd",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D06": {
+"borough": "Bx",
+"complex": "214",
+"name": "182-183 Sts",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D07": {
+"borough": "Bx",
+"complex": "215",
+"name": "Tremont Av",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D08": {
+"borough": "Bx",
+"complex": "216",
+"name": "174-175 Sts",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D09": {
+"borough": "Bx",
+"complex": "217",
+"name": "170 St",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D10": {
+"borough": "Bx",
+"complex": "218",
+"name": "167 St",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D11": {
+"borough": "Bx",
+"complex": "604",
+"name": "161 St-Yankee Stadium",
+"north": "Northbound",
+"routes": [
+"B",
+"D"
+],
+"south": "Manhattan"
+},
+"D12": {
+"borough": "M",
+"complex": "220",
+"name": "155 St",
+"north": "The Bronx",
+"routes": [
+"B",
+"D"
+],
+"south": "Downtown"
+},
+"D13": {
+"borough": "M",
+"complex": "151",
+"name": "145 St",
+"north": "Uptown",
+"routes": [
+"B",
+"D"
+],
+"south": "Downtown"
+},
+"D14": {
+"borough": "M",
+"complex": "277",
+"name": "7 Av",
+"north": "Outbound",
+"routes": [
+"E",
+"B",
+"D"
+],
+"south": "Downtown"
+},
+"D15": {
+"borough": "M",
+"complex": "225",
+"name": "47-50 Sts-Rockefeller Ctr",
+"north": "Uptown",
+"routes": [
+"B",
+"D",
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D16": {
+"borough": "M",
+"complex": "609",
+"name": "42 St-Bryant Pk",
+"north": "Uptown",
+"routes": [
+"B",
+"D",
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D17": {
+"borough": "M",
+"complex": "607",
+"name": "34 St-Herald Sq",
+"north": "Uptown",
+"routes": [
+"B",
+"D",
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D18": {
+"borough": "M",
+"complex": "228",
+"name": "23 St",
+"north": "Uptown",
+"routes": [
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D19": {
+"borough": "M",
+"complex": "601",
+"name": "14 St",
+"north": "Uptown",
+"routes": [
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D20": {
+"borough": "M",
+"complex": "167",
+"name": "W 4 St-Wash Sq",
+"north": "Uptown",
+"routes": [
+"B",
+"D",
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D21": {
+"borough": "M",
+"complex": "619",
+"name": "Broadway-Lafayette St",
+"north": "Uptown",
+"routes": [
+"B",
+"D",
+"F",
+"M"
+],
+"south": "Downtown"
+},
+"D22": {
+"borough": "M",
+"complex": "231",
+"name": "Grand St",
+"north": "Uptown",
+"routes": [
+"B",
+"D"
+],
+"south": "Brooklyn"
+},
+"D24": {
+"borough": "Bk",
+"complex": "617",
+"name": "Atlantic Av-Barclays Ctr",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D25": {
+"borough": "Bk",
+"complex": "41",
+"name": "7 Av",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D26": {
+"borough": "Bk",
+"complex": "42",
+"name": "Prospect Park",
+"north": "Northbound",
+"routes": [
+"B",
+"Q",
+"S"
+],
+"south": "Southbound"
+},
+"D27": {
+"borough": "Bk",
+"complex": "43",
+"name": "Parkside Av",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D28": {
+"borough": "Bk",
+"complex": "44",
+"name": "Church Av",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D29": {
+"borough": "Bk",
+"complex": "45",
+"name": "Beverley Rd",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D30": {
+"borough": "Bk",
+"complex": "46",
+"name": "Cortelyou Rd",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D31": {
+"borough": "Bk",
+"complex": "47",
+"name": "Newkirk Plaza",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D32": {
+"borough": "Bk",
+"complex": "48",
+"name": "Avenue H",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D33": {
+"borough": "Bk",
+"complex": "49",
+"name": "Avenue J",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D34": {
+"borough": "Bk",
+"complex": "50",
+"name": "Avenue M",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D35": {
+"borough": "Bk",
+"complex": "51",
+"name": "Kings Hwy",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D37": {
+"borough": "Bk",
+"complex": "52",
+"name": "Avenue U",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D38": {
+"borough": "Bk",
+"complex": "53",
+"name": "Neck Rd",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Southbound"
+},
+"D39": {
+"borough": "Bk",
+"complex": "54",
+"name": "Sheepshead Bay",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D40": {
+"borough": "Bk",
+"complex": "55",
+"name": "Brighton Beach",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q"
+],
+"south": "Southbound"
+},
+"D41": {
+"borough": "Bk",
+"complex": "56",
+"name": "Ocean Pkwy",
+"north": "Manhattan",
+"routes": [
+"Q"
+],
+"south": "Coney Island"
+},
+"D42": {
+"borough": "Bk",
+"complex": "57",
+"name": "W 8 St-NY Aquarium",
+"north": "Manhattan",
+"routes": [
+"F",
+"Q"
+],
+"south": "Coney Island"
+},
+"D43": {
+"borough": "Bk",
+"complex": "58",
+"name": "Coney Island-Stillwell Av",
+"north": "Manhattan",
+"routes": [
+"D",
+"F",
+"N",
+"Q"
+],
+"south": "Last Stop"
+},
+"E01": {
+"borough": "M",
+"complex": "624",
+"name": "World Trade Center",
+"north": "Uptown",
+"routes": [
+"E"
+],
+"south": "Last Stop"
+},
+"F01": {
+"borough": "Q",
+"complex": "254",
+"name": "Jamaica-179 St",
+"north": "Last Stop",
+"routes": [
+"F"
+],
+"south": "Manhattan"
+},
+"F02": {
+"borough": "Q",
+"complex": "255",
+"name": "169 St",
+"north": "Jamaica",
+"routes": [
+"F"
+],
+"south": "Manhattan"
+},
+"F03": {
+"borough": "Q",
+"complex": "256",
+"name": "Parsons Blvd",
+"north": "Jamaica",
+"routes": [
+"F"
+],
+"south": "Manhattan"
+},
+"F04": {
+"borough": "Q",
+"complex": "257",
+"name": "Sutphin Blvd",
+"north": "Jamaica",
+"routes": [
+"F"
+],
+"south": "Manhattan"
+},
+"F05": {
+"borough": "Q",
+"complex": "258",
+"name": "Briarwood",
+"north": "Jamaica",
+"routes": [
+"E",
+"F"
+],
+"south": "Manhattan"
+},
+"F06": {
+"borough": "Q",
+"complex": "259",
+"name": "Kew Gardens-Union Tpke",
+"north": "Jamaica",
+"routes": [
+"E",
+"F"
+],
+"south": "Manhattan"
+},
+"F07": {
+"borough": "Q",
+"complex": "260",
+"name": "75 Av",
+"north": "Jamaica",
+"routes": [
+"E",
+"F"
+],
+"south": "Manhattan"
+},
+"F09": {
+"borough": "Q",
+"complex": "606",
+"name": "Court Sq-23 St",
+"north": "Outbound",
+"routes": [
+"E",
+"F"
+],
+"south": "Manhattan"
+},
+"F11": {
+"borough": "M",
+"complex": "612",
+"name": "Lexington Av/53 St",
+"north": "Queens",
+"routes": [
+"E",
+"F"
+],
+"south": "Downtown"
+},
+"F12": {
+"borough": "M",
+"complex": "276",
+"name": "5 Av/53 St",
+"north": "Queens",
+"routes": [
+"E",
+"F"
+],
+"south": "Downtown"
+},
+"F14": {
+"borough": "M",
+"complex": "232",
+"name": "2 Av",
+"north": "Uptown",
+"routes": [
+"F"
+],
+"south": "Downtown"
+},
+"F15": {
+"borough": "M",
+"complex": "625",
+"name": "Delancey St-Essex St",
+"north": "Uptown",
+"routes": [
+"F"
+],
+"south": "Brooklyn"
+},
+"F16": {
+"borough": "M",
+"complex": "234",
+"name": "East Broadway",
+"north": "Uptown",
+"routes": [
+"F"
+],
+"south": "Brooklyn"
+},
+"F18": {
+"borough": "Bk",
+"complex": "235",
+"name": "York St",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F20": {
+"borough": "Bk",
+"complex": "236",
+"name": "Bergen St",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F21": {
+"borough": "Bk",
+"complex": "237",
+"name": "Carroll St",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F22": {
+"borough": "Bk",
+"complex": "238",
+"name": "Smith-9 Sts",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F23": {
+"borough": "Bk",
+"complex": "608",
+"name": "4 Av-9 St",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F24": {
+"borough": "Bk",
+"complex": "240",
+"name": "7 Av",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F25": {
+"borough": "Bk",
+"complex": "241",
+"name": "15 St-Prospect Park",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F26": {
+"borough": "Bk",
+"complex": "242",
+"name": "Fort Hamilton Pkwy",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F27": {
+"borough": "Bk",
+"complex": "243",
+"name": "Church Av",
+"north": "Northbound",
+"routes": [
+"F",
+"G"
+],
+"south": "Southbound"
+},
+"F29": {
+"borough": "Bk",
+"complex": "244",
+"name": "Ditmas Av",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F30": {
+"borough": "Bk",
+"complex": "245",
+"name": "18 Av",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F31": {
+"borough": "Bk",
+"complex": "246",
+"name": "Avenue I",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F32": {
+"borough": "Bk",
+"complex": "247",
+"name": "Bay Pkwy",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F33": {
+"borough": "Bk",
+"complex": "248",
+"name": "Avenue N",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F34": {
+"borough": "Bk",
+"complex": "249",
+"name": "Avenue P",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F35": {
+"borough": "Bk",
+"complex": "250",
+"name": "Kings Hwy",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Southbound"
+},
+"F36": {
+"borough": "Bk",
+"complex": "251",
+"name": "Avenue U",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Coney Island"
+},
+"F38": {
+"borough": "Bk",
+"complex": "252",
+"name": "Avenue X",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Coney Island"
+},
+"F39": {
+"borough": "Bk",
+"complex": "253",
+"name": "Neptune Av",
+"north": "Manhattan",
+"routes": [
+"F"
+],
+"south": "Coney Island"
+},
+"G05": {
+"borough": "Q",
+"complex": "278",
+"name": "Jamaica Center-Parsons/Archer",
+"north": "Last Stop",
+"routes": [
+"E",
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"G06": {
+"borough": "Q",
+"complex": "279",
+"name": "Sutphin Blvd-Archer Av-JFK Airport",
+"north": "Jamaica",
+"routes": [
+"E",
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"G07": {
+"borough": "Q",
+"complex": "280",
+"name": "Jamaica-Van Wyck",
+"north": "Jamaica",
+"routes": [
+"E"
+],
+"south": "Manhattan"
+},
+"G08": {
+"borough": "Q",
+"complex": "261",
+"name": "Forest Hills-71 Av",
+"north": "Outbound",
+"routes": [
+"E",
+"F",
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G09": {
+"borough": "Q",
+"complex": "262",
+"name": "67 Av",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G10": {
+"borough": "Q",
+"complex": "263",
+"name": "63 Dr-Rego Park",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G11": {
+"borough": "Q",
+"complex": "264",
+"name": "Woodhaven Blvd",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G12": {
+"borough": "Q",
+"complex": "265",
+"name": "Grand Av-Newtown",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G13": {
+"borough": "Q",
+"complex": "266",
+"name": "Elmhurst Av",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G14": {
+"borough": "Q",
+"complex": "616",
+"name": "Jackson Hts-Roosevelt Av",
+"north": "Outbound",
+"routes": [
+"E",
+"F",
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G15": {
+"borough": "Q",
+"complex": "268",
+"name": "65 St",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G16": {
+"borough": "Q",
+"complex": "269",
+"name": "Northern Blvd",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G18": {
+"borough": "Q",
+"complex": "270",
+"name": "46 St",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G19": {
+"borough": "Q",
+"complex": "271",
+"name": "Steinway St",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G20": {
+"borough": "Q",
+"complex": "272",
+"name": "36 St",
+"north": "Outbound",
+"routes": [
+"M",
+"R"
+],
+"south": "Manhattan"
+},
+"G21": {
+"borough": "Q",
+"complex": "273",
+"name": "Queens Plaza",
+"north": "Outbound",
+"routes": [
+"E",
+"F",
+"R"
+],
+"south": "Manhattan"
+},
+"G22": {
+"borough": "Q",
+"complex": "606",
+"name": "Court Sq",
+"north": "Last Stop",
+"routes": [
+"G"
+],
+"south": "Brooklyn"
+},
+"G24": {
+"borough": "Q",
+"complex": "282",
+"name": "21 St",
+"north": "Court Square",
+"routes": [
+"G"
+],
+"south": "Brooklyn"
+},
+"G26": {
+"borough": "Bk",
+"complex": "283",
+"name": "Greenpoint Av",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G28": {
+"borough": "Bk",
+"complex": "284",
+"name": "Nassau Av",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G29": {
+"borough": "Bk",
+"complex": "629",
+"name": "Metropolitan Av",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G30": {
+"borough": "Bk",
+"complex": "286",
+"name": "Broadway",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G31": {
+"borough": "Bk",
+"complex": "287",
+"name": "Flushing Av",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G32": {
+"borough": "Bk",
+"complex": "288",
+"name": "Myrtle-Willoughby Avs",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G33": {
+"borough": "Bk",
+"complex": "289",
+"name": "Bedford-Nostrand Avs",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G34": {
+"borough": "Bk",
+"complex": "290",
+"name": "Classon Av",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G35": {
+"borough": "Bk",
+"complex": "291",
+"name": "Clinton-Washington Avs",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"G36": {
+"borough": "Bk",
+"complex": "292",
+"name": "Fulton St",
+"north": "Queens",
+"routes": [
+"G"
+],
+"south": "Southbound"
+},
+"H01": {
+"borough": "Q",
+"complex": "196",
+"name": "Aqueduct Racetrack",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Rockaways"
+},
+"H02": {
+"borough": "Q",
+"complex": "197",
+"name": "Aqueduct-N Conduit Av",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Rockaways"
+},
+"H03": {
+"borough": "Q",
+"complex": "198",
+"name": "Howard Beach-JFK Airport",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Rockaways"
+},
+"H04": {
+"borough": "Q",
+"complex": "199",
+"name": "Broad Channel",
+"north": "Inbound",
+"routes": [
+"A",
+"S"
+],
+"south": "Rockaways"
+},
+"H06": {
+"borough": "Q",
+"complex": "204",
+"name": "Beach 67 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Far Rockaway"
+},
+"H07": {
+"borough": "Q",
+"complex": "205",
+"name": "Beach 60 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Far Rockaway"
+},
+"H08": {
+"borough": "Q",
+"complex": "206",
+"name": "Beach 44 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Far Rockaway"
+},
+"H09": {
+"borough": "Q",
+"complex": "207",
+"name": "Beach 36 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Far Rockaway"
+},
+"H10": {
+"borough": "Q",
+"complex": "208",
+"name": "Beach 25 St",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Far Rockaway"
+},
+"H11": {
+"borough": "Q",
+"complex": "209",
+"name": "Far Rockaway-Mott Av",
+"north": "Manhattan",
+"routes": [
+"A"
+],
+"south": "Last Stop"
+},
+"H12": {
+"borough": "Q",
+"complex": "200",
+"name": "Beach 90 St",
+"north": "Inbound",
+"routes": [
+"A",
+"S"
+],
+"south": "Rockaway Park"
+},
+"H13": {
+"borough": "Q",
+"complex": "201",
+"name": "Beach 98 St",
+"north": "Inbound",
+"routes": [
+"A",
+"S"
+],
+"south": "Rockaway Park"
+},
+"H14": {
+"borough": "Q",
+"complex": "202",
+"name": "Beach 105 St",
+"north": "Inbound",
+"routes": [
+"A",
+"S"
+],
+"south": "Rockaway Park"
+},
+"H15": {
+"borough": "Q",
+"complex": "203",
+"name": "Rockaway Park-Beach 116 St",
+"north": "Inbound",
+"routes": [
+"A",
+"S"
+],
+"south": "Last Stop"
+},
+"J12": {
+"borough": "Q",
+"complex": "80",
+"name": "121 St",
+"north": "Jamaica",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J13": {
+"borough": "Q",
+"complex": "81",
+"name": "111 St",
+"north": "Jamaica",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"J14": {
+"borough": "Q",
+"complex": "82",
+"name": "104 St",
+"north": "Jamaica",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J15": {
+"borough": "Q",
+"complex": "83",
+"name": "Woodhaven Blvd",
+"north": "Jamaica",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J16": {
+"borough": "Q",
+"complex": "84",
+"name": "85 St-Forest Pkwy",
+"north": "Jamaica",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"J17": {
+"borough": "Q",
+"complex": "85",
+"name": "75 St-Elderts Ln",
+"north": "Jamaica",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J19": {
+"borough": "Bk",
+"complex": "86",
+"name": "Cypress Hills",
+"north": "Queens",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"J20": {
+"borough": "Bk",
+"complex": "87",
+"name": "Crescent St",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J21": {
+"borough": "Bk",
+"complex": "88",
+"name": "Norwood Av",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J22": {
+"borough": "Bk",
+"complex": "89",
+"name": "Cleveland St",
+"north": "Outbound",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"J23": {
+"borough": "Bk",
+"complex": "90",
+"name": "Van Siclen Av",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J24": {
+"borough": "Bk",
+"complex": "91",
+"name": "Alabama Av",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J27": {
+"borough": "Bk",
+"complex": "621",
+"name": "Broadway Junction",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J28": {
+"borough": "Bk",
+"complex": "93",
+"name": "Chauncey St",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J29": {
+"borough": "Bk",
+"complex": "94",
+"name": "Halsey St",
+"north": "Outbound",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"J30": {
+"borough": "Bk",
+"complex": "95",
+"name": "Gates Av",
+"north": "Outbound",
+"routes": [
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"J31": {
+"borough": "Bk",
+"complex": "96",
+"name": "Kosciuszko St",
+"north": "Outbound",
+"routes": [
+"J"
+],
+"south": "Manhattan"
+},
+"L01": {
+"borough": "M",
+"complex": "618",
+"name": "8 Av",
+"north": "Last Stop",
+"routes": [
+"L"
+],
+"south": "Brooklyn"
+},
+"L02": {
+"borough": "M",
+"complex": "601",
+"name": "6 Av",
+"north": "West Side",
+"routes": [
+"L"
+],
+"south": "Brooklyn"
+},
+"L03": {
+"borough": "M",
+"complex": "602",
+"name": "14 St-Union Sq",
+"north": "West Side",
+"routes": [
+"L"
+],
+"south": "Brooklyn"
+},
+"L05": {
+"borough": "M",
+"complex": "118",
+"name": "3 Av",
+"north": "West Side",
+"routes": [
+"L"
+],
+"south": "Brooklyn"
+},
+"L06": {
+"borough": "M",
+"complex": "119",
+"name": "1 Av",
+"north": "West Side",
+"routes": [
+"L"
+],
+"south": "Brooklyn"
+},
+"L08": {
+"borough": "Bk",
+"complex": "120",
+"name": "Bedford Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L10": {
+"borough": "Bk",
+"complex": "629",
+"name": "Lorimer St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L11": {
+"borough": "Bk",
+"complex": "122",
+"name": "Graham Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L12": {
+"borough": "Bk",
+"complex": "123",
+"name": "Grand St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L13": {
+"borough": "Bk",
+"complex": "124",
+"name": "Montrose Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L14": {
+"borough": "Bk",
+"complex": "125",
+"name": "Morgan Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L15": {
+"borough": "Bk",
+"complex": "126",
+"name": "Jefferson St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L16": {
+"borough": "Bk",
+"complex": "127",
+"name": "DeKalb Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L17": {
+"borough": "Bk",
+"complex": "630",
+"name": "Myrtle-Wyckoff Avs",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L19": {
+"borough": "Q",
+"complex": "129",
+"name": "Halsey St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L20": {
+"borough": "Bk",
+"complex": "130",
+"name": "Wilson Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L21": {
+"borough": "Bk",
+"complex": "131",
+"name": "Bushwick Av-Aberdeen St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L22": {
+"borough": "Bk",
+"complex": "621",
+"name": "Broadway Junction",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Outbound"
+},
+"L24": {
+"borough": "Bk",
+"complex": "133",
+"name": "Atlantic Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Canarsie"
+},
+"L25": {
+"borough": "Bk",
+"complex": "134",
+"name": "Sutter Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Canarsie"
+},
+"L26": {
+"borough": "Bk",
+"complex": "135",
+"name": "Livonia Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Canarsie"
+},
+"L27": {
+"borough": "Bk",
+"complex": "136",
+"name": "New Lots Av",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Canarsie"
+},
+"L28": {
+"borough": "Bk",
+"complex": "137",
+"name": "East 105 St",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Canarsie"
+},
+"L29": {
+"borough": "Bk",
+"complex": "138",
+"name": "Canarsie-Rockaway Pkwy",
+"north": "Manhattan",
+"routes": [
+"L"
+],
+"south": "Last Stop"
+},
+"M01": {
+"borough": "Q",
+"complex": "108",
+"name": "Middle Village-Metropolitan Av",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Last Stop"
+},
+"M04": {
+"borough": "Q",
+"complex": "109",
+"name": "Fresh Pond Rd",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M05": {
+"borough": "Q",
+"complex": "110",
+"name": "Forest Av",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M06": {
+"borough": "Q",
+"complex": "111",
+"name": "Seneca Av",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M08": {
+"borough": "Bk",
+"complex": "630",
+"name": "Myrtle-Wyckoff Avs",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M09": {
+"borough": "Bk",
+"complex": "113",
+"name": "Knickerbocker Av",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M10": {
+"borough": "Bk",
+"complex": "114",
+"name": "Central Av",
+"north": "Inbound",
+"routes": [
+"M"
+],
+"south": "Middle Village"
+},
+"M11": {
+"borough": "Bk",
+"complex": "97",
+"name": "Myrtle Av",
+"north": "Outbound",
+"routes": [
+"M",
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"M12": {
+"borough": "Bk",
+"complex": "98",
+"name": "Flushing Av",
+"north": "Outbound",
+"routes": [
+"M",
+"J"
+],
+"south": "Manhattan"
+},
+"M13": {
+"borough": "Bk",
+"complex": "99",
+"name": "Lorimer St",
+"north": "Outbound",
+"routes": [
+"M",
+"J"
+],
+"south": "Manhattan"
+},
+"M14": {
+"borough": "Bk",
+"complex": "100",
+"name": "Hewes St",
+"north": "Outbound",
+"routes": [
+"M",
+"J"
+],
+"south": "Manhattan"
+},
+"M16": {
+"borough": "Bk",
+"complex": "101",
+"name": "Marcy Av",
+"north": "Outbound",
+"routes": [
+"M",
+"J",
+"Z"
+],
+"south": "Manhattan"
+},
+"M18": {
+"borough": "M",
+"complex": "625",
+"name": "Delancey St-Essex St",
+"north": "Brooklyn",
+"routes": [
+"M",
+"J",
+"Z"
+],
+"south": "Inbound"
+},
+"M19": {
+"borough": "M",
+"complex": "103",
+"name": "Bowery",
+"north": "Brooklyn",
+"routes": [
+"J",
+"Z"
+],
+"south": "Downtown"
+},
+"M20": {
+"borough": "M",
+"complex": "623",
+"name": "Canal St",
+"north": "Brooklyn",
+"routes": [
+"J",
+"Z"
+],
+"south": "Downtown"
+},
+"M21": {
+"borough": "M",
+"complex": "622",
+"name": "Chambers St",
+"north": "Brooklyn",
+"routes": [
+"J",
+"Z"
+],
+"south": "Downtown"
+},
+"M22": {
+"borough": "M",
+"complex": "628",
+"name": "Fulton St",
+"north": "Brooklyn",
+"routes": [
+"J",
+"Z"
+],
+"south": "Downtown"
+},
+"M23": {
+"borough": "M",
+"complex": "107",
+"name": "Broad St",
+"north": "Brooklyn",
+"routes": [
+"J",
+"Z"
+],
+"south": "Last Stop"
+},
+"N02": {
+"borough": "Bk",
+"complex": "71",
+"name": "8 Av",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N03": {
+"borough": "Bk",
+"complex": "72",
+"name": "Fort Hamilton Pkwy",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N04": {
+"borough": "Bk",
+"complex": "615",
+"name": "New Utrecht Av",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N05": {
+"borough": "Bk",
+"complex": "74",
+"name": "18 Av",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N06": {
+"borough": "Bk",
+"complex": "75",
+"name": "20 Av",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N07": {
+"borough": "Bk",
+"complex": "76",
+"name": "Bay Pkwy",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N08": {
+"borough": "Bk",
+"complex": "77",
+"name": "Kings Hwy",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N09": {
+"borough": "Bk",
+"complex": "78",
+"name": "Avenue U",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"N10": {
+"borough": "Bk",
+"complex": "79",
+"name": "86 St",
+"north": "Manhattan",
+"routes": [
+"N"
+],
+"south": "Coney Island"
+},
+"Q01": {
+"borough": "M",
+"complex": "623",
+"name": "Canal St",
+"north": "Uptown",
+"routes": [
+"N",
+"Q"
+],
+"south": "Downtown"
+},
+"Q03": {
+"borough": "M",
+"complex": "477",
+"name": "72 St",
+"north": "Uptown",
+"routes": [
+"Q"
+],
+"south": "Downtown"
+},
+"Q04": {
+"borough": "M",
+"complex": "476",
+"name": "86 St",
+"north": "Uptown",
+"routes": [
+"Q"
+],
+"south": "Downtown"
+},
+"Q05": {
+"borough": "M",
+"complex": "475",
+"name": "96 St",
+"north": "Last Stop",
+"routes": [
+"Q"
+],
+"south": "Downtown"
+},
+"R01": {
+"borough": "Q",
+"complex": "1",
+"name": "Astoria-Ditmars Blvd",
+"north": "Last Stop",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R03": {
+"borough": "Q",
+"complex": "2",
+"name": "Astoria Blvd",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R04": {
+"borough": "Q",
+"complex": "3",
+"name": "30 Av",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R05": {
+"borough": "Q",
+"complex": "4",
+"name": "Broadway",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R06": {
+"borough": "Q",
+"complex": "5",
+"name": "36 Av",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R08": {
+"borough": "Q",
+"complex": "6",
+"name": "39 Av-Dutch Kills",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R09": {
+"borough": "Q",
+"complex": "461",
+"name": "Queensboro Plaza",
+"north": "Astoria",
+"routes": [
+"N",
+"W"
+],
+"south": "Manhattan"
+},
+"R11": {
+"borough": "M",
+"complex": "613",
+"name": "Lexington Av/59 St",
+"north": "Queens",
+"routes": [
+"N",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R13": {
+"borough": "M",
+"complex": "8",
+"name": "5 Av/59 St",
+"north": "Queens",
+"routes": [
+"N",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R14": {
+"borough": "M",
+"complex": "9",
+"name": "57 St-7 Av",
+"north": "Uptown",
+"routes": [
+"N",
+"Q",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R15": {
+"borough": "M",
+"complex": "10",
+"name": "49 St",
+"north": "Uptown",
+"routes": [
+"N",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R16": {
+"borough": "M",
+"complex": "611",
+"name": "Times Sq-42 St",
+"north": "Uptown",
+"routes": [
+"N",
+"Q",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R17": {
+"borough": "M",
+"complex": "607",
+"name": "34 St-Herald Sq",
+"north": "Uptown",
+"routes": [
+"N",
+"Q",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R18": {
+"borough": "M",
+"complex": "13",
+"name": "28 St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R19": {
+"borough": "M",
+"complex": "14",
+"name": "23 St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R20": {
+"borough": "M",
+"complex": "602",
+"name": "14 St-Union Sq",
+"north": "Uptown",
+"routes": [
+"N",
+"Q",
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R21": {
+"borough": "M",
+"complex": "16",
+"name": "8 St-NYU",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R22": {
+"borough": "M",
+"complex": "17",
+"name": "Prince St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R23": {
+"borough": "M",
+"complex": "623",
+"name": "Canal St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R24": {
+"borough": "M",
+"complex": "20",
+"name": "City Hall",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R25": {
+"borough": "M",
+"complex": "624",
+"name": "Cortlandt St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R26": {
+"borough": "M",
+"complex": "22",
+"name": "Rector St",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R27": {
+"borough": "M",
+"complex": "635",
+"name": "Whitehall St-South Ferry",
+"north": "Uptown",
+"routes": [
+"R",
+"W"
+],
+"south": "Downtown"
+},
+"R28": {
+"borough": "Bk",
+"complex": "620",
+"name": "Court St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R29": {
+"borough": "Bk",
+"complex": "636",
+"name": "Jay St-MetroTech",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R30": {
+"borough": "Bk",
+"complex": "26",
+"name": "DeKalb Av",
+"north": "Manhattan",
+"routes": [
+"B",
+"Q",
+"R"
+],
+"south": "Southbound"
+},
+"R31": {
+"borough": "Bk",
+"complex": "617",
+"name": "Atlantic Av-Barclays Ctr",
+"north": "Manhattan",
+"routes": [
+"D",
+"N",
+"R"
+],
+"south": "Southbound"
+},
+"R32": {
+"borough": "Bk",
+"complex": "28",
+"name": "Union St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R33": {
+"borough": "Bk",
+"complex": "608",
+"name": "4 Av-9 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R34": {
+"borough": "Bk",
+"complex": "30",
+"name": "Prospect Av",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R35": {
+"borough": "Bk",
+"complex": "31",
+"name": "25 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R36": {
+"borough": "Bk",
+"complex": "32",
+"name": "36 St",
+"north": "Manhattan",
+"routes": [
+"D",
+"N",
+"R"
+],
+"south": "Southbound"
+},
+"R39": {
+"borough": "Bk",
+"complex": "33",
+"name": "45 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R40": {
+"borough": "Bk",
+"complex": "34",
+"name": "53 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Southbound"
+},
+"R41": {
+"borough": "Bk",
+"complex": "35",
+"name": "59 St",
+"north": "Manhattan",
+"routes": [
+"N",
+"R"
+],
+"south": "Southbound"
+},
+"R42": {
+"borough": "Bk",
+"complex": "36",
+"name": "Bay Ridge Av",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Bay Ridge"
+},
+"R43": {
+"borough": "Bk",
+"complex": "37",
+"name": "77 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Bay Ridge"
+},
+"R44": {
+"borough": "Bk",
+"complex": "38",
+"name": "86 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Bay Ridge"
+},
+"R45": {
+"borough": "Bk",
+"complex": "39",
+"name": "Bay Ridge-95 St",
+"north": "Manhattan",
+"routes": [
+"R"
+],
+"south": "Last Stop"
+},
+"S01": {
+"borough": "Bk",
+"complex": "627",
+"name": "Franklin Av",
+"north": "Last Stop",
+"routes": [
+"S"
+],
+"south": "Prospect Park"
+},
+"S03": {
+"borough": "Bk",
+"complex": "141",
+"name": "Park Pl",
+"north": "Franklin Av",
+"routes": [
+"S"
+],
+"south": "Prospect Park"
+},
+"S04": {
+"borough": "Bk",
+"complex": "626",
+"name": "Botanic Garden",
+"north": "Franklin Av",
+"routes": [
+"S"
+],
+"south": "Prospect Park"
+},
+"S09": {
+"borough": "SI",
+"complex": "522",
+"name": "Tottenville",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "Last Stop"
+},
+"S11": {
+"borough": "SI",
+"complex": "523",
+"name": "Arthur Kill",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "Tottenville"
+},
+"S13": {
+"borough": "SI",
+"complex": "519",
+"name": "Richmond Valley",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "Tottenville"
+},
+"S14": {
+"borough": "SI",
+"complex": "518",
+"name": "Pleasant Plains",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S15": {
+"borough": "SI",
+"complex": "517",
+"name": "Prince's Bay",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S16": {
+"borough": "SI",
+"complex": "516",
+"name": "Huguenot",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S17": {
+"borough": "SI",
+"complex": "515",
+"name": "Annadale",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S18": {
+"borough": "SI",
+"complex": "514",
+"name": "Eltingville",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S19": {
+"borough": "SI",
+"complex": "513",
+"name": "Great Kills",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S20": {
+"borough": "SI",
+"complex": "512",
+"name": "Bay Terrace",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S21": {
+"borough": "SI",
+"complex": "511",
+"name": "Oakwood Heights",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S22": {
+"borough": "SI",
+"complex": "510",
+"name": "New Dorp",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S23": {
+"borough": "SI",
+"complex": "509",
+"name": "Grant City",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S24": {
+"borough": "SI",
+"complex": "508",
+"name": "Jefferson Av",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S25": {
+"borough": "SI",
+"complex": "507",
+"name": "Dongan Hills",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S26": {
+"borough": "SI",
+"complex": "506",
+"name": "Old Town",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S27": {
+"borough": "SI",
+"complex": "505",
+"name": "Grasmere",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S28": {
+"borough": "SI",
+"complex": "504",
+"name": "Clifton",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S29": {
+"borough": "SI",
+"complex": "503",
+"name": "Stapleton",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S30": {
+"borough": "SI",
+"complex": "502",
+"name": "Tompkinsville",
+"north": "Ferry",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+},
+"S31": {
+"borough": "SI",
+"complex": "501",
+"name": "St George",
+"north": "Last Stop",
+"routes": [
+"SIR"
+],
+"south": "South Shore"
+}
+}

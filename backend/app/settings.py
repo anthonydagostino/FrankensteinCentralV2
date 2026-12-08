@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     mock_lockin: bool | None = None
     mock_transit: bool | None = None
     mock_oura: bool | None = None
+    mock_subway: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
@@ -106,6 +107,18 @@ class Settings(BaseSettings):
     njt_from: str = "Union"
     njt_to: str = "New York Penn Station"
     njt_via: str = "Newark Penn Station"  # transfer station shown as "via" when a train does not run through; empty disables
+
+    # New York City subway (MTA GTFS-RT, no key). GTFS stop ids of the stations to watch, comma separated; the
+    # default is 34 St-Penn Station (1 2 3 and A C E). Find ids with GET /api/subway/stations?q=<name>.
+    mta_stops: str = "128,A28"
+
+    # The daily brief: a few sentences joining sleep, calendar, trains, weather and money, on the glance view and,
+    # when NTFY_TOPIC is set, pushed to the phone at BRIEF_AT local time through ntfy (ntfy.sh or your own server).
+    brief_at: str = "07:00"
+    brief_commute_min: int = 60  # door to desk, used to pick the train for the first event of the day
+    ntfy_url: str = "https://ntfy.sh"
+    ntfy_topic: str = ""
+    ntfy_token: str = ""  # optional access token for a protected topic
 
     # Oura ring (OAuth2 app from cloud.ouraring.com, "My Applications"; the redirect URI registered there must be
     # <dashboard url>/api/oura/callback, or OURA_REDIRECT_URI when the dashboard sits behind another address)
@@ -173,6 +186,7 @@ class Settings(BaseSettings):
             self.lockin_token,
             self.njt_password,
             self.oura_client_secret,
+            self.ntfy_token,
             self.gcal_ics_primary,
             self.gcal_ics_second,
         ]

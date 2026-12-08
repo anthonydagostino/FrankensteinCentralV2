@@ -20,6 +20,7 @@ from .integrations.calendar_ics import CalendarIntegration
 from .integrations.docker_proxy import DockerIntegration
 from .integrations.firefly import FireflyIntegration
 from .integrations.lockin import LockInIntegration
+from .integrations.mta import MTAIntegration
 from .integrations.njtransit import NJTransitIntegration
 from .integrations.oura import OuraIntegration
 from .integrations.plex import PlexIntegration
@@ -29,6 +30,7 @@ from .integrations.weather import WeatherIntegration
 from .logsetup import configure_logging, install_redaction
 from .routes import auth as auth_routes
 from .routes import benefits as benefits_routes
+from .routes import brief as brief_routes
 from .routes import bucket as bucket_routes
 from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
@@ -65,6 +67,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         DockerIntegration(settings, config),
         LockInIntegration(settings, config),
         NJTransitIntegration(settings, config),
+        MTAIntegration(settings, config),
         OuraIntegration(settings, config, db),
         ProbesIntegration(settings, config),
     ]
@@ -100,6 +103,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if state.sync_configured():
         state.spawn(state.sync_loop())
         log.info("daily bank import scheduled at %s local time", settings.firefly_sync_at)
+    if state.brief_push_configured():
+        state.spawn(state.brief_loop())
+        log.info("daily brief push scheduled at %s local time", settings.brief_at)
     if state.interest_configured():
         state.spawn(state.interest_loop())
         log.info("monthly %s interest scheduled for the day before month end at %s", settings.interest_account, settings.interest_post_at)
@@ -117,6 +123,7 @@ app.include_router(module_routes.router)
 app.include_router(finance_routes.router)
 app.include_router(benefits_routes.router)
 app.include_router(bucket_routes.router)
+app.include_router(brief_routes.router)
 app.include_router(oura_routes.router)
 app.include_router(fitness_routes.router)
 
