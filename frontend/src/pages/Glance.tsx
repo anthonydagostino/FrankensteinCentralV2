@@ -301,7 +301,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const [moonPulse, setMoonPulse] = useState(0);
   const attention = useAttention(config?.selected_location);
   const brief = useBrief(config?.selected_location);
-  const calendar = useCalendar(3);
+  const calendar = useCalendar(7);
   const weather = useWeather(config?.selected_location);
   const finance = useFinance();
   const training = useTraining();
@@ -315,7 +315,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const containers = useContainers();
 
   const items = attention.data?.data?.items ?? [];
-  const events = safely("calendar", () => upcomingEvents(calendar.data?.data, now, 5), []);
+  const events = safely("calendar", () => upcomingEvents(calendar.data?.data, now, 8), []);
   const w = safely("weather", () => weatherGlance(weather.data?.data), null);
   const money = safely("finance", () => moneyGlance(finance.data?.data), null);
   const train = safely("lockin", () => trainingGlance(training.data?.data), null);
@@ -430,24 +430,24 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
           {!calendar.data?.data ? (
             <Empty text="No calendar data" />
           ) : events.length === 0 ? (
-            <Empty text="Nothing coming up in the next three days" />
+            <Empty text="Nothing coming up this week" />
           ) : (
             <ul className="space-y-1.5">
               {events.map((ev, i) => {
-                const first = i === 0 || events[i - 1].day !== ev.day;
+                const first = i === 0 || events[i - 1].date !== ev.date;
                 return (
                   <li key={ev.id} className="short:[&:nth-child(n+4)]:hidden">
                     {first && (
-                      <div className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-ink-500 first:mt-0">
-                        {ev.day === "today" ? "Today" : ev.day === "tomorrow" ? "Tomorrow" : formatDateOnly(ev.date, "EEEE")}
+                      <div className="mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-ink-500 first:mt-0">
+                        {ev.day === "today" ? "Today" : ev.day === "tomorrow" ? "Tomorrow" : formatDateOnly(ev.date, "EEEE, MMM d")}
                       </div>
                     )}
-                    <div className={`flex items-center gap-3 rounded-lg px-3 py-2.5 short:py-1.5 ${ev.in_progress ? "bg-accent/10" : "bg-ink-800/50"}`}>
-                      <span className="h-9 w-1 shrink-0 rounded" style={{ background: ev.color }} />
-                      <span className="w-24 shrink-0 text-base text-ink-400">{ev.all_day ? "All day" : formatTime(ev.start)}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-lg text-ink-200">{ev.title}</span>
-                        {ev.location && !/^https?:\/\//i.test(ev.location) && <span className="block truncate text-xs text-ink-500">{ev.location}</span>}
+                    <div className={`flex items-center gap-3 rounded-lg px-3 py-1.5 short:py-1 ${ev.in_progress ? "bg-accent/10" : "bg-ink-800/50"}`}>
+                      <span className="h-7 w-1 shrink-0 rounded" style={{ background: ev.color }} />
+                      <span className="w-20 shrink-0 text-sm text-ink-400">{ev.all_day ? "All day" : formatTime(ev.start)}</span>
+                      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                        <span className="truncate text-base text-ink-200">{ev.title}</span>
+                        {ev.location && !/^https?:\/\//i.test(ev.location) && <span className="truncate text-xs text-ink-500">{ev.location}</span>}
                       </span>
                       {ev.in_progress && <Chip tone="good">now</Chip>}
                     </div>
