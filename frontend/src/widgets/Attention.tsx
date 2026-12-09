@@ -2,7 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAttention } from "../api/hooks";
 import type { AttentionItem } from "../api/types";
-import { SEVERITY_CLASS } from "../lib/ui";
+import { attentionClass } from "../lib/ui";
 import { DynamicIcon } from "../lib/icons";
 import { usePrivacy } from "../lib/privacyContext";
 
@@ -13,16 +13,17 @@ const MONEY_SOURCES = new Set(["recurring", "finance"]);
 function Item({ item, large }: { item: AttentionItem; large?: boolean }) {
   const { blurred } = usePrivacy();
   const blur = blurred && MONEY_SOURCES.has(item.source) ? "privacy-blur" : "";
+  const hue = attentionClass(item);
   const inner = (
     <>
-      <DynamicIcon name={item.icon} size={large ? 20 : 16} className="shrink-0" />
+      <DynamicIcon name={item.icon} size={large ? 20 : 16} className={`shrink-0 ${hue.icon}`} />
       <span className="min-w-0">
-        <span className={`block truncate font-medium ${large ? "text-base" : "text-sm"} ${blur}`}>{item.title}</span>
-        {item.detail && <span className={`block truncate ${large ? "text-sm" : "text-[11px]"} opacity-80 ${blur}`}>{item.detail}</span>}
+        <span className={`block truncate font-medium text-ink-100 ${large ? "text-base" : "text-sm"} ${blur}`}>{item.title}</span>
+        {item.detail && <span className={`block truncate text-ink-300 ${large ? "text-sm" : "text-[11px]"} ${blur}`}>{item.detail}</span>}
       </span>
     </>
   );
-  const cls = `flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 ${SEVERITY_CLASS[item.severity]}`;
+  const cls = `flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 ${hue.box}`;
   if (item.link && item.link.startsWith("/")) {
     return (
       <Link to={item.link} className={`${cls} hover:brightness-110`}>

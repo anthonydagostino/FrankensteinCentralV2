@@ -54,7 +54,7 @@ import {
 } from "../lib/glance";
 import type { SubwayRow, TransitRow } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
-import { PANEL_CLASS, SEVERITY_CLASS } from "../lib/ui";
+import { PANEL_CLASS, attentionClass } from "../lib/ui";
 import { useNow } from "../lib/useNow";
 import { TZ } from "../lib/format";
 import { formatInTimeZone } from "date-fns-tz";
@@ -414,9 +414,9 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
             items.slice(0, 4).map((item) => (
               <span
                 key={`${item.source}:${item.title}`}
-                className={`inline-flex max-w-[26rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm ${SEVERITY_CLASS[item.severity]}`}
+                className={`inline-flex max-w-[26rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm text-ink-100 ${attentionClass(item).box}`}
               >
-                <DynamicIcon name={item.icon} size={14} className="shrink-0" />
+                <DynamicIcon name={item.icon} size={14} className={`shrink-0 ${attentionClass(item).icon}`} />
                 <span className="truncate">{item.title}</span>
               </span>
             ))
