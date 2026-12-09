@@ -4,6 +4,7 @@ import { useCalendar } from "../api/hooks";
 import type { CalEvent, CalendarData } from "../api/types";
 import { Card } from "../components/Card";
 import { Modal } from "../components/Modal";
+import { dayRows, freeLabel } from "../lib/calendar";
 import { formatDate, formatDateOnly, formatTime, minutesLabel } from "../lib/format";
 
 function EventRow({ ev, onOpen, compact }: { ev: CalEvent; onOpen: (e: CalEvent) => void; compact?: boolean }) {
@@ -93,45 +94,42 @@ export function NextLine({ data, large }: { data: CalendarData; large?: boolean 
 
 export function CalendarBody({ data, kiosk, onlyToday }: { data: CalendarData; kiosk?: boolean; onlyToday?: boolean }) {
   const [open, setOpen] = useState<CalEvent | null>(null);
-  const today = data.days[0];
-  const rest = data.days.slice(1, 7);
-  const todayDate = today?.date ?? data.now.slice(0, 10);
-  const todayEvents = today?.events ?? [];
+  const todayDate = data.days[0]?.date ?? data.now.slice(0, 10);
+  const rows = dayRows(data.days, onlyToday ? 1 : 7);
   return (
     <div className="space-y-3">
-      <NextLine data={data} large={kiosk} />
-      <div className={`grid min-w-0 gap-4 ${onlyToday ? "grid-cols-1" : "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"}`}>
-        <div className="min-w-0">
-          <div className="mb-1 flex items-baseline justify-between">
-            <span className={`${kiosk ? "text-base" : "text-xs"} font-semibold uppercase tracking-wide text-ink-400`}>Today</span>
-            <span className="text-[11px] text-ink-500">{formatDateOnly(todayDate, "EEEE, MMM d")}</span>
-          </div>
-          {today && todayEvents.length === 0 && <p className="px-2 text-sm text-ink-400">No events today</p>}
-          <div className="space-y-0.5">
-            {[...todayEvents.filter((e) => e.all_day), ...todayEvents.filter((e) => !e.all_day)].map((e) => (
-              <EventRow key={e.id} ev={e} onOpen={setOpen} />
-            ))}
-          </div>
+      {(data.next_event || kiosk) && <NextLine data={data} large={kiosk} />}
+      <div className={`flex min-w-0 gap-4 ${onlyToday ? "" : "md:items-start"}`}>
+        {/* the week as rows: a day with events gets its events, a run of free days folds into one line */}
+        <div className="min-w-0 flex-1 divide-y divide-ink-800/70" aria-label="Week">
+          {rows.map((row) =>
+            row.kind === "free" ? (
+              <div key={row.from.date} className="flex items-baseline gap-3 py-1.5">
+                <span className={`w-28 shrink-0 truncate ${kiosk ? "text-base" : "text-xs"} font-semibold text-ink-400`}>{freeLabel(row)}</span>
+                <span className="text-[11px] text-ink-500">Free</span>
+              </div>
+            ) : (
+              <div key={row.day.date} className="flex gap-3 py-1.5">
+                <div className="w-28 shrink-0 pt-1">
+                  <span
+                    className={`block truncate ${kiosk ? "text-base" : "text-xs"} font-semibold ${row.day.date === todayDate ? "text-accent" : "text-ink-300"}`}
+                  >
+                    {row.day.label}
+                  </span>
+                  <span className="block text-[10px] text-ink-500">{formatDateOnly(row.day.date, "MMM d")}</span>
+                </div>
+                <div className={`min-w-0 flex-1 ${row.events.length > 2 && !onlyToday ? "md:grid md:grid-cols-2 md:gap-x-2" : ""}`}>
+                  {row.events.map((e) => (
+                    <EventRow key={e.id} ev={e} onOpen={setOpen} compact={row.day.date !== todayDate} />
+                  ))}
+                </div>
+              </div>
+            ),
+          )}
+          {rows.length === 0 && <p className="px-2 text-sm text-ink-400">No calendar days</p>}
         </div>
         {!onlyToday && (
-          <div className="min-w-0 space-y-2">
-            {rest.map((d) => (
-              <div key={d.date}>
-                <div className="flex items-baseline justify-between px-2">
-                  <span className="text-xs font-semibold text-ink-300">{d.label}</span>
-                  <span className="text-[10px] text-ink-500">{formatDateOnly(d.date, "MMM d")}</span>
-                </div>
-                {d.events.length === 0 ? (
-                  <p className="px-2 text-[11px] text-ink-500">Free</p>
-                ) : (
-                  d.events.map((e) => <EventRow key={e.id} ev={e} onOpen={setOpen} compact />)
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        {!onlyToday && (
-          <div className="hidden w-40 md:block">
+          <div className="hidden w-40 shrink-0 md:block">
             <MiniMonth density={data.month_density} today={todayDate} />
           </div>
         )}
