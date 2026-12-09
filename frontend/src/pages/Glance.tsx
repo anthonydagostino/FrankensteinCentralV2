@@ -39,7 +39,6 @@ import { useKiosk } from "../lib/kioskContext";
 import { HEALTH_TONE, healthTitle, hoursMinutes, ouraGlance, scoreTone, stageShares, tempDelta } from "../lib/oura";
 import { formatDateOnly, formatHour, formatTime, greeting } from "../lib/format";
 import {
-  BRIEF_TONE_CLASS,
   benefitSummary,
   briefGlance,
   homeGlance,
@@ -54,7 +53,7 @@ import {
 } from "../lib/glance";
 import type { SubwayRow, TransitRow } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
-import { PANEL_CLASS, attentionClass } from "../lib/ui";
+import { PANEL_CLASS, attentionClass, briefHue } from "../lib/ui";
 import { useNow } from "../lib/useNow";
 import { TZ } from "../lib/format";
 import { formatInTimeZone } from "date-fns-tz";
@@ -396,18 +395,16 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
         <div className="flex h-9 items-center gap-2 overflow-hidden" aria-label="Attention">
           {daily && daily.actions.length + daily.notes.length > 0 ? (
             // the rest of the brief: the other actions in color, then the notes in grey, four chips at most
-            [...daily.actions.slice(1), ...daily.notes.map((n) => ({ ...n, tone: n.tone === "bad" || n.tone === "warn" ? n.tone : ("info" as const) }))]
-              .slice(0, 4)
-              .map((item) => (
-                <span
-                  key={item.key}
-                  title={item.detail ?? item.title}
-                  className={`inline-flex max-w-[30rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm ${BRIEF_TONE_CLASS[item.tone] ?? BRIEF_TONE_CLASS.info}`}
-                >
-                  <DynamicIcon name={item.icon} size={14} className="shrink-0" />
-                  <span className="truncate">{item.title}</span>
-                </span>
-              ))
+            [...daily.actions.slice(1), ...daily.notes].slice(0, 4).map((item) => (
+              <span
+                key={item.key}
+                title={item.detail ?? item.title}
+                className={`inline-flex max-w-[30rem] items-center gap-2 truncate rounded-lg border px-3 py-1 text-sm text-ink-100 ${briefHue(item).box}`}
+              >
+                <DynamicIcon name={item.icon} size={14} className={`shrink-0 ${briefHue(item).icon}`} />
+                <span className="truncate">{item.title}</span>
+              </span>
+            ))
           ) : items.length === 0 ? (
             <span className="text-sm text-accent">All clear</span>
           ) : (
