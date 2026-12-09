@@ -3,15 +3,15 @@ import { useState } from "react";
 import { useBrief, useBriefSend } from "../api/hooks";
 import type { BriefData, BriefItem } from "../api/types";
 import { Card } from "../components/Card";
-import { BRIEF_DISC_CLASS } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
 import { formatTime } from "../lib/format";
+import { briefHue } from "../lib/ui";
 
 /** One action: an icon disc, the imperative title, and the reason underneath in a quieter voice. The first one is the headline. */
 function ActionRow({ item, lead }: { item: BriefItem; lead: boolean }) {
   return (
     <li className="flex items-start gap-3">
-      <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${BRIEF_DISC_CLASS[item.tone] ?? BRIEF_DISC_CLASS.info}`}>
+      <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${briefHue(item).disc}`}>
         <DynamicIcon name={item.icon} size={lead ? 18 : 15} />
       </span>
       <span className="min-w-0 pt-0.5">

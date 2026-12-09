@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { AttentionItem } from "../api/types";
 import { PrivacyProvider } from "../lib/privacy";
-import { attentionClass } from "../lib/ui";
+import { attentionClass, briefHue } from "../lib/ui";
 import { AttentionStrip } from "../widgets/Attention";
 
 const items: AttentionItem[] = [
@@ -55,5 +55,11 @@ describe("attentionClass", () => {
     expect(attentionClass({ severity: "warning", source: "finance" }).box).not.toEqual(attentionClass({ severity: "warning", source: "recurring" }).box);
     expect(attentionClass({ severity: "critical", source: "subway" }).box).toContain("red");
     expect(attentionClass({ severity: "info", source: "mystery" }).box).toContain("ink");
+    // a brief item takes the hue of its deciding source: the calendar and the ring ride along with most rules
+    expect(briefHue({ tone: "warn", sources: ["calendar", "weather"] }).icon).toContain("sky");
+    expect(briefHue({ tone: "info", sources: ["calendar", "lockin", "oura"] }).disc).toContain("lime");
+    expect(briefHue({ tone: "info", sources: ["oura"] }).box).toContain("purple");
+    expect(briefHue({ tone: "bad", sources: ["weather"] }).box).toContain("red");
+    expect(briefHue({ tone: "info", sources: [] }).box).toContain("ink");
   });
 });
