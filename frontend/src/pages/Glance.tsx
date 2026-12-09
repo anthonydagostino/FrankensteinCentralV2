@@ -249,7 +249,7 @@ function TrainBoard({ heading, rows }: { heading: string; rows: TransitRow[] }) 
   );
 }
 
-/** One line per direction: the sign label, then the next trains as colored bullets with minutes. */
+/** One line per direction: the sign label, then the next trains as line bullets with minutes until they arrive. */
 function SubwayRows({ stations, large }: { stations: SubwayRow[]; large?: boolean }) {
   return (
     <ul className={large ? "space-y-3" : "space-y-1.5"} aria-label="Subway">
@@ -264,22 +264,24 @@ function SubwayRows({ stations, large }: { stations: SubwayRow[]; large?: boolea
                 </span>
               ))}
             </span>
+            <span className="ml-auto font-normal normal-case tracking-normal">next trains, minutes away</span>
           </div>
-          <div className={`grid gap-x-4 ${large ? "grid-cols-1 gap-y-2" : "grid-cols-2"}`}>
+          <div className={`flex flex-col ${large ? "gap-2" : "gap-1"}`}>
             {st.directions.map((d) => (
-              <div key={d.label} className="flex min-w-0 items-center gap-2">
-                <span className={`shrink-0 truncate ${large ? "w-24 text-base" : "w-16 text-[11px]"} text-ink-400`}>{d.label}</span>
+              <div key={d.label} className="flex min-w-0 items-center gap-3">
+                <span className={`shrink-0 truncate ${large ? "w-28 text-base" : "w-20 text-sm"} text-ink-400`}>{d.label}</span>
                 {d.arrivals.length === 0 ? (
-                  <span className="text-xs text-ink-500">none soon</span>
+                  <span className="text-xs text-ink-500">none in the next 45 min</span>
                 ) : (
                   d.arrivals.map((a, i) => (
-                    <span key={`${a.route}-${i}`} className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span key={`${a.route}-${i}`} className="inline-flex items-baseline gap-1 whitespace-nowrap">
                       <span
-                        className={`grid ${large ? "h-7 w-7 text-sm" : "h-5 w-5 text-[11px]"} place-items-center rounded-full font-bold ${routeColor(a.route)}`}
+                        className={`grid ${large ? "h-7 w-7 text-sm" : "h-5 w-5 text-[11px]"} translate-y-0.5 place-items-center rounded-full font-bold ${routeColor(a.route)}`}
                       >
                         {a.route}
                       </span>
                       <span className={`tabular ${large ? "text-xl" : "text-base"} text-ink-200`}>{a.minutes === 0 ? "now" : a.minutes}</span>
+                      {a.minutes > 0 && <span className="text-xs text-ink-500">min</span>}
                     </span>
                   ))
                 )}

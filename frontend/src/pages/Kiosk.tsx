@@ -49,6 +49,24 @@ export function KioskFrame({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", wake);
     return () => window.removeEventListener("keydown", wake);
   }, [dark, wake]);
+  // Chrome's kiosk mode has no back button and no tab strip: a link to Lock-In, Firefly or Plex would strand the
+  // monitor on that site until someone restarts the service. So links that leave this origin do nothing here;
+  // the clicked element pulses once so the press is acknowledged (pulse to confirm).
+  useEffect(() => {
+    const keepHome = (event: MouseEvent) => {
+      const anchor = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (anchor.origin === window.location.origin && !anchor.target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      anchor.classList.remove("confirm-pulse");
+      void anchor.offsetWidth; // restart the animation when the same link is pressed again
+      anchor.classList.add("confirm-pulse");
+      anchor.title = "Links to other sites stay off on the kiosk";
+    };
+    document.addEventListener("click", keepHome, true);
+    return () => document.removeEventListener("click", keepHome, true);
+  }, []);
   return (
     <KioskContext.Provider value={{ screenOff }}>
       <div className={idle ? "kiosk-idle" : ""}>{children}</div>

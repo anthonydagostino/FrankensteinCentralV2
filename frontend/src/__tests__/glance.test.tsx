@@ -818,6 +818,29 @@ describe("kiosk screen off", () => {
     fireEvent.keyDown(window, { key: "a" });
     expect(screen.queryByLabelText("Screen off, click to wake")).toBeNull();
   });
+  it("keeps the kiosk on the dashboard: links to other sites and new windows are swallowed, in-page links work", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/kiosk"]}>
+          <KioskFrame>
+            <a href="https://lockin.example.ts.net" target="_blank" rel="noreferrer">
+              Open Lock-In
+            </a>
+            <a href="/benefits" target="_blank">
+              Benefits in a new window
+            </a>
+            <a href="/glance">Glance</a>
+          </KioskFrame>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const away = screen.getByText("Open Lock-In");
+    expect(fireEvent.click(away)).toBe(false); // default prevented
+    expect(away.className).toContain("confirm-pulse");
+    expect(fireEvent.click(screen.getByText("Benefits in a new window"))).toBe(false);
+    expect(fireEvent.click(screen.getByText("Glance"))).toBe(true);
+  });
   it("has no moon on the plain glance route", () => {
     renderGlance(seedAll);
     expect(screen.queryByLabelText("Screen off")).toBeNull();
