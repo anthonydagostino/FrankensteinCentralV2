@@ -221,3 +221,13 @@ def test_brief_route_shape_and_station_lookup(client):
     assert {h["id"] for h in hits} == {"128", "A28"}
     subway = client.get("/api/subway").json()["data"]
     assert subway["stations"][0]["name"] == "34 St-Penn Station" and len(subway["stations"][0]["directions"]) == 2
+
+
+def test_backdrop_preference_reaches_the_public_config(client):
+    client.post("/api/auth/login", json={"password": "x"})
+    assert client.get("/api/config/public").json()["ui"]["backdrop"] == "smoke"
+    client.post("/api/settings", json={"values": {"backdrop": "black"}})
+    assert client.get("/api/config/public").json()["ui"]["backdrop"] == "black"
+    client.post("/api/settings", json={"values": {"backdrop": "sepia"}})  # anything that is not black is the default
+    assert client.get("/api/config/public").json()["ui"]["backdrop"] == "smoke"
+    client.post("/api/settings", json={"values": {"backdrop": None}})

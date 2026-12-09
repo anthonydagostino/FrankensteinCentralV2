@@ -74,6 +74,18 @@ export function SettingsPage() {
               ))}
             </select>
           </label>
+          <label className="block text-xs text-ink-400">
+            Backdrop
+            <select
+              className="mt-1 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200"
+              value={cfg?.ui.backdrop ?? "smoke"}
+              onChange={(e) => save.mutate({ backdrop: e.target.value })}
+            >
+              <option value="smoke">Smoke (charcoal with grey haze)</option>
+              <option value="black">True black (as dark as the screen goes)</option>
+            </select>
+            <span className="mt-1 block">Applies to the dashboard and the kiosk.</span>
+          </label>
           <div className="text-xs text-ink-400">
             Privacy
             <label className="mt-1 flex items-center gap-2 text-sm text-ink-200">
