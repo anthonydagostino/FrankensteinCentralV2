@@ -31,6 +31,7 @@ import type {
   UnclassifiedData,
   VaultData,
   WeatherData,
+  LlmData,
 } from "./types";
 
 const MIN = 60_000;
@@ -96,6 +97,7 @@ export const useOuraAuth = () =>
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
 export const useSubway = () => useEnvelope<SubwayData>(["subway"], "/api/subway", 30_000);
 export const useBrief = (location?: string) => useEnvelope<BriefData>(["brief", location], withLocation("/api/brief", location), MIN);
+export const useLlm = () => useEnvelope<LlmData>(["llm"], "/api/llm", 5 * MIN);
 export const useProbes = () => useEnvelope<ProbesData>(["probes"], "/api/probes", MIN);
 export const useStatus = () =>
   useQuery<{ integrations: StatusRow[]; mock_mode: boolean }>({ queryKey: ["status"], queryFn: () => getJson("/api/status"), refetchInterval: 30_000 });

@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     mock_transit: bool | None = None
     mock_oura: bool | None = None
     mock_subway: bool | None = None
+    mock_llm: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
@@ -125,6 +126,11 @@ class Settings(BaseSettings):
     oura_client_id: str = ""
     oura_client_secret: str = ""
     oura_redirect_uri: str = ""
+
+    # Local LLM chat (Ollama). The URL must be reachable from inside this container: the ollama container's name on
+    # the shared "llm" Docker network. Empty turns the Chat page off (it says how to set it up).
+    ollama_url: str = ""
+    ollama_model: str = "huihui_ai/llama3.2-abliterate:3b"
 
     # Docker
     docker_host: str = "tcp://socket-proxy:2375"
