@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { AttentionItem } from "../api/types";
 import { PrivacyProvider } from "../lib/privacy";
+import { attentionClass } from "../lib/ui";
 import { AttentionStrip } from "../widgets/Attention";
 
 const items: AttentionItem[] = [
@@ -44,5 +45,15 @@ describe("AttentionStrip", () => {
     expect(screen.getByText("Netflix went up to $17.99").className).toContain("privacy-blur");
     expect(screen.getByText("Was $15.49 per month").className).toContain("privacy-blur");
     expect(screen.getByText("Tornado Warning").className).not.toContain("privacy-blur");
+  });
+});
+
+describe("attentionClass", () => {
+  it("colors by source, red for critical, neutral for a source it does not know", () => {
+    expect(attentionClass({ severity: "warning", source: "subway" }).box).toContain("orange");
+    expect(attentionClass({ severity: "warning", source: "benefits" }).icon).toContain("indigo");
+    expect(attentionClass({ severity: "warning", source: "finance" }).box).not.toEqual(attentionClass({ severity: "warning", source: "recurring" }).box);
+    expect(attentionClass({ severity: "critical", source: "subway" }).box).toContain("red");
+    expect(attentionClass({ severity: "info", source: "mystery" }).box).toContain("ink");
   });
 });
