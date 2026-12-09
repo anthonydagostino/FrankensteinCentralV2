@@ -567,12 +567,13 @@ export interface SubwayData {
 
 // ---- the daily brief
 export type BriefTone = "bad" | "warn" | "good" | "info";
-export interface BriefLine {
+/** One thing the brief says: an action ("Wear the heavy coat") with its reason, or a note ("Slept 7h25, readiness 82"). */
+export interface BriefItem {
   key: string;
+  kind: "action" | "note";
   icon: string;
   tone: BriefTone;
-  short: string;
-  text: string;
+  title: string;
   detail: string | null;
   sources: string[];
 }
@@ -585,7 +586,8 @@ export interface BriefData {
   date: string;
   day_part: "night" | "morning" | "afternoon" | "evening";
   headline: string;
-  lines: BriefLine[];
+  actions: BriefItem[];
+  notes: BriefItem[];
   sources: string[];
   generated_at: string;
   push: BriefPush;

@@ -1,0 +1,85 @@
+"""The daily brief: a world model over the cache, inference rules on top, and a short list of things to do.
+
+`world.py` turns every module's payload into typed facts. `rules.py` joins those facts into actions ("Wear the heavy
+coat, hat and gloves", "Charge the portable battery and pack tonight", "Move $585 to checking") and notes ("Slept 7h25,
+readiness 82"). This module runs the rules, keeps the brief short (at most three actions, a few notes, nothing said
+twice) and renders the push text. The headline is the top action, never a row of fragments.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from ...cache import Cache
+from .rules import RULES, TONE_RANK, rule_critical, rule_uncovered_warnings
+from .world import World, build_world
+
+MAX_ACTIONS = 3
+MAX_NOTES = 5
+QUIET = "Nothing needs you right now."
+
+__all__ = ["World", "brief_as_text", "build_brief", "build_world", "day_part"]
+
+
+def day_part(now_local: datetime) -> str:
+    hour = now_local.hour
+    if hour < 5:
+        return "night"
+    if hour < 12:
+        return "morning"
+    if hour < 18:
+        return "afternoon"
+    return "evening"
+
+
+def build_brief(
+    cache: Cache,
+    finance: dict[str, Any] | None,
+    benefits: dict[str, Any] | None,
+    attention: list[dict[str, Any]],
+    now: datetime,
+    location: str | None = None,
+    commute_min: int = 60,
+) -> dict[str, Any]:
+    world = build_world(cache, finance, benefits, attention, now, location, commute_min)
+    items: list[dict[str, Any]] = rule_critical(world)
+    for rule in RULES:
+        result = rule(world)
+        if result:
+            items.append(result)
+    # warnings the strip knows about that no rule spoke to; computed last so a stale bank is never said twice
+    covered = {src for it in items for src in it["sources"]}
+    items.extend(rule_uncovered_warnings(world, covered))
+
+    actions = sorted((it for it in items if it["kind"] == "action"), key=lambda it: TONE_RANK.get(it["tone"], 9))
+    notes = [it for it in items if it["kind"] == "note"]
+    overflow = [{**it, "kind": "note"} for it in actions[MAX_ACTIONS:]]
+    actions = actions[:MAX_ACTIONS]
+    notes = sorted(overflow + notes, key=lambda it: TONE_RANK.get(it["tone"], 9))[:MAX_NOTES]
+
+    used = sorted({s for it in actions + notes for s in it["sources"]})
+    return {
+        "date": world.today,
+        "day_part": world.day_part,
+        "headline": actions[0]["title"] if actions else QUIET,
+        "actions": actions,
+        "notes": notes,
+        "sources": used,
+        "generated_at": now.isoformat(),
+    }
+
+
+def brief_as_text(brief: dict[str, Any]) -> str:
+    """The push body: each action with its reason indented under it, then the notes on one line."""
+    lines: list[str] = []
+    for it in brief["actions"]:
+        lines.append(f"• {it['title']}")
+        if it.get("detail"):
+            lines.append(f"  {it['detail']}")
+    if not lines:
+        lines.append(brief["headline"])
+    if brief["notes"]:
+        lines.append("")
+        lines.append("Also: " + " · ".join(it["title"] for it in brief["notes"]))
+    return "\n".join(lines)

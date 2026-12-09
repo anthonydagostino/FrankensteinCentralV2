@@ -214,7 +214,7 @@ def test_derived_views_are_memoized_per_year_and_invalidated(client):
 def test_brief_route_shape_and_station_lookup(client):
     client.post("/api/auth/login", json={"password": "x"})
     body = client.get("/api/brief").json()
-    assert body["module"] == "brief" and isinstance(body["data"]["lines"], list) and body["data"]["headline"]
+    assert body["module"] == "brief" and isinstance(body["data"]["actions"], list) and isinstance(body["data"]["notes"], list) and body["data"]["headline"]
     assert body["data"]["push"] == {"configured": False, "at": "07:00", "last": None}
     assert client.post("/api/brief/send").json()["ok"] is False  # no NTFY_TOPIC in tests
     hits = client.get("/api/subway/stations", params={"q": "penn station"}).json()["stations"]

@@ -1,5 +1,9 @@
 import {
   AlertTriangle,
+  ArrowRightLeft,
+  BedDouble,
+  Luggage,
+  Shirt,
   BadgeDollarSign,
   Calendar,
   CalendarCheck,
@@ -88,6 +92,10 @@ const MAP: Record<string, LucideIcon> = {
   sunrise: Sunrise,
   "battery-low": BatteryLow,
   "refresh-cw": RefreshCw,
+  shirt: Shirt,
+  luggage: Luggage,
+  bed: BedDouble,
+  "arrow-right-left": ArrowRightLeft,
 };
 
 export function DynamicIcon({ name, className, size }: { name: string | null | undefined; className?: string; size?: number }) {

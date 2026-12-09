@@ -655,28 +655,40 @@ const subway: SubwayData = {
 const brief: BriefData = {
   date: "2026-11-12",
   day_part: "morning",
-  headline: "Lift Legs A, slept 7h12, 8:12 AM train.",
-  lines: [
+  headline: "Wear the heavy coat, hat and gloves",
+  actions: [
     {
-      key: "training",
-      icon: "dumbbell",
-      tone: "good",
-      short: "lift Legs A",
-      text: "Lift today: Legs A. The morning is clear until 11 AM.",
-      detail: null,
-      sources: ["oura", "lockin", "calendar"],
+      key: "clothing",
+      kind: "action",
+      icon: "freeze",
+      tone: "warn",
+      title: "Wear the heavy coat, hat and gloves",
+      detail: "Feels like 15° when you leave at 8:30 AM, up to 38° later.",
+      sources: ["calendar", "weather"],
     },
     {
       key: "commute",
+      kind: "action",
       icon: "train-front",
       tone: "info",
-      short: "8:12 AM train",
-      text: "Standup at 9:30 AM: take the 8:12 AM from Union (67 min from now).",
-      detail: null,
+      title: "Take the 8:12 AM from Union",
+      detail: "Standup at 9:30 AM. 67 min from now.",
       sources: ["calendar", "transit"],
     },
   ],
-  sources: ["calendar", "lockin", "oura", "transit"],
+  notes: [
+    { key: "sleep", kind: "note", icon: "moon", tone: "info", title: "Slept 7h12, readiness 82", detail: null, sources: ["oura"] },
+    {
+      key: "bills",
+      kind: "note",
+      icon: "receipt",
+      tone: "info",
+      title: "$2,485 in bills this week",
+      detail: "Verizon $85, Rent $2,400. $566 left to spend after bills and budgets.",
+      sources: ["finance"],
+    },
+  ],
+  sources: ["calendar", "finance", "oura", "transit", "weather"],
   generated_at: NOW.toISOString(),
   push: { configured: false, at: "07:00", last: null },
 };
@@ -706,9 +718,10 @@ describe("GlancePage", () => {
     ]) {
       expect(screen.getByLabelText(name)).toBeTruthy();
     }
-    // the brief: its headline on top and each line as a chip in the row below
-    expect(screen.getByText("Lift Legs A, slept 7h12, 8:12 AM train.")).toBeTruthy();
-    expect(screen.getByText("Standup at 9:30 AM: take the 8:12 AM from Union (67 min from now).")).toBeTruthy();
+    // the brief: the top action is the headline, the other action and the notes are the chips in the row below
+    expect(screen.getByText("Wear the heavy coat, hat and gloves")).toBeTruthy();
+    expect(screen.getByText("Take the 8:12 AM from Union")).toBeTruthy();
+    expect(screen.getByText("Slept 7h12, readiness 82")).toBeTruthy();
     // the subway rows under the NJ Transit boards: both direction labels and the one alert
     expect(screen.getByText("Uptown")).toBeTruthy();
     expect(screen.getByText("Downtown")).toBeTruthy();
@@ -871,7 +884,7 @@ describe("Header glance toggle", () => {
 
 describe("brief and subway helpers", () => {
   it("shape the brief and the subway board, and reject bad payloads", () => {
-    expect(briefGlance(brief, 1)).toEqual({ headline: brief.headline, lines: [brief.lines[0]] });
+    expect(briefGlance(brief, 1)).toEqual({ headline: brief.headline, actions: [brief.actions[0]], notes: [brief.notes[0]] });
     expect(briefGlance({} as BriefData)).toBeNull();
     expect(briefGlance(null)).toBeNull();
     const board = subwayGlance(subway, 1);
