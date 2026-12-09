@@ -1,6 +1,6 @@
 import type {
   BriefData,
-  BriefLine,
+  BriefItem,
   SubwayData,
   BenefitsData,
   CalEvent,
@@ -310,15 +310,23 @@ export function routeColor(route: string): string {
 }
 
 // ---- the brief
-export const BRIEF_TONE_CLASS: Record<BriefLine["tone"], string> = {
+/** Chip and row colors by tone: only urgency gets color, so a calm brief reads as calm. */
+export const BRIEF_TONE_CLASS: Record<BriefItem["tone"], string> = {
   bad: "border-red-500/50 bg-red-500/10 text-red-100",
   warn: "border-amber-500/50 bg-amber-500/10 text-amber-100",
   good: "border-accent/40 bg-accent/10 text-accent",
   info: "border-ink-600 bg-ink-800/60 text-ink-200",
 };
+/** The icon disc beside an action, by tone. */
+export const BRIEF_DISC_CLASS: Record<BriefItem["tone"], string> = {
+  bad: "bg-red-500/20 text-red-200",
+  warn: "bg-amber-500/20 text-amber-200",
+  good: "bg-accent/20 text-accent",
+  info: "bg-ink-700 text-ink-200",
+};
 
-/** The headline plus up to `limit` lines; null without data. */
-export function briefGlance(b: BriefData | null | undefined, limit = 4): { headline: string; lines: BriefLine[] } | null {
-  if (!b || typeof b.headline !== "string" || !Array.isArray(b.lines)) return null;
-  return { headline: b.headline, lines: b.lines.slice(0, limit) };
+/** The headline plus the actions (up to `limit`), and the notes to fall back on when there is nothing to do; null without data. */
+export function briefGlance(b: BriefData | null | undefined, limit = 3): { headline: string; actions: BriefItem[]; notes: BriefItem[] } | null {
+  if (!b || typeof b.headline !== "string" || !Array.isArray(b.actions) || !Array.isArray(b.notes)) return null;
+  return { headline: b.headline, actions: b.actions.slice(0, limit), notes: b.notes.slice(0, limit) };
 }
