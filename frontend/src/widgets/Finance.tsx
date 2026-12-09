@@ -11,7 +11,7 @@ import { TOOLTIP_STYLE } from "../lib/ui";
 import { formatDateOnly, formatMoney, toNumber } from "../lib/format";
 import { usePrivacy } from "../lib/privacyContext";
 
-const PALETTE = ["#4ade80", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
+const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
 
 function Tile({ label, value, sub, href }: { label: string; value: React.ReactNode; sub?: React.ReactNode; href?: string }) {
   return (
@@ -160,8 +160,8 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
               <AreaChart data={spark} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="spend" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4ade80" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#dfe3e8" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="#dfe3e8" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <XAxis dataKey="date" hide />
@@ -171,7 +171,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
                   labelFormatter={(l) => formatDateOnly(String(l), "MMM d")}
                   formatter={(v: number) => [formatMoney(v), "Spent"]}
                 />
-                <Area type="monotone" dataKey="amount" stroke="#4ade80" fill="url(#spend)" strokeWidth={1.5} isAnimationActive={false} />
+                <Area type="monotone" dataKey="amount" stroke="#dfe3e8" fill="url(#spend)" strokeWidth={1.5} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

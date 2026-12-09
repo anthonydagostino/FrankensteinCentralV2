@@ -77,7 +77,7 @@ export function SettingsPage() {
           <div className="text-xs text-ink-400">
             Privacy
             <label className="mt-1 flex items-center gap-2 text-sm text-ink-200">
-              <input type="checkbox" checked={blurred} onChange={(e) => setBlurred(e.target.checked)} className="accent-[#4ade80]" /> Blur dollar amounts on the
+              <input type="checkbox" checked={blurred} onChange={(e) => setBlurred(e.target.checked)} className="accent-[#dfe3e8]" /> Blur dollar amounts on the
               dashboard
             </label>
             <p className="mt-1">

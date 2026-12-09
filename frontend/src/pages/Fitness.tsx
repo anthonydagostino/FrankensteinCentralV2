@@ -305,7 +305,7 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line yAxisId="lb" dataKey="trend_lb" name="Trend weight (lb)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line yAxisId="idx" dataKey="strength_index" name="Strength index" stroke="#4ade80" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line yAxisId="idx" dataKey="strength_index" name="Strength index" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -368,7 +368,7 @@ function ConsistencyView({ data }: { data: FitnessData }) {
                 strokeDasharray="4 4"
                 label={{ value: `target ${c.target}`, fill: "#fbbf24", fontSize: 10, position: "insideTopRight" }}
               />
-              <Bar dataKey="sessions" name="Sessions" fill="#4ade80" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="sessions" name="Sessions" fill="#dfe3e8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -411,7 +411,7 @@ function MuscleChecks({
           <label key={m} className={`inline-flex items-center gap-1 text-xs ${blocked.includes(m) ? "text-ink-500" : "text-ink-200"}`}>
             <input
               type="checkbox"
-              className="accent-[#4ade80]"
+              className="accent-[#dfe3e8]"
               checked={selected.includes(m)}
               disabled={disabled || blocked.includes(m)}
               onChange={() => onToggle(m)}
@@ -537,7 +537,7 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
             {history ? "Weekly sets per muscle, last 8 weeks" : `Sets per muscle, week of ${formatDateOnly(v.week_start)}`}
           </SectionLabel>
           <label className="inline-flex items-center gap-1 text-xs text-ink-300">
-            <input type="checkbox" className="accent-[#4ade80]" checked={history} onChange={(e) => setHistory(e.target.checked)} /> Last 8 weeks
+            <input type="checkbox" className="accent-[#dfe3e8]" checked={history} onChange={(e) => setHistory(e.target.checked)} /> Last 8 weeks
           </label>
         </div>
         {history ? (
@@ -636,7 +636,7 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
 
 function PrDot({ cx, cy, payload }: DotProps & { payload?: StrengthPoint }) {
   if (cx === undefined || cy === undefined || !payload) return null;
-  return payload.pr ? <circle cx={cx} cy={cy} r={4} fill="#4ade80" stroke="#101513" strokeWidth={1.5} /> : <circle cx={cx} cy={cy} r={2} fill="#60a5fa" />;
+  return payload.pr ? <circle cx={cx} cy={cy} r={4} fill="#4ade80" stroke="#121214" strokeWidth={1.5} /> : <circle cx={cx} cy={cy} r={2} fill="#60a5fa" />;
 }
 
 function StrengthView({ data }: { data: FitnessData }) {

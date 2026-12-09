@@ -77,13 +77,7 @@ function Panel({
   /** Position in the entrance sequence: each panel arrives 60ms after the one before (stage the focus). */
   order?: number;
 }) {
-  const dot = !envelope
-    ? "bg-ink-500"
-    : envelope.stale || envelope.status === "degraded"
-      ? "bg-amber-400"
-      : envelope.status === "ok"
-        ? "bg-accent"
-        : "bg-red-500";
+  const dot = !envelope ? "bg-ink-500" : envelope.stale || envelope.status === "degraded" ? "bg-amber-400" : envelope.status === "ok" ? "bg-ok" : "bg-red-500";
   return (
     <section
       aria-label={title}
@@ -177,8 +171,8 @@ function OuraPanel({ data }: { data: OuraData }) {
               <Area
                 type="monotone"
                 dataKey="readiness_score"
-                stroke="#4ade80"
-                fill="#4ade80"
+                stroke="#dfe3e8"
+                fill="#dfe3e8"
                 fillOpacity={0.15}
                 strokeWidth={1.5}
                 isAnimationActive={false}
@@ -524,7 +518,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                 <div className="min-h-0 flex-1 py-3" aria-label="Daily spend this month">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={money.daily} margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap="20%">
-                      <Bar dataKey="amount" fill="#4ade80" fillOpacity={0.55} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                      <Bar dataKey="amount" fill="#dfe3e8" fillOpacity={0.55} radius={[2, 2, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
