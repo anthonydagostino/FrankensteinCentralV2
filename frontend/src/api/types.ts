@@ -868,3 +868,10 @@ export interface FitnessData {
   bulk_quality: BulkQuality | null;
   muscle_map: Record<string, MuscleMapEntry>;
 }
+
+// ---- local LLM chat
+export interface LlmData {
+  model: string;
+  models: string[];
+  mocked: boolean;
+}
