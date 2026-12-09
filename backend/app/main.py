@@ -35,6 +35,7 @@ from .routes import bucket as bucket_routes
 from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
+from .routes import llm as llm_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .settings import Settings, get_settings
@@ -126,6 +127,7 @@ app.include_router(bucket_routes.router)
 app.include_router(brief_routes.router)
 app.include_router(oura_routes.router)
 app.include_router(fitness_routes.router)
+app.include_router(llm_routes.router)
 
 
 @app.exception_handler(Exception)

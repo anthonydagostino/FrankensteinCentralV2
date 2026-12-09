@@ -9,6 +9,7 @@ import { Header } from "./components/Header";
 import { readViewMode } from "./lib/glance";
 import { PrivacyProvider } from "./lib/privacy";
 import { BenefitsPage } from "./pages/Benefits";
+import { ChatPage } from "./pages/Chat";
 import { Dashboard } from "./pages/Dashboard";
 import { GlancePage } from "./pages/Glance";
 import { FitnessPage } from "./pages/Fitness";
@@ -94,6 +95,7 @@ function Shell() {
         <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
         <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
         <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+        <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
         <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

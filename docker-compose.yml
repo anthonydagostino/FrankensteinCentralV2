@@ -17,6 +17,7 @@ services:
       - frankenstein
       - socket
       - lockin
+      - llm
     depends_on:
       - socket-proxy
 
@@ -44,3 +45,9 @@ networks:
   lockin:
     external: true
     name: lockin
+  # Shared with the ollama container for the Chat page (OLLAMA_URL=http://ollama:11434). Ollama publishes its port
+  # on 127.0.0.1 only, which a container cannot reach. Create it once and attach Ollama:
+  #   docker network create llm && docker network connect llm ollama
+  llm:
+    external: true
+    name: llm

@@ -1,4 +1,4 @@
-import { Activity, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay } from "lucide-react";
+import { Activity, Bot, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay } from "lucide-react";
 import { PrivacyToggle } from "./PrivacyToggle";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLogout } from "../api/hooks";
@@ -42,6 +42,13 @@ export function Header({ config, readOnly }: { config?: PublicConfig; readOnly: 
               <Activity size={14} /> Fitness
             </span>
           </NavLink>
+          {!readOnly && (
+            <NavLink to="/chat" className={nav}>
+              <span className="inline-flex items-center gap-1">
+                <Bot size={14} /> Chat
+              </span>
+            </NavLink>
+          )}
           {!readOnly && (
             <NavLink to="/settings" className={nav}>
               <span className="inline-flex items-center gap-1">
