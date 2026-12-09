@@ -620,7 +620,7 @@ export interface PublicConfig {
   units: string;
   links: { name: string; url: string; icon: string }[];
   cards: { id: string; label: string }[];
-  ui: { theme: string; accent: string; kiosk_rotate_seconds: number };
+  ui: { theme: string; accent: string; kiosk_rotate_seconds: number; backdrop: "smoke" | "black" };
   privacy: { hide_amounts_by_default: boolean; kiosk_hide_amounts: boolean };
   features: { finance_sync: boolean; docker_restart: boolean; writeback_tags: boolean; kiosk: boolean; mock_mode: boolean };
   auth: { password_configured: boolean };

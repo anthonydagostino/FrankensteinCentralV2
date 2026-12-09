@@ -166,8 +166,8 @@ function Body({ data }: { data: OuraData }) {
             <AreaChart data={series} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="oura-readiness" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4ade80" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#dfe3e8" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#dfe3e8" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6b7a71" }} axisLine={false} tickLine={false} interval={2} />
@@ -180,7 +180,7 @@ function Body({ data }: { data: OuraData }) {
               <Area
                 type="monotone"
                 dataKey="readiness_score"
-                stroke="#4ade80"
+                stroke="#dfe3e8"
                 fill="url(#oura-readiness)"
                 strokeWidth={1.5}
                 isAnimationActive={false}

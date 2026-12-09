@@ -503,7 +503,13 @@ class AppState:
             "units": self.config.weather.units,
             "links": links,
             "cards": [{"id": c.id, "label": c.label} for c in self.config.cards],
-            "ui": {"theme": self.config.ui.theme, "accent": self.config.ui.accent, "kiosk_rotate_seconds": self.config.ui.kiosk_rotate_seconds},
+            "ui": {
+                "theme": self.config.ui.theme,
+                "accent": self.config.ui.accent,
+                "kiosk_rotate_seconds": self.config.ui.kiosk_rotate_seconds,
+                # the page background, a preference saved from Settings so the kiosk box follows it too: smoke or true black
+                "backdrop": "black" if ui_settings.get("backdrop") == "black" else "smoke",
+            },
             "privacy": {
                 "hide_amounts_by_default": ui_settings.get("privacy_blur", str(self.config.finance.hide_amounts_by_default).lower()) == "true",
                 "kiosk_hide_amounts": self.config.finance.kiosk_hide_amounts,

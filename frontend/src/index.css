@@ -12,6 +12,22 @@ body,
 }
 body {
   font-feature-settings: "tnum" 1;
+  /* The backdrop: charcoal with soft grey smoke, lighter toward the middle and darker at the edges, like a studio
+     muslin. The smoke is SVG fractal noise tinted grey, fixed to the viewport so it does not scroll with the cards. */
+  background-color: #0a0a0c;
+  background-image:
+    radial-gradient(ellipse 120% 95% at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.6) 100%),
+    radial-gradient(ellipse 55% 50% at 50% 40%, rgba(255, 255, 255, 0.09), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1000'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.0022 0.0032' numOctaves='5' seed='7' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0.66 0 0 0 0 0.67 0 0 0 0 0.71 0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  background-size: cover;
+  background-attachment: fixed;
+}
+/* True black: no smoke, no glow, the darkest an OLED or a dim room can get. Panels go opaque so nothing lifts off it. */
+html[data-backdrop="black"] body {
+  background: #000;
+}
+html[data-backdrop="black"] .panel-surface {
+  background-color: #0b0b0d;
 }
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -57,7 +73,7 @@ body {
   width: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #2f3a33;
+  background: #35383d;
   border-radius: 3px;
 }
 .striped {

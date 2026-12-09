@@ -391,7 +391,7 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
                   checked={used}
                   disabled={readOnly}
                   onChange={(e) => manual.mutate({ benefit_id: b.id, period_key: p.period_key, used: e.target.checked })}
-                  className="accent-[#4ade80]"
+                  className="accent-[#dfe3e8]"
                 />{" "}
                 Used
               </label>

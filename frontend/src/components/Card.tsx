@@ -10,7 +10,7 @@ export function StatusDot({ status, stale }: { status: ModuleStatus | "loading";
   const color = stale
     ? "bg-amber-400"
     : status === "ok"
-      ? "bg-accent"
+      ? "bg-ok"
       : status === "degraded"
         ? "bg-amber-400"
         : status === "disabled"

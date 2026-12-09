@@ -7,6 +7,7 @@ import { useMe, usePublicConfig } from "./api/hooks";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
 import { readViewMode } from "./lib/glance";
+import { applyBackdrop } from "./lib/ui";
 import { PrivacyProvider } from "./lib/privacy";
 import { BenefitsPage } from "./pages/Benefits";
 import { ChatPage } from "./pages/Chat";
@@ -44,6 +45,7 @@ function KioskGate() {
   // Keep polling auth while locked so a backend restart at boot cannot strand the kiosk on the locked screen.
   const me = useMe({ refetchInterval: 30_000 });
   const config = usePublicConfig(!!me.data?.authenticated);
+  useEffect(() => applyBackdrop(config.data?.ui.backdrop), [config.data?.ui.backdrop]);
   // The reload (to pick up new builds) lives here so it also runs while the kiosk is locked.
   useEffect(() => {
     const t = setTimeout(() => window.location.reload(), KIOSK_RELOAD_MS);
@@ -79,6 +81,7 @@ function Shell() {
   const me = useMe();
   const glance = useLocation().pathname === "/glance";
   const config = usePublicConfig(!!me.data?.authenticated);
+  useEffect(() => applyBackdrop(config.data?.ui.backdrop), [config.data?.ui.backdrop]);
   const persist = useCallback((value: boolean) => {
     sendJson("/api/settings", "POST", { values: { privacy_blur: String(value) } }).catch(() => {});
   }, []);

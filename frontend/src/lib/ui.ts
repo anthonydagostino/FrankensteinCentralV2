@@ -2,7 +2,13 @@
 export const TOOLTIP_STYLE = { background: "#171e1a", border: "1px solid #2f3a33", fontSize: 12 } as const;
 
 /** Border, background, and radius shared by every card and page panel. */
-export const PANEL_CLASS = "rounded-xl border border-ink-700 bg-ink-900/80";
+/** Apply the saved backdrop to the document: the CSS keys on `data-backdrop`, so the kiosk and the dashboard both follow it. */
+export function applyBackdrop(backdrop: "smoke" | "black" | undefined): void {
+  if (typeof document === "undefined") return;
+  if (backdrop) document.documentElement.dataset.backdrop = backdrop;
+}
+
+export const PANEL_CLASS = "panel-surface rounded-xl border border-ink-700 bg-ink-900/80";
 
 /**
  * Attention items are colored by where they come from, so a strip of warnings is not a wall of one color: the box and

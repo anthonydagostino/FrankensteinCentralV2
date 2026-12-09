@@ -124,7 +124,7 @@ export function ContainersBody({ data, readOnly, summaryOnly }: { data: Containe
               />
             </label>
             <label className="inline-flex items-center gap-1 text-xs text-ink-300">
-              <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} className="accent-[#4ade80]" /> problems only
+              <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} className="accent-[#dfe3e8]" /> problems only
             </label>
             {data.portainer_url && (
               <a href={data.portainer_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-ink-400 hover:text-ink-200">

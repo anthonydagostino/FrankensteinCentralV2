@@ -71,7 +71,7 @@ class SettingsBody(BaseModel):
     values: dict[str, str | None]
 
 
-ALLOWED_KEYS = {"privacy_blur", "weather_location", "kiosk_privacy_blur"}
+ALLOWED_KEYS = {"privacy_blur", "weather_location", "kiosk_privacy_blur", "backdrop"}
 
 
 @router.post("/settings", dependencies=[Depends(require_write)])
