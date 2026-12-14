@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, TripsData, Visit } from "../api/types";
 import { whenLine, whereLine } from "../lib/places";
 import { GlobeWidget } from "../widgets/Globe";
@@ -59,6 +59,48 @@ function mount(readOnly = false) {
 }
 
 describe("Places globe", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("adds the top match when a city is typed and Add is pressed without clicking a result", async () => {
+    const calls: { url: string; body?: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, body: init?.body as string | undefined });
+        if (url.startsWith("/api/trips/places")) {
+          return new Response(
+            JSON.stringify({ places: [{ name: "Lisbon", region: "Lisbon", country: "Portugal", country_code: "PT", lat: 38.7, lon: -9.1 }], error: null }),
+            { status: 200 },
+          );
+        }
+        const visit = { ...visits[0], id: 9, place: "Lisbon", region: "Lisbon", country: "Portugal", country_code: "PT", lat: 38.7, lon: -9.1 };
+        return new Response(JSON.stringify({ ok: true, visit }), { status: 200 });
+      }),
+    );
+    mount();
+    fireEvent.click(screen.getByText("Add a place"));
+    fireEvent.change(screen.getByLabelText("Search for a city"), { target: { value: "Lisbon" } });
+    expect(screen.getByRole("button", { name: "Add pin" })).toHaveProperty("disabled", false);
+    fireEvent.submit(screen.getByRole("form", { name: "Add a place" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/trips" && c.body?.includes('"place":"Lisbon"'))).toBe(true));
+    const sent = JSON.parse(calls.find((c) => c.url === "/api/trips")!.body!);
+    expect(sent.lat).toBe(38.7);
+    expect(sent.country).toBe("Portugal");
+  });
+  it("says the lookup is down instead of pretending there is no such city", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ places: [], error: "Place lookup failed (ConnectionError). Enter the coordinates instead." }), { status: 200 }),
+      ),
+    );
+    mount();
+    fireEvent.click(screen.getByText("Add a place"));
+    fireEvent.change(screen.getByLabelText("Search for a city"), { target: { value: "Lisbon" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Add a place" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Place lookup failed"));
+    expect(screen.getByLabelText("Latitude")).toBeTruthy();
+  });
   it("pins the city, counts countries, and opens the details in place when a pin chip is clicked", () => {
     mount();
     expect(screen.getByText("2 places in 2 countries")).toBeTruthy();

@@ -40,7 +40,7 @@ async def list_visits(state: AppState = Depends(get_state)) -> dict[str, Any]:
 @router.get("/places")
 async def search_places(q: str = Query("", max_length=80), state: AppState = Depends(get_state)) -> dict[str, Any]:
     """City lookup for the add form: `?q=barc` gives Barcelona with its coordinates and country."""
-    return {"places": await state.trips.search_places(q)}
+    return await state.trips.search_places(q)
 
 
 @router.post("", dependencies=[Depends(require_write)])

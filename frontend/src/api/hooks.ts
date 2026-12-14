@@ -98,9 +98,9 @@ export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket"
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
 /** City lookup for a new pin: nothing is asked until two characters are typed. */
 export const usePlaceSearch = (q: string) =>
-  useQuery<{ places: PlaceHit[] }>({
+  useQuery<{ places: PlaceHit[]; error: string | null }>({
     queryKey: ["places", q],
-    queryFn: () => getJson<{ places: PlaceHit[] }>(`/api/trips/places?q=${encodeURIComponent(q)}`),
+    queryFn: () => getJson<{ places: PlaceHit[]; error: string | null }>(`/api/trips/places?q=${encodeURIComponent(q)}`),
     enabled: q.trim().length >= 2,
     staleTime: 10 * MIN,
   });
