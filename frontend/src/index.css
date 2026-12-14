@@ -140,3 +140,8 @@ html[data-backdrop="black"] .panel-surface {
     animation: rise-in 240ms ease-out both;
   }
 }
+
+/* tooltips the globe paints on hover (react-globe.gl injects plain HTML) */
+.globe-tip {
+  @apply rounded border border-ink-700 bg-ink-900/95 px-2 py-1 text-xs text-ink-200;
+}

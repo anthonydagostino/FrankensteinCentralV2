@@ -18,6 +18,7 @@ import type {
   MuscleMapInput,
   OuraAuthStatus,
   OuraData,
+  PlaceHit,
   PlexData,
   ProbesData,
   PublicConfig,
@@ -26,10 +27,13 @@ import type {
   StatusRow,
   SubwayData,
   TrainingData,
+  TripsData,
   TransactionRow,
   TransitData,
   UnclassifiedData,
   VaultData,
+  Visit,
+  VisitInput,
   WeatherData,
   LlmData,
 } from "./types";
@@ -91,6 +95,15 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
+/** City lookup for a new pin: nothing is asked until two characters are typed. */
+export const usePlaceSearch = (q: string) =>
+  useQuery<{ places: PlaceHit[] }>({
+    queryKey: ["places", q],
+    queryFn: () => getJson<{ places: PlaceHit[] }>(`/api/trips/places?q=${encodeURIComponent(q)}`),
+    enabled: q.trim().length >= 2,
+    staleTime: 10 * MIN,
+  });
 export const useOura = () => useEnvelope<OuraData>(["oura"], "/api/oura", 10 * MIN);
 export const useOuraAuth = () =>
   useQuery<OuraAuthStatus>({ queryKey: ["oura-auth"], queryFn: () => getJson<OuraAuthStatus>("/api/oura/auth/status"), staleTime: 30_000 });
@@ -249,4 +262,31 @@ export function useOuraDisconnect() {
       void qc.invalidateQueries({ queryKey: ["status"] });
     },
   });
+}
+
+/** Add, edit or delete a visited place. Deletes drop the pin at once (Doherty); everything refetches afterwards. */
+export function useTripMutations() {
+  const qc = useQueryClient();
+  const patchLocal = (fn: (visits: Visit[]) => Visit[]) =>
+    qc.setQueryData<Envelope<TripsData>>(["trips"], (old) => {
+      if (!old?.data) return old;
+      const visits = fn(old.data.visits);
+      return { ...old, data: { ...old.data, visits, places: visits.length, countries: [...new Set(visits.map((v) => v.country))].sort() } };
+    });
+  const settle = () => void qc.invalidateQueries({ queryKey: ["trips"] });
+  const add = useMutation({
+    mutationFn: (body: VisitInput) => sendJson<{ ok: boolean; visit: Visit }>("/api/trips", "POST", body),
+    onSettled: settle,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: Partial<VisitInput> & { id: number }) => sendJson<{ ok: boolean; visit: Visit }>(`/api/trips/${id}`, "PATCH", body),
+    onSuccess: (res) => patchLocal((visits) => visits.map((v) => (v.id === res.visit.id ? res.visit : v))),
+    onSettled: settle,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/trips/${id}`, "DELETE"),
+    onMutate: (id) => patchLocal((visits) => visits.filter((v) => v.id !== id)),
+    onSettled: settle,
+  });
+  return { add, update, remove };
 }

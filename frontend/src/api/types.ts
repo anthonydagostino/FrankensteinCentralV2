@@ -493,6 +493,37 @@ export interface BucketData {
   done: number;
 }
 
+// ---- trips (the places globe)
+export interface Visit {
+  id: number;
+  place: string;
+  region: string | null;
+  country: string;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+  started: string | null;
+  ended: string | null;
+  companions: string;
+  notes: string;
+  created_at: string;
+}
+export interface TripsData {
+  visits: Visit[];
+  places: number;
+  countries: string[];
+}
+/** A city from the place lookup, ready to become a pin. */
+export interface PlaceHit {
+  name: string;
+  region: string | null;
+  country: string;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+}
+export type VisitInput = Omit<Visit, "id" | "created_at">;
+
 // ---- containers
 export interface ContainerRow {
   id: string;

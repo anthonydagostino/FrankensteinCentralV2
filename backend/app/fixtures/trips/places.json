@@ -1,0 +1,14 @@
+[
+  {"name": "Barcelona", "admin1": "Catalonia", "country": "Spain", "country_code": "ES", "latitude": 41.38879, "longitude": 2.15899, "population": 1621537},
+  {"name": "Madrid", "admin1": "Madrid", "country": "Spain", "country_code": "ES", "latitude": 40.4165, "longitude": -3.70256, "population": 3255944},
+  {"name": "Lisbon", "admin1": "Lisbon", "country": "Portugal", "country_code": "PT", "latitude": 38.71667, "longitude": -9.13333, "population": 517802},
+  {"name": "London", "admin1": "England", "country": "United Kingdom", "country_code": "GB", "latitude": 51.50853, "longitude": -0.12574, "population": 8961989},
+  {"name": "Paris", "admin1": "Île-de-France", "country": "France", "country_code": "FR", "latitude": 48.85341, "longitude": 2.3488, "population": 2138551},
+  {"name": "Rome", "admin1": "Lazio", "country": "Italy", "country_code": "IT", "latitude": 41.89193, "longitude": 12.51133, "population": 2318895},
+  {"name": "Tokyo", "admin1": "Tokyo", "country": "Japan", "country_code": "JP", "latitude": 35.6895, "longitude": 139.69171, "population": 8336599},
+  {"name": "Cancún", "admin1": "Quintana Roo", "country": "Mexico", "country_code": "MX", "latitude": 21.17429, "longitude": -86.84656, "population": 628306},
+  {"name": "Denver", "admin1": "Colorado", "country": "United States", "country_code": "US", "latitude": 39.73915, "longitude": -104.9847, "population": 715522},
+  {"name": "Toms River", "admin1": "New Jersey", "country": "United States", "country_code": "US", "latitude": 39.95373, "longitude": -74.19792, "population": 95438},
+  {"name": "Nashville", "admin1": "Tennessee", "country": "United States", "country_code": "US", "latitude": 36.16589, "longitude": -86.78444, "population": 689447},
+  {"name": "Reykjavík", "admin1": "Capital Region", "country": "Iceland", "country_code": "IS", "latitude": 64.13548, "longitude": -21.89541, "population": 118918}
+]

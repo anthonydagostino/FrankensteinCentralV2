@@ -1,0 +1,111 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Envelope, TripsData, Visit } from "../api/types";
+import { whenLine, whereLine } from "../lib/places";
+import { GlobeWidget } from "../widgets/Globe";
+
+// jsdom has no WebGL: the three.js scene is swapped for a stub that lists the pins it was handed
+vi.mock("../widgets/GlobeScene", () => ({
+  default: ({ visits, selectedId }: { visits: Visit[]; selectedId: number | null }) => (
+    <div data-testid="scene">
+      {visits.length} pins, selected {selectedId ?? "none"}
+    </div>
+  ),
+}));
+
+const NOW = "2026-10-20T12:00:00Z";
+const visits: Visit[] = [
+  {
+    id: 1,
+    place: "Barcelona",
+    region: "Catalonia",
+    country: "Spain",
+    country_code: "ES",
+    lat: 41.39,
+    lon: 2.16,
+    started: "2025-06-12",
+    ended: "2025-06-18",
+    companions: "Ayla",
+    notes: "Tapas on Carrer de Blai.",
+    created_at: NOW,
+  },
+  {
+    id: 2,
+    place: "Nashville",
+    region: "Tennessee",
+    country: "United States",
+    country_code: "US",
+    lat: 36.17,
+    lon: -86.78,
+    started: null,
+    ended: null,
+    companions: "",
+    notes: "",
+    created_at: NOW,
+  },
+];
+const data: TripsData = { visits, places: 2, countries: ["Spain", "United States"] };
+const envelope: Envelope<TripsData> = { module: "trips", status: "ok", configured: true, fetched_at: NOW, stale: false, error: null, data, setup_hint: null };
+
+function mount(readOnly = false) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc.setQueryData(["trips"], envelope);
+  render(
+    <QueryClientProvider client={qc}>
+      <GlobeWidget readOnly={readOnly} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("Places globe", () => {
+  it("pins the city, counts countries, and opens the details in place when a pin chip is clicked", () => {
+    mount();
+    expect(screen.getByText("2 places in 2 countries")).toBeTruthy();
+    expect(screen.queryByTestId("visit-detail")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Barcelona/ }));
+    const detail = screen.getByTestId("visit-detail");
+    expect(detail.textContent).toContain("Catalonia, Spain");
+    expect(detail.textContent).toContain("Jun 12 to 18, 2025");
+    expect(detail.textContent).toContain("Ayla");
+    expect(detail.textContent).toContain("Tapas on Carrer de Blai.");
+    fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+    expect(screen.queryByTestId("visit-detail")).toBeNull();
+  });
+  it("says what is missing instead of showing blanks", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: /Nashville/ }));
+    const detail = screen.getByTestId("visit-detail");
+    expect(detail.textContent).toContain("Date not recorded");
+    expect(detail.textContent).toContain("Solo, or not recorded");
+    expect(detail.textContent).toContain("Nothing written down yet.");
+  });
+  it("hides add, edit and remove on the read only session", () => {
+    mount(true);
+    expect(screen.queryByText("Add a place")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Barcelona/ }));
+    expect(screen.queryByText("Edit")).toBeNull();
+    expect(screen.queryByLabelText("Remove pin")).toBeNull();
+  });
+  it("opens the add form with a city search and a coordinates fallback", () => {
+    mount();
+    fireEvent.click(screen.getByText("Add a place"));
+    expect(screen.getByLabelText("Search for a city")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add pin" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByText("Enter coordinates instead"));
+    expect(screen.getByLabelText("Latitude")).toBeTruthy();
+  });
+});
+
+describe("place text", () => {
+  it("writes where and when the way a person would", () => {
+    expect(whereLine({ place: "Barcelona", region: "Catalonia", country: "Spain" })).toBe("Barcelona, Catalonia, Spain");
+    expect(whereLine({ place: "Madrid", region: "Madrid", country: "Spain" })).toBe("Madrid, Spain");
+    expect(whenLine(null, null)).toBe("");
+    expect(whenLine("2025-06-12", null)).toBe("Jun 12, 2025");
+    expect(whenLine("2025-06-12", "2025-06-12")).toBe("Jun 12, 2025");
+    expect(whenLine("2025-06-12", "2025-06-18")).toBe("Jun 12 to 18, 2025");
+    expect(whenLine("2024-03-28", "2024-04-02")).toBe("Mar 28 to Apr 2, 2024");
+    expect(whenLine("2024-12-30", "2025-01-03")).toBe("Dec 30, 2024 to Jan 3, 2025");
+  });
+});
