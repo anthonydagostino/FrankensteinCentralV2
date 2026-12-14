@@ -10,6 +10,7 @@ import { CardsWidget } from "../widgets/Cards";
 import { ContainersWidget } from "../widgets/Containers";
 import { FinanceWidget } from "../widgets/Finance";
 import { FitnessWidget } from "../widgets/Fitness";
+import { GlobeWidget } from "../widgets/Globe";
 import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
@@ -27,10 +28,11 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
   const left: [number, ReactNode][] = [
     [1, <BriefWidget key="brief" location={location} readOnly={readOnly} />],
     [2, <CalendarWidget key="calendar" />],
-    [11, <FinanceWidget key="finance" syncEnabled={!!config?.features.finance_sync && !readOnly} />],
-    [12, <RecurringWidget key="recurring" readOnly={readOnly} />],
-    [13, <PlexWidget key="plex" />],
-    [10, <BucketWidget key="bucket" readOnly={readOnly} />],
+    [10, <GlobeWidget key="globe" readOnly={readOnly} />],
+    [12, <FinanceWidget key="finance" syncEnabled={!!config?.features.finance_sync && !readOnly} />],
+    [13, <RecurringWidget key="recurring" readOnly={readOnly} />],
+    [14, <PlexWidget key="plex" />],
+    [11, <BucketWidget key="bucket" readOnly={readOnly} />],
   ];
   const right: [number, ReactNode][] = [
     [3, <WeatherWidget key="weather" location={location} />],
@@ -40,8 +42,8 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     [7, <FitnessWidget key="fitness" />],
     [8, <CardsWidget key="cards" />],
     [9, <BenefitsWidget key="benefits" />],
-    [14, <VaultWidget key="vault" />],
-    [15, <ServiceHealthRow key="health" />],
+    [15, <VaultWidget key="vault" />],
+    [16, <ServiceHealthRow key="health" />],
   ];
   const column = (items: [number, ReactNode][], span: string) => (
     <div className={`contents lg:block lg:min-w-0 lg:space-y-4 ${span}`}>
@@ -58,7 +60,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         {column(left, "lg:col-span-8")}
         {column(right, "lg:col-span-4")}
-        <div className="min-w-0 lg:col-span-12" style={{ order: 16 }}>
+        <div className="min-w-0 lg:col-span-12" style={{ order: 17 }}>
           <ContainersWidget readOnly={readOnly} />
         </div>
       </div>

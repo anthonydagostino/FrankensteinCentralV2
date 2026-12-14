@@ -54,6 +54,20 @@ CREATE TABLE IF NOT EXISTS bucket_items (
   created_at TEXT NOT NULL,
   position INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS visits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  place TEXT NOT NULL,
+  region TEXT,
+  country TEXT NOT NULL,
+  country_code TEXT,
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  started TEXT,
+  ended TEXT,
+  companions TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 """
 
 

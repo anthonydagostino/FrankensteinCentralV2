@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     mock_oura: bool | None = None
     mock_subway: bool | None = None
     mock_llm: bool | None = None
+    mock_trips: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
