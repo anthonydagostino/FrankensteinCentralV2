@@ -2,6 +2,7 @@ import { geoContains } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { useEffect, useMemo, useRef } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
+import { CylinderGeometry, Group, Mesh, MeshPhongMaterial, MeshStandardMaterial, SphereGeometry } from "three";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
@@ -67,8 +68,40 @@ function plainLatin(text: string): string {
 
 const VISITED_CAP = "rgba(255, 255, 255, 0.28)";
 const VISITED_EDGE = "rgba(255, 255, 255, 0.85)";
-const PIN = "#ffb547";
-const PIN_SELECTED = "#ffd88a";
+
+// A push pin in globe units (the globe's radius is 100): a steel needle pricked into the surface with a glossy red
+// ball on top. Built along +z, which is the axis three-globe points away from the surface, then leaned a little
+// the way a pin in a cork map sits, each one in its own direction so a cluster is not a row of identical pins.
+const NEEDLE_LENGTH = 7;
+const NEEDLE_RADIUS = 0.17;
+const BALL_RADIUS = 1.4;
+const LEAN_DEGREES = 38;
+const needleGeometry = new CylinderGeometry(NEEDLE_RADIUS * 0.35, NEEDLE_RADIUS, NEEDLE_LENGTH + 1, 12);
+const ballGeometry = new SphereGeometry(BALL_RADIUS, 32, 24);
+const needleMaterial = new MeshStandardMaterial({ color: "#c3c8cf", metalness: 0.9, roughness: 0.3 });
+const ballMaterial = new MeshPhongMaterial({ color: "#e2231a", specular: "#ffffff", shininess: 110 });
+const ballSelectedMaterial = new MeshPhongMaterial({ color: "#ff4a3d", emissive: "#5a0a05", specular: "#ffffff", shininess: 110 });
+
+function makePin(selected: boolean): Group {
+  const pin = new Group();
+  const needle = new Mesh(needleGeometry, needleMaterial);
+  needle.rotation.x = Math.PI / 2; // the cylinder's own axis is y; stand it along z
+  needle.position.z = (NEEDLE_LENGTH - 1) / 2; // one unit of the tip is inside the globe
+  const ball = new Mesh(ballGeometry, selected ? ballSelectedMaterial : ballMaterial);
+  ball.position.z = NEEDLE_LENGTH + BALL_RADIUS * 0.6;
+  ball.scale.setScalar(selected ? 1.25 : 1);
+  pin.add(needle, ball);
+  return pin;
+}
+
+/**
+ * Every pin leans roughly north-east (so the label under its base stays clear of the ball), each by its own few
+ * degrees so a cluster is not a row of identical pins. The tilt is around x (negative leans north), then swung
+ * around the surface normal.
+ */
+function leanFor(id: number): { x: number; z: number } {
+  return { x: -LEAN_DEGREES, z: -45 + (((id * 37) % 31) - 15) };
+}
 
 export interface GlobeSceneProps {
   visits: Visit[];
@@ -85,6 +118,8 @@ export default function GlobeScene({ visits, selectedId, onSelect, onPick, width
   const globe = useRef<GlobeMethods | undefined>(undefined);
   const visited = useMemo(() => visitedCountries(visits), [visits]);
   const selected = visits.find((v) => v.id === selectedId) ?? null;
+  // a new builder when the selection changes, which is what makes the layer rebuild the pins with the right ball
+  const pinFor = useMemo(() => (v: object) => makePin((v as Visit).id === selectedId), [selectedId]);
 
   // slow idle spin, paused while a pin is open and never under reduced motion
   useEffect(() => {
@@ -132,19 +167,18 @@ export default function GlobeScene({ visits, selectedId, onSelect, onPick, width
       polygonAltitude={0.006}
       polygonsTransitionDuration={0}
       polygonLabel={(c) => `<span class="globe-tip">${(c as Country).properties.name}</span>`}
-      pointsData={visits}
-      pointLat={(v) => (v as Visit).lat}
-      pointLng={(v) => (v as Visit).lon}
-      pointColor={(v) => ((v as Visit).id === selectedId ? PIN_SELECTED : PIN)}
-      pointAltitude={(v) => ((v as Visit).id === selectedId ? 0.09 : 0.05)}
-      pointRadius={(v) => ((v as Visit).id === selectedId ? 0.55 : 0.4)}
-      pointsTransitionDuration={reducedMotion ? 0 : 250}
-      pointLabel={(v) => `<span class="globe-tip">${(v as Visit).place}, ${(v as Visit).country}</span>`}
-      onPointClick={(v) => onSelect((v as Visit).id)}
+      objectsData={visits}
+      objectLat={(v) => (v as Visit).lat}
+      objectLng={(v) => (v as Visit).lon}
+      objectAltitude={0}
+      objectRotation={(v) => leanFor((v as Visit).id)}
+      objectThreeObject={pinFor}
+      objectLabel={(v) => `<span class="globe-tip">${(v as Visit).place}, ${(v as Visit).country}</span>`}
+      onObjectClick={(v) => onSelect((v as Visit).id)}
       ringsData={selected ? [selected] : []}
       ringLat={(v) => (v as Visit).lat}
       ringLng={(v) => (v as Visit).lon}
-      ringColor={() => (t: number) => `rgba(255, 216, 138, ${Math.max(0, 0.75 - t)})`}
+      ringColor={() => (t: number) => `rgba(255, 90, 70, ${Math.max(0, 0.7 - t)})`}
       ringMaxRadius={3.5}
       ringPropagationSpeed={reducedMotion ? 0 : 1.6}
       ringRepeatPeriod={900}
@@ -153,8 +187,9 @@ export default function GlobeScene({ visits, selectedId, onSelect, onPick, width
       labelLng={(v) => (v as Visit).lon}
       labelText={(v) => plainLatin((v as Visit).place)}
       labelSize={(v) => ((v as Visit).id === selectedId ? 1.05 : 0.8)}
-      labelDotRadius={0}
-      labelAltitude={0.052}
+      labelDotRadius={0.01}
+      labelDotOrientation={() => "bottom"}
+      labelAltitude={0.012}
       labelColor={() => "rgba(255, 255, 255, 0.95)"}
       labelResolution={2}
       labelsTransitionDuration={0}
