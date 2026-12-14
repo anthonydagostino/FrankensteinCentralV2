@@ -191,24 +191,33 @@ class Trips:
         self.db.execute("DELETE FROM visits WHERE id = ?", (visit_id,))
 
     # ---- place lookup
-    async def search_places(self, query: str, limit: int = 8) -> list[dict[str, Any]]:
-        """Cities matching a name, as {name, region, country, country_code, lat, lon}; empty for a blank or failed lookup."""
+    async def search_places(self, query: str, limit: int = 8) -> dict[str, Any]:
+        """Cities matching a name as {places: [{name, region, country, country_code, lat, lon}], error}.
+
+        A blank or one letter query is an empty list; a failed lookup is an empty list with the reason in `error`, so
+        the form can say "the lookup is down, enter coordinates" instead of "no match".
+        """
         q = " ".join(query.split())
         if len(q) < 2:
-            return []
+            return {"places": [], "error": None}
         if self.settings.is_mocked("trips"):
-            rows = [r for r in load_fixture("trips/places.json") if _norm(r["name"]).startswith(_norm(q)) or _norm(q) in _norm(r["name"])]
-            return [_hit(r) for r in rows[:limit]]
+            rows = [r for r in load_fixture("trips/places.json") if _norm(q) in _norm(r["name"])]
+            return {"places": [_hit(r) for r in rows[:limit]], "error": None}
         try:
             async with make_client(timeout=8) as client:
                 resp = await request(
-                    client, "GET", GEOCODER, params={"name": q, "count": limit, "language": "en", "format": "json"}, retries=1, service="Open-Meteo geocoding"
+                    client,
+                    "GET",
+                    GEOCODER,
+                    params={"name": q, "count": limit, "language": "en", "format": "json"},
+                    retries=1,
+                    service="Open-Meteo geocoding",
                 )
             resp.raise_for_status()
-            return [_hit(r) for r in resp.json().get("results") or []]
+            return {"places": [_hit(r) for r in resp.json().get("results") or []], "error": None}
         except Exception as exc:  # the search box must never take the dashboard down with it
             log.warning("place lookup failed: %s", exc.__class__.__name__)
-            return []
+            return {"places": [], "error": f"Place lookup failed ({exc.__class__.__name__}). Enter the coordinates instead."}
 
 
 def _norm(text: str) -> str:

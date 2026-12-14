@@ -105,4 +105,20 @@ def test_place_search_uses_fixture_in_mock_mode(client: TestClient) -> None:
     assert hits and hits[0]["name"] == "Barcelona" and hits[0]["country_code"] == "ES"
     assert isinstance(hits[0]["lat"], float) and isinstance(hits[0]["lon"], float)
     assert client.get("/api/trips/places", params={"q": "reykjav"}).json()["places"][0]["name"] == "Reykjavík"
-    assert client.get("/api/trips/places", params={"q": "b"}).json()["places"] == []
+    assert client.get("/api/trips/places", params={"q": "b"}).json() == {"places": [], "error": None}
+
+
+def test_place_search_reports_a_failed_lookup(state: AppState, monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    from app.services import trips as mod
+
+    monkeypatch.setattr(state.trips.settings, "mock_trips", False)
+    monkeypatch.setattr(state.trips.settings, "mock_mode", False)
+
+    async def boom(*_: object, **__: object) -> object:
+        raise ConnectionError("Open-Meteo geocoding unreachable: ConnectError")
+
+    monkeypatch.setattr(mod, "request", boom)
+    out = asyncio.run(state.trips.search_places("barcelona"))
+    assert out["places"] == [] and out["error"] and "coordinates" in out["error"]
