@@ -5,7 +5,7 @@ import { useTraining } from "../api/hooks";
 import type { TrainingData } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
-import { TOOLTIP_STYLE } from "../lib/ui";
+import { TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly } from "../lib/format";
 
 function signed(n: number | null | undefined): string {
@@ -132,7 +132,7 @@ export function TrainingBody({ data, large }: { data: TrainingData; large?: bool
               </defs>
               <YAxis hide domain={[Math.floor(min - 1), Math.ceil(max + 1)]} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                {...TOOLTIP_PROPS}
                 labelFormatter={(_, p) => (p && p[0] ? String((p[0].payload as { label: string }).label) : "")}
                 formatter={(v: number) => [`${v} lb`, "Weight"]}
               />
