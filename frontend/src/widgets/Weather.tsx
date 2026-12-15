@@ -5,7 +5,7 @@ import { useSaveSettings, useWeather } from "../api/hooks";
 import type { WeatherAlert, WeatherData, WeatherForecast } from "../api/types";
 import { Card } from "../components/Card";
 import { Chip } from "../components/Bars";
-import { SEVERITY_CLASS, TOOLTIP_STYLE } from "../lib/ui";
+import { SEVERITY_CLASS, TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly, formatHour } from "../lib/format";
 import { DynamicIcon } from "../lib/icons";
 import { hasForecast } from "../lib/weather";
@@ -101,8 +101,7 @@ function Forecast({ data, kiosk }: { data: WeatherData & WeatherForecast; kiosk?
             <YAxis yAxisId="t" domain={["dataMin - 5", "dataMax + 5"]} tick={{ fill: "#6b7a71", fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis yAxisId="p" orientation="right" domain={[0, 100]} hide />
             <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelStyle={{ color: "#c6d1ca" }}
+              {...TOOLTIP_PROPS}
               formatter={(v: number, name: string) => [name === "pop" ? `${v}%` : `${v}${unitT}`, name === "pop" ? "Rain chance" : "Temp"]}
             />
             <Bar yAxisId="p" dataKey="pop" fill="#60a5fa" opacity={0.45} radius={[2, 2, 0, 0]} isAnimationActive={false} />

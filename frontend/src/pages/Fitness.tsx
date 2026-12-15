@@ -21,7 +21,7 @@ import type { FitnessData, FitnessSettings, FitnessZones, Muscle, MuscleMapEntry
 import { Chip } from "../components/Bars";
 import { ErrorState, SetupHint, Skeleton } from "../components/Card";
 import { SectionLabel } from "../components/SectionLabel";
-import { PANEL_CLASS, TOOLTIP_STYLE } from "../lib/ui";
+import { PANEL_CLASS, TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
 import { formatDateOnly } from "../lib/format";
 import {
   bandLabel,
@@ -247,7 +247,7 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
                 <XAxis dataKey="date" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} minTickGap={32} />
                 <YAxis domain={[chart.min, chart.max]} tick={TICK} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
+                  {...TOOLTIP_PROPS}
                   labelFormatter={dateLabel}
                   formatter={(v: number | [number, number], name: string) => [
                     Array.isArray(v) ? `${v[0].toFixed(1)} to ${v[1].toFixed(1)} lb` : `${Number(v).toFixed(1)} lb`,
@@ -298,11 +298,7 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
                 <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="lb" domain={["dataMin - 1", "dataMax + 1"]} tick={TICK} axisLine={false} tickLine={false} />
                 <YAxis yAxisId="idx" orientation="right" domain={["dataMin - 2", "dataMax + 2"]} tick={TICK} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`}
-                  formatter={(v: number) => Number(v).toFixed(1)}
-                />
+                <Tooltip {...TOOLTIP_PROPS} labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`} formatter={(v: number) => Number(v).toFixed(1)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line yAxisId="lb" dataKey="trend_lb" name="Trend weight (lb)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
                 <Line yAxisId="idx" dataKey="strength_index" name="Strength index" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
@@ -361,7 +357,7 @@ function ConsistencyView({ data }: { data: FitnessData }) {
             <BarChart data={c.weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
               <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
               <YAxis allowDecimals={false} tick={TICK} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#222b26" }} labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`} />
+              <Tooltip {...TOOLTIP_PROPS} cursor={TOOLTIP_CURSOR} labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`} />
               <ReferenceLine
                 y={c.target}
                 stroke="#fbbf24"
@@ -546,7 +542,7 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
               <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
                 <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
                 <YAxis tick={TICK} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(x) => `Week of ${formatDateOnly(String(x))}`} />
+                <Tooltip {...TOOLTIP_PROPS} labelFormatter={(x) => `Week of ${formatDateOnly(String(x))}`} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <ReferenceLine y={v.zones.building_max} stroke="#4d5a52" strokeDasharray="4 4" />
                 <ReferenceLine y={v.zones.target_max} stroke="#4d5a52" strokeDasharray="4 4" />
@@ -682,7 +678,7 @@ function StrengthView({ data }: { data: FitnessData }) {
                   <XAxis dataKey="date" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} minTickGap={32} />
                   <YAxis domain={["dataMin - 5", "dataMax + 5"]} tick={TICK} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
+                    {...TOOLTIP_PROPS}
                     labelFormatter={dateLabel}
                     formatter={(v: number, _n, item) => [`${Number(v).toFixed(1)} lb${(item.payload as StrengthPoint).pr ? ", PR" : ""}`, "e1RM"]}
                   />
@@ -763,7 +759,7 @@ function StalledView({ data }: { data: FitnessData }) {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={it.sparkline} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
                     <YAxis hide domain={["dataMin - 2", "dataMax + 2"]} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={dateLabel} formatter={(v: number) => [`${Number(v).toFixed(1)} lb`, "e1RM"]} />
+                    <Tooltip {...TOOLTIP_PROPS} labelFormatter={dateLabel} formatter={(v: number) => [`${Number(v).toFixed(1)} lb`, "e1RM"]} />
                     <Line dataKey="e1rm" stroke="#fbbf24" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>

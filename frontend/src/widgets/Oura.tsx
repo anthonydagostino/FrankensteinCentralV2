@@ -7,7 +7,7 @@ import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { formatDateOnly, formatTime } from "../lib/format";
 import { HEALTH_TONE, VERDICT_TONE, healthTitle, hoursMinutes, scoreLabel, scoreTone, stageShares, tempDelta, weekAverage } from "../lib/oura";
-import { TOOLTIP_STYLE } from "../lib/ui";
+import { TOOLTIP_PROPS } from "../lib/ui";
 
 const TONE_TEXT = { good: "text-accent", ok: "text-ink-200", warn: "text-amber-300" } as const;
 const TONE_BAR = { good: "bg-accent", ok: "bg-sky-400", warn: "bg-amber-400" } as const;
@@ -173,7 +173,7 @@ function Body({ data }: { data: OuraData }) {
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6b7a71" }} axisLine={false} tickLine={false} interval={2} />
               <YAxis domain={[40, 100]} hide />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                {...TOOLTIP_PROPS}
                 formatter={(v: number, name: string) => [v, name === "readiness_score" ? "Readiness" : "Sleep"]}
                 labelFormatter={(l) => String(l)}
               />

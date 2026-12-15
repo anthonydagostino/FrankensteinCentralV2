@@ -7,7 +7,7 @@ import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { Money } from "../components/Money";
 import { SectionLabel } from "../components/SectionLabel";
-import { TOOLTIP_STYLE } from "../lib/ui";
+import { TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
 import { formatDateOnly, formatMoney, toNumber } from "../lib/format";
 import { usePrivacy } from "../lib/privacyContext";
 
@@ -166,11 +166,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
                 </defs>
                 <XAxis dataKey="date" hide />
                 <YAxis hide />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(l) => formatDateOnly(String(l), "MMM d")}
-                  formatter={(v: number) => [formatMoney(v), "Spent"]}
-                />
+                <Tooltip {...TOOLTIP_PROPS} labelFormatter={(l) => formatDateOnly(String(l), "MMM d")} formatter={(v: number) => [formatMoney(v), "Spent"]} />
                 <Area type="monotone" dataKey="amount" stroke="#dfe3e8" fill="url(#spend)" strokeWidth={1.5} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
@@ -182,8 +178,8 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={cats} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
                 <XAxis type="number" hide />
-                <YAxis type="category" dataKey="name" width={90} tick={{ fill: "#97a69c", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [formatMoney(v), "Spent"]} cursor={{ fill: "#222b26" }} />
+                <YAxis type="category" dataKey="name" width={90} interval={0} tick={{ fill: "#9da1a8", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip {...TOOLTIP_PROPS} formatter={(v: number) => [formatMoney(v), "Spent"]} cursor={TOOLTIP_CURSOR} />
                 <Bar dataKey="value" radius={[0, 3, 3, 0]} barSize={10} isAnimationActive={false}>
                   {cats.map((_, i) => (
                     <Cell key={i} fill={PALETTE[i % PALETTE.length]} />

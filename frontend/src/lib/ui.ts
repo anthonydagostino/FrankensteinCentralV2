@@ -1,5 +1,16 @@
 /** Shared Recharts tooltip styling so every chart matches the card theme. */
-export const TOOLTIP_STYLE = { background: "#171e1a", border: "1px solid #2f3a33", fontSize: 12 } as const;
+/**
+ * Every chart tooltip: charcoal panel, light label and light item text. Recharts colors an item by its series fill
+ * and falls back to black when a bar is colored per cell, so the item color is set here on purpose.
+ */
+export const TOOLTIP_STYLE = { background: "#1a1b1e", border: "1px solid #35383d", borderRadius: 8, fontSize: 12, color: "#cfd2d7" } as const;
+export const TOOLTIP_PROPS = {
+  contentStyle: TOOLTIP_STYLE,
+  labelStyle: { color: "#cfd2d7", fontWeight: 600 },
+  itemStyle: { color: "#cfd2d7" },
+} as const;
+/** The hover band behind a bar chart's column. */
+export const TOOLTIP_CURSOR = { fill: "rgba(255, 255, 255, 0.06)" } as const;
 
 /** Border, background, and radius shared by every card and page panel. */
 /** Apply the saved backdrop to the document: the CSS keys on `data-backdrop`, so the kiosk and the dashboard both follow it. */
