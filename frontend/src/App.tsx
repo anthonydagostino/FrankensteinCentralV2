@@ -6,8 +6,10 @@ import type { PublicConfig } from "./api/types";
 import { useMe, usePublicConfig } from "./api/hooks";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
+import { SectionRail, Sidebar } from "./components/Sidebar";
 import { readViewMode } from "./lib/glance";
 import { applyBackdrop } from "./lib/ui";
+import { useWide } from "./lib/useMedia";
 import { PrivacyProvider } from "./lib/privacy";
 import { BenefitsPage } from "./pages/Benefits";
 import { ChatPage } from "./pages/Chat";
@@ -79,7 +81,10 @@ function HomeRoute({ config, readOnly }: { config?: PublicConfig; readOnly: bool
 /** Everything behind the login: header, dashboard, benefits, and settings. */
 function Shell() {
   const me = useMe();
-  const glance = useLocation().pathname === "/glance";
+  const pathname = useLocation().pathname;
+  const glance = pathname === "/glance";
+  const dashboard = pathname === "/";
+  const wide = useWide();
   const config = usePublicConfig(!!me.data?.authenticated);
   useEffect(() => applyBackdrop(config.data?.ui.backdrop), [config.data?.ui.backdrop]);
   const persist = useCallback((value: boolean) => {
@@ -89,19 +94,31 @@ function Shell() {
   if (!me.data?.authenticated) return <LoginPage passwordConfigured={me.data?.password_configured} />;
   const readOnly = me.data.read_only;
   const cfg = config.data;
+  const routes = (
+    <Routes>
+      <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
+      <Route path="/glance" element={<GlancePage config={cfg} />} />
+      <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
+      <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
+      <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+      <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
+      <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
   return (
     <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
-      {!glance && <Header config={cfg} readOnly={readOnly} />}
-      <Routes>
-        <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
-        <Route path="/glance" element={<GlancePage config={cfg} />} />
-        <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
-        <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
-        <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
-        <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
-        <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      {glance ? (
+        routes
+      ) : (
+        <div className="lg:flex">
+          {wide && <Sidebar config={cfg} readOnly={readOnly} />}
+          <div className="min-w-0 flex-1">
+            <Header config={cfg} readOnly={readOnly} rail={dashboard && !wide ? <SectionRail location={cfg?.selected_location} /> : undefined} />
+            {routes}
+          </div>
+        </div>
+      )}
     </PrivacyProvider>
   );
 }

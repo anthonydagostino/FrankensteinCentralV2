@@ -145,3 +145,27 @@ html[data-backdrop="black"] .panel-surface {
 .globe-tip {
   @apply rounded border border-ink-700 bg-ink-900/95 px-2 py-1 text-xs text-ink-200;
 }
+
+/* the "you are here" bar on the sidebar: a short accent rule on the left of the current entry */
+.nav-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+}
+.nav-item.is-active::before,
+.nav-item[aria-current]::before {
+  background: #dfe3e8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item::before {
+    transition: background-color 180ms ease;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+}

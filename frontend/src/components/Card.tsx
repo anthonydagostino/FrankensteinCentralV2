@@ -2,6 +2,7 @@ import { AlertCircle, RefreshCw, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Envelope, ModuleStatus } from "../api/types";
 import { formatTime, relativeTime } from "../lib/format";
+import { footerText } from "../lib/freshness";
 import { useNow } from "../lib/useNow";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { PANEL_CLASS } from "../lib/ui";
@@ -76,7 +77,6 @@ export function ErrorState({ message, onRetry }: { message: string | null; onRet
 }
 
 const FIRST_REFRESH = "First refresh has not completed yet";
-
 interface CardProps<T> {
   title: string;
   icon?: ReactNode;
@@ -144,22 +144,16 @@ export function Card<T>({ title, icon, envelope, error, onRetry, actions, classN
   return (
     <section className={`flex min-w-0 flex-col ${PANEL_CLASS} shadow-sm ${className}`} aria-label={title}>
       <header className={`flex items-center gap-2 border-b border-ink-700/70 px-4 ${kiosk ? "py-3" : "py-2.5"}`}>
-        <StatusDot status={status} stale={envelope?.stale} />
+        <span title={envelope?.fetched_at ? `Updated ${relativeTime(envelope.fetched_at, now)}` : undefined} className="inline-flex">
+          <StatusDot status={status} stale={envelope?.stale} />
+        </span>
         {icon && <span className="text-ink-300">{icon}</span>}
         <h2 className={`${kiosk ? "text-lg" : "text-sm"} font-semibold tracking-wide text-ink-200`}>{title}</h2>
         {envelope?.stale && <StaleBadge fetchedAt={envelope.fetched_at} now={now} />}
         <div className="ml-auto flex items-center gap-2">{actions}</div>
       </header>
       <div className="min-w-0 flex-1 p-4">{body}</div>
-      {!kiosk && (
-        <footer className="px-4 pb-2 text-[11px] text-ink-400">
-          {envelope?.fetched_at
-            ? `Updated ${relativeTime(envelope.fetched_at, now)}`
-            : envelope?.status === "disabled"
-              ? "Not configured"
-              : "Waiting for first refresh"}
-        </footer>
-      )}
+      {!kiosk && footerText(envelope, now) && <footer className="px-4 pb-2 text-[11px] text-ink-400">{footerText(envelope, now)}</footer>}
     </section>
   );
 }
