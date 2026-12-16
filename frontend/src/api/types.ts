@@ -478,6 +478,47 @@ export interface OuraAuthStatus {
   redirect_uri: string;
 }
 
+// ---- withings
+export type WithingsAuthStatus = OuraAuthStatus;
+export interface WithingsPoint {
+  date: string;
+  at: string | null;
+  device: string | null;
+  weight_lb: number | null;
+  weight_kg: number | null;
+  trend_lb: number | null;
+  fat_pct: number | null;
+  fat_mass_lb: number | null;
+  lean_mass_lb: number | null;
+  muscle_mass_lb: number | null;
+  water_mass_lb: number | null;
+  water_pct: number | null;
+  bone_mass_lb: number | null;
+  heart_rate: number | null;
+  visceral_fat: number | null;
+  pulse_wave_velocity: number | null;
+  vascular_age: number | null;
+  basal_metabolic_rate: number | null;
+}
+export interface WithingsData {
+  today: string;
+  has_data: boolean;
+  latest: WithingsPoint | null;
+  latest_day: string | null;
+  weighed_today: boolean;
+  days_since_weigh_in: number | null;
+  weigh_ins: number;
+  avg7_lb: number | null;
+  avg7_prev_lb: number | null;
+  weekly_change_lb: number | null;
+  fat_avg7_pct: number | null;
+  fat_weekly_change_pct: number | null;
+  change_30d_lb: number | null;
+  change_90d_lb: number | null;
+  series: WithingsPoint[];
+  series_days: number;
+}
+
 // ---- bucket list
 export interface BucketItem {
   id: number;
