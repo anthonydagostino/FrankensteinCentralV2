@@ -32,6 +32,7 @@ from .services.recurring import detect as detect_recurring
 from .services.trips import Trips
 from .settings import Settings
 from .util import iso, local_now, local_tz, money, today_local, utcnow
+from .version import VERSION
 
 SYNC_LAST_KEY = "firefly_sync_last"
 BRIEF_LAST_KEY = "brief_last"
@@ -498,6 +499,7 @@ class AppState:
                 links.append({"name": tile.name, "url": url, "icon": tile.icon})
         ui_settings = self.db.all_settings()
         return {
+            "version": VERSION,
             "owner_name": self.config.owner_name,
             "timezone": self.config.timezone,
             "locations": [{"name": loc.name, "default": loc.default} for loc in self.config.weather.locations],

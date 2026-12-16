@@ -231,3 +231,15 @@ def test_backdrop_preference_reaches_the_public_config(client):
     client.post("/api/settings", json={"values": {"backdrop": "sepia"}})  # anything that is not black is the default
     assert client.get("/api/config/public").json()["ui"]["backdrop"] == "smoke"
     client.post("/api/settings", json={"values": {"backdrop": None}})
+
+
+def test_version_comes_from_the_version_file_and_is_reported(client):
+    from pathlib import Path
+
+    from app.version import VERSION
+
+    expected = (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
+    assert expected == VERSION and expected.count(".") == 2
+    assert client.get("/api/health").json()["version"] == expected  # no login needed: a curl at the box answers "what is deployed"
+    client.post("/api/auth/login", json={"password": "x"})
+    assert client.get("/api/config/public").json()["version"] == expected

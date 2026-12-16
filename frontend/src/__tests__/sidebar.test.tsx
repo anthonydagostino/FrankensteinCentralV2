@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import type { AttentionData, ContainersData, Envelope, FinanceSummary, TripsData } from "../api/types";
+import type { AttentionData, ContainersData, Envelope, FinanceSummary, PublicConfig, TripsData } from "../api/types";
 import { Sidebar } from "../components/Sidebar";
 import { footerText } from "../lib/freshness";
 import { PrivacyProvider } from "../lib/privacy";
@@ -107,5 +107,24 @@ describe("Sidebar", () => {
     expect(pages).not.toContain("Settings");
     expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
     expect(screen.getByText("Dashboard")).toBeTruthy();
+  });
+  it("shows the product version beside the brand when the config carries one", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const config = {
+      version: "2.1.0",
+      links: [],
+      features: { finance_sync: false, docker_restart: false, writeback_tags: false, kiosk: false, mock_mode: true },
+    } as unknown as PublicConfig;
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/"]}>
+          <PrivacyProvider initial={false}>
+            <Sidebar readOnly={false} config={config} />
+          </PrivacyProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByLabelText("Version 2.1.0").textContent).toBe("v2.1.0");
+    expect(screen.getByText("Life dashboard, mock data")).toBeTruthy();
   });
 });

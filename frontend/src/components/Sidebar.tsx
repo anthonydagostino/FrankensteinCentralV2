@@ -128,7 +128,14 @@ export function Sidebar({ config, readOnly }: { config?: PublicConfig; readOnly:
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 font-black text-accent">F</span>
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-semibold text-ink-200">FrankensteinCentral</div>
-          <div className="truncate text-[11px] text-ink-400">Life dashboard{config?.features.mock_mode ? ", mock data" : ""}</div>
+          <div className="flex items-center gap-1.5 text-[11px] text-ink-400">
+            <span className="truncate">Life dashboard{config?.features.mock_mode ? ", mock data" : ""}</span>
+            {config?.version && (
+              <span className="tabular shrink-0 rounded bg-ink-800 px-1 py-px font-mono text-[10px] text-ink-300" aria-label={`Version ${config.version}`}>
+                v{config.version}
+              </span>
+            )}
+          </div>
         </div>
       </Link>
 

@@ -34,6 +34,7 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
               <div className="hidden text-[11px] text-ink-400 sm:block">
                 {config ? greeting(now, config.owner_name) : ""}
                 {config?.features.mock_mode ? " (mock data)" : ""}
+                {config?.version ? <span className="ml-1.5 font-mono text-[10px] text-ink-500">v{config.version}</span> : null}
               </div>
             </div>
           </Link>

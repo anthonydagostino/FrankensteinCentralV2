@@ -694,6 +694,7 @@ export interface PublicConfig {
   cards: { id: string; label: string }[];
   ui: { theme: string; accent: string; kiosk_rotate_seconds: number; backdrop: "smoke" | "black" };
   privacy: { hide_amounts_by_default: boolean; kiosk_hide_amounts: boolean };
+  version: string;
   features: { finance_sync: boolean; docker_restart: boolean; writeback_tags: boolean; kiosk: boolean; mock_mode: boolean };
   auth: { password_configured: boolean };
   catalog_last_verified: string;
