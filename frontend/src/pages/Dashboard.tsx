@@ -17,6 +17,7 @@ import { RecurringWidget } from "../widgets/Recurring";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
 import { SubwayWidget } from "../widgets/Subway";
 import { TrainingWidget } from "../widgets/Training";
+import { WithingsWidget } from "../widgets/Withings";
 import { VaultWidget } from "../widgets/Vault";
 import { WeatherWidget } from "../widgets/Weather";
 
@@ -24,7 +25,7 @@ import { WeatherWidget } from "../widgets/Weather";
 const BLURB: Record<SectionKey, string> = {
   today: "What needs attention, the schedule, the sky and the trains.",
   money: "Where the month stands, what recurs, and what the cards owe you.",
-  body: "Training, sleep and recovery, and which muscles got worked.",
+  body: "Training, sleep and recovery, the scale, and which muscles got worked.",
   life: "Places you have been, things still to do, and what is on Plex.",
   home: "The box itself: containers, the vault and the services behind them.",
 };
@@ -97,7 +98,10 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         />
       </Section>
       <Section id="body">
-        <Columns left={[<TrainingWidget key="training" />, <FitnessWidget key="fitness" />]} right={[<OuraWidget key="oura" />]} />
+        <Columns
+          left={[<TrainingWidget key="training" />, <FitnessWidget key="fitness" />]}
+          right={[<OuraWidget key="oura" />, <WithingsWidget key="withings" />]}
+        />
       </Section>
       <Section id="life">
         <Columns

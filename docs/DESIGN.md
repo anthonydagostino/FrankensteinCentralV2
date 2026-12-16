@@ -32,7 +32,7 @@ One page, five sections, a labeled sidebar on the left that doubles as a strip o
 
 - **Today**: the attention strip, the brief, the calendar, the weather, the subway.
 - **Money**: finances, recurring charges, the Amex cards, their benefits.
-- **Body**: Lock-In training, the Oura ring, the muscle map.
+- **Body**: Lock-In training, the Oura ring, the Withings scale, the muscle map.
 - **Life**: places visited (the globe), the bucket list, Plex.
 - **Home**: containers, Vaultwarden, service health.
 

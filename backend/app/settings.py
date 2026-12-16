@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     mock_subway: bool | None = None
     mock_llm: bool | None = None
     mock_trips: bool | None = None
+    mock_withings: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
@@ -128,6 +129,12 @@ class Settings(BaseSettings):
     oura_client_secret: str = ""
     oura_redirect_uri: str = ""
 
+    # Withings scale (OAuth2 app from developer.withings.com; the callback URL registered there must be
+    # <dashboard url>/api/withings/callback, or WITHINGS_REDIRECT_URI when the dashboard sits behind another address)
+    withings_client_id: str = ""
+    withings_client_secret: str = ""
+    withings_redirect_uri: str = ""
+
     # Local LLM chat (Ollama). The URL must be reachable from inside this container: the ollama container's name on
     # the shared "llm" Docker network. Empty turns the Chat page off (it says how to set it up).
     ollama_url: str = ""
@@ -193,6 +200,7 @@ class Settings(BaseSettings):
             self.lockin_token,
             self.njt_password,
             self.oura_client_secret,
+            self.withings_client_secret,
             self.ntfy_token,
             self.gcal_ics_primary,
             self.gcal_ics_second,

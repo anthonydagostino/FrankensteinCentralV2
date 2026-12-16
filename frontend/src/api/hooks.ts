@@ -35,6 +35,8 @@ import type {
   Visit,
   VisitInput,
   WeatherData,
+  WithingsAuthStatus,
+  WithingsData,
   LlmData,
 } from "./types";
 
@@ -107,6 +109,13 @@ export const usePlaceSearch = (q: string) =>
 export const useOura = () => useEnvelope<OuraData>(["oura"], "/api/oura", 10 * MIN);
 export const useOuraAuth = () =>
   useQuery<OuraAuthStatus>({ queryKey: ["oura-auth"], queryFn: () => getJson<OuraAuthStatus>("/api/oura/auth/status"), staleTime: 30_000 });
+export const useWithings = () => useEnvelope<WithingsData>(["withings"], "/api/withings", 10 * MIN);
+export const useWithingsAuth = () =>
+  useQuery<WithingsAuthStatus>({
+    queryKey: ["withings-auth"],
+    queryFn: () => getJson<WithingsAuthStatus>("/api/withings/auth/status"),
+    staleTime: 30_000,
+  });
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
 export const useSubway = () => useEnvelope<SubwayData>(["subway"], "/api/subway", 30_000);
 export const useBrief = (location?: string) => useEnvelope<BriefData>(["brief", location], withLocation("/api/brief", location), MIN);
@@ -250,6 +259,18 @@ export function useBucketMutations() {
     onSettled: settle,
   });
   return { toggle, add, remove };
+}
+
+export function useWithingsDisconnect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendJson<{ ok: boolean }>("/api/withings/auth/disconnect", "POST"),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["withings-auth"] });
+      void qc.invalidateQueries({ queryKey: ["withings"] });
+      void qc.invalidateQueries({ queryKey: ["status"] });
+    },
+  });
 }
 
 export function useOuraDisconnect() {

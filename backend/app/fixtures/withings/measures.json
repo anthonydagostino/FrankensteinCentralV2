@@ -1,0 +1,10914 @@
+[
+ {
+  "grpid": 4410002284,
+  "attrib": 1,
+  "date": 1796083920,
+  "created": 1796083923,
+  "modified": 1796083923,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 61200,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002277,
+  "attrib": 0,
+  "date": 1796040198,
+  "created": 1796040202,
+  "modified": 1796040202,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80304,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65624,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18281,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14680,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5990,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4541,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 315,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 77,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6512,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1813,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002253,
+  "attrib": 0,
+  "date": 1795954246,
+  "created": 1795954250,
+  "modified": 1795954250,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80367,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65318,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18725,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15048,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6035,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4545,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7104,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1845,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002224,
+  "attrib": 0,
+  "date": 1795868355,
+  "created": 1795868359,
+  "modified": 1795868359,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80552,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65487,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18703,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15066,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6074,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4592,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 314,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 69,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6811,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1814,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002192,
+  "attrib": 0,
+  "date": 1795782233,
+  "created": 1795782237,
+  "modified": 1795782237,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80654,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65584,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18684,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15069,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6091,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4523,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 85,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7071,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1820,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002184,
+  "attrib": 0,
+  "date": 1795694433,
+  "created": 1795694437,
+  "modified": 1795694437,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80710,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65686,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18614,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15023,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6068,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4527,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 314,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6854,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1837,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002172,
+  "attrib": 0,
+  "date": 1795609459,
+  "created": 1795609463,
+  "modified": 1795609463,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81047,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66754,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17635,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14293,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6139,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4555,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6901,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1872,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002141,
+  "attrib": 0,
+  "date": 1795522379,
+  "created": 1795522383,
+  "modified": 1795522383,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80051,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65583,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18073,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14467,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6084,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4625,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 312,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6439,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1854,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002127,
+  "attrib": 0,
+  "date": 1795435879,
+  "created": 1795435883,
+  "modified": 1795435883,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80883,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65369,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19180,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15513,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5980,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4561,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 69,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6528,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1817,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002105,
+  "attrib": 0,
+  "date": 1795348945,
+  "created": 1795348949,
+  "modified": 1795348949,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 79737,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65089,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18370,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14648,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5924,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4484,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 74,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7148,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1888,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002069,
+  "attrib": 0,
+  "date": 1795262805,
+  "created": 1795262809,
+  "modified": 1795262809,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81286,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66800,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17821,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14486,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6087,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4571,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7009,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1828,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002066,
+  "attrib": 0,
+  "date": 1795090711,
+  "created": 1795090715,
+  "modified": 1795090715,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81323,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66079,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18745,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15244,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6095,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4601,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 81,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6537,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1841,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002060,
+  "attrib": 0,
+  "date": 1795003536,
+  "created": 1795003540,
+  "modified": 1795003540,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80599,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65392,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18867,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15207,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5985,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4626,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 309,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 81,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6590,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1816,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410002025,
+  "attrib": 0,
+  "date": 1794831723,
+  "created": 1794831727,
+  "modified": 1794831727,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81143,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65449,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19341,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15694,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6021,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4471,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 319,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 82,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6544,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1887,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001988,
+  "attrib": 0,
+  "date": 1794745288,
+  "created": 1794745292,
+  "modified": 1794745292,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80531,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65567,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18582,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14964,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6068,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4456,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 317,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 81,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7033,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1843,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001952,
+  "attrib": 0,
+  "date": 1794658890,
+  "created": 1794658894,
+  "modified": 1794658894,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80834,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65689,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18736,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15145,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6051,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4602,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 71,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7062,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1876,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001949,
+  "attrib": 0,
+  "date": 1794571497,
+  "created": 1794571501,
+  "modified": 1794571501,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81208,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65739,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19048,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15469,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6079,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4473,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 325,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 74,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7000,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1810,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001946,
+  "attrib": 0,
+  "date": 1794485898,
+  "created": 1794485902,
+  "modified": 1794485902,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81943,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66135,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19292,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15808,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6028,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4730,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 311,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6855,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1846,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001911,
+  "attrib": 0,
+  "date": 1794399374,
+  "created": 1794399378,
+  "modified": 1794399378,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81065,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65515,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19182,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15550,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6067,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4586,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 310,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 78,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6621,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1821,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001891,
+  "attrib": 0,
+  "date": 1794312475,
+  "created": 1794312479,
+  "modified": 1794312479,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81595,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65768,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19398,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15828,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6108,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4597,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 311,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6557,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1840,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001871,
+  "attrib": 0,
+  "date": 1794225701,
+  "created": 1794225705,
+  "modified": 1794225705,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81032,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66257,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18234,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14775,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6100,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4514,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 330,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6650,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1863,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001864,
+  "attrib": 0,
+  "date": 1794053172,
+  "created": 1794053176,
+  "modified": 1794053176,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81074,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65320,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19431,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15754,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6066,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4697,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 69,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7070,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1870,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001845,
+  "attrib": 0,
+  "date": 1793793748,
+  "created": 1793793752,
+  "modified": 1793793752,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81323,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65921,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18940,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15403,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6031,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4546,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6685,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1839,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001816,
+  "attrib": 0,
+  "date": 1793621114,
+  "created": 1793621118,
+  "modified": 1793621118,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81254,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66644,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17982,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14611,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6114,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4602,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 325,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6457,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1826,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001789,
+  "attrib": 0,
+  "date": 1793534613,
+  "created": 1793534617,
+  "modified": 1793534617,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81546,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66298,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18699,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15248,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6149,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4723,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 71,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6716,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1818,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001773,
+  "attrib": 0,
+  "date": 1793445226,
+  "created": 1793445230,
+  "modified": 1793445230,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 80593,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64896,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19476,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15697,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5947,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4446,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 319,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 71,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7032,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1818,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001748,
+  "attrib": 0,
+  "date": 1793358832,
+  "created": 1793358836,
+  "modified": 1793358836,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81425,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66383,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18473,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15042,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6173,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4683,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 329,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7124,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1852,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001720,
+  "attrib": 0,
+  "date": 1793272538,
+  "created": 1793272542,
+  "modified": 1793272542,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82116,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66219,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19360,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15897,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6122,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4710,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 319,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 72,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7117,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1882,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001713,
+  "attrib": 0,
+  "date": 1793185416,
+  "created": 1793185420,
+  "modified": 1793185420,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81484,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66166,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18799,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15318,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6076,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4490,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 72,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6505,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1882,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001687,
+  "attrib": 0,
+  "date": 1793100068,
+  "created": 1793100072,
+  "modified": 1793100072,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81654,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66464,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18603,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15190,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6102,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4683,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 331,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 82,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7125,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1885,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001667,
+  "attrib": 0,
+  "date": 1793012983,
+  "created": 1793012987,
+  "modified": 1793012987,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82260,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66558,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19088,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15702,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6137,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4555,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 329,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6690,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1833,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001643,
+  "attrib": 0,
+  "date": 1792926255,
+  "created": 1792926259,
+  "modified": 1792926259,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81878,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66362,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18951,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15517,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6100,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4534,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 331,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6451,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1831,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001606,
+  "attrib": 0,
+  "date": 1792840681,
+  "created": 1792840685,
+  "modified": 1792840685,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81856,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65256,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20279,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16599,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6069,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4676,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 325,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 68,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6782,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1852,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001593,
+  "attrib": 0,
+  "date": 1792754277,
+  "created": 1792754281,
+  "modified": 1792754281,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81404,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65483,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19558,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15921,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5972,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4651,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 313,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 70,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6890,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1828,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001573,
+  "attrib": 0,
+  "date": 1792667301,
+  "created": 1792667305,
+  "modified": 1792667305,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81298,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65022,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20021,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16277,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5949,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4712,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 71,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6753,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1858,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001560,
+  "attrib": 0,
+  "date": 1792581744,
+  "created": 1792581748,
+  "modified": 1792581748,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82032,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67091,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18214,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 14941,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6124,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4562,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 83,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6898,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1861,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001529,
+  "attrib": 0,
+  "date": 1792494126,
+  "created": 1792494130,
+  "modified": 1792494130,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81573,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66110,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18956,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15463,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6069,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4691,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 322,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 68,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6499,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1819,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001514,
+  "attrib": 0,
+  "date": 1792408821,
+  "created": 1792408825,
+  "modified": 1792408825,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81521,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65666,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19449,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15855,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6016,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4551,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6513,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1826,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001485,
+  "attrib": 0,
+  "date": 1792322267,
+  "created": 1792322271,
+  "modified": 1792322271,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82047,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66753,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18641,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15295,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6195,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4550,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6844,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1842,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001465,
+  "attrib": 0,
+  "date": 1792236165,
+  "created": 1792236169,
+  "modified": 1792236169,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81690,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66621,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18447,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15069,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6079,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4602,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 330,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 71,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6491,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1811,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001434,
+  "attrib": 0,
+  "date": 1792149705,
+  "created": 1792149709,
+  "modified": 1792149709,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82074,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66278,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19246,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15796,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6085,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4651,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 331,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6512,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1860,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001429,
+  "attrib": 0,
+  "date": 1792063265,
+  "created": 1792063269,
+  "modified": 1792063269,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81060,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65777,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18854,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15283,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6026,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4650,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 317,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6731,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1830,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001400,
+  "attrib": 0,
+  "date": 1791976277,
+  "created": 1791976281,
+  "modified": 1791976281,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81891,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65767,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19690,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16124,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6105,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4541,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 312,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6784,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1820,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001360,
+  "attrib": 0,
+  "date": 1791804333,
+  "created": 1791804337,
+  "modified": 1791804337,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81627,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65917,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19247,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15710,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6019,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4568,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 315,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6896,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1878,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001351,
+  "attrib": 0,
+  "date": 1791716502,
+  "created": 1791716506,
+  "modified": 1791716506,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81965,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66407,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18981,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15558,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6113,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4635,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 82,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7124,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1841,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001335,
+  "attrib": 0,
+  "date": 1791630642,
+  "created": 1791630646,
+  "modified": 1791630646,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82341,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66495,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19244,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15846,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6165,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4649,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6577,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1837,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001299,
+  "attrib": 0,
+  "date": 1791544574,
+  "created": 1791544578,
+  "modified": 1791544578,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82005,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65656,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19937,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16349,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6052,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4658,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 83,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6722,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1849,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001270,
+  "attrib": 0,
+  "date": 1791458409,
+  "created": 1791458413,
+  "modified": 1791458413,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81621,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64653,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20788,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16967,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5891,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4565,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 306,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6414,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1814,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001258,
+  "attrib": 0,
+  "date": 1791371055,
+  "created": 1791371059,
+  "modified": 1791371059,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81289,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65507,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19415,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15782,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6066,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4574,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6534,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1859,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001247,
+  "attrib": 0,
+  "date": 1791285228,
+  "created": 1791285232,
+  "modified": 1791285232,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81440,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65496,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19578,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15944,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6055,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4652,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 81,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7067,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1879,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001224,
+  "attrib": 0,
+  "date": 1791199498,
+  "created": 1791199502,
+  "modified": 1791199502,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82386,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65724,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20224,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16662,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6066,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4592,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 313,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6716,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1852,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001190,
+  "attrib": 0,
+  "date": 1791111741,
+  "created": 1791111745,
+  "modified": 1791111745,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81562,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66179,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18861,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15383,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6031,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4620,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 327,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7119,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1813,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001184,
+  "attrib": 0,
+  "date": 1791025791,
+  "created": 1791025795,
+  "modified": 1791025795,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81261,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65515,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19376,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15745,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6036,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4512,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6835,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1847,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001182,
+  "attrib": 0,
+  "date": 1790938823,
+  "created": 1790938827,
+  "modified": 1790938827,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82681,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66580,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19474,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16102,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6127,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4568,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 329,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6556,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1857,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001156,
+  "attrib": 0,
+  "date": 1790853598,
+  "created": 1790853602,
+  "modified": 1790853602,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81856,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66069,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19286,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15787,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6132,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4581,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 319,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7194,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1850,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001138,
+  "attrib": 0,
+  "date": 1790767145,
+  "created": 1790767149,
+  "modified": 1790767149,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81338,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65159,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19891,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16179,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5931,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4549,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6955,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1828,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001118,
+  "attrib": 0,
+  "date": 1790680496,
+  "created": 1790680500,
+  "modified": 1790680500,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82143,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66728,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18766,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15415,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6097,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4679,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 325,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6746,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1872,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001097,
+  "attrib": 0,
+  "date": 1790594596,
+  "created": 1790594600,
+  "modified": 1790594600,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81405,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65105,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20023,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16300,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6034,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4665,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 315,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 72,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6923,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1851,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001072,
+  "attrib": 0,
+  "date": 1790507473,
+  "created": 1790507477,
+  "modified": 1790507477,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82351,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66220,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19588,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16131,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6057,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4772,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6507,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1819,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001050,
+  "attrib": 0,
+  "date": 1790420907,
+  "created": 1790420911,
+  "modified": 1790420911,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82012,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66026,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19492,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15986,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6099,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4665,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 311,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6578,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1819,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001048,
+  "attrib": 0,
+  "date": 1790335124,
+  "created": 1790335128,
+  "modified": 1790335128,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82310,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66589,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19100,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15721,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6107,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4594,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 327,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 78,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7003,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1841,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001010,
+  "attrib": 0,
+  "date": 1790248612,
+  "created": 1790248616,
+  "modified": 1790248616,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81904,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65595,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19912,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16309,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6046,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4608,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6591,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1874,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410001001,
+  "attrib": 0,
+  "date": 1790161615,
+  "created": 1790161619,
+  "modified": 1790161619,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82458,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66622,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19204,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15836,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6078,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4690,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 322,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6499,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1827,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000997,
+  "attrib": 0,
+  "date": 1790076255,
+  "created": 1790076259,
+  "modified": 1790076259,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82404,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66104,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19780,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16299,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6135,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4638,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 320,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7048,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1828,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000994,
+  "attrib": 0,
+  "date": 1789903210,
+  "created": 1789903214,
+  "modified": 1789903214,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81948,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66232,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19178,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15716,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6031,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4697,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7118,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1860,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000967,
+  "attrib": 0,
+  "date": 1789816358,
+  "created": 1789816362,
+  "modified": 1789816362,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81789,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65648,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19734,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16140,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6030,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4620,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 314,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6787,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1881,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000947,
+  "attrib": 0,
+  "date": 1789730382,
+  "created": 1789730386,
+  "modified": 1789730386,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81130,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65508,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19255,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15622,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6045,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4659,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 309,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6528,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1831,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000944,
+  "attrib": 0,
+  "date": 1789642996,
+  "created": 1789643000,
+  "modified": 1789643000,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82346,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65500,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20458,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16846,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5967,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4577,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 315,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 83,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6840,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1863,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000927,
+  "attrib": 0,
+  "date": 1789557613,
+  "created": 1789557617,
+  "modified": 1789557617,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82101,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66153,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19425,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 15948,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6090,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4612,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 331,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 85,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6418,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1823,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000919,
+  "attrib": 0,
+  "date": 1789471257,
+  "created": 1789471261,
+  "modified": 1789471261,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82745,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66039,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20190,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16706,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6071,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4554,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 317,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 70,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7156,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1848,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000879,
+  "attrib": 0,
+  "date": 1789384256,
+  "created": 1789384260,
+  "modified": 1789384260,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82931,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65876,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20564,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17054,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6016,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4794,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 312,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7012,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1836,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000844,
+  "attrib": 0,
+  "date": 1789298425,
+  "created": 1789298429,
+  "modified": 1789298429,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83311,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66534,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20138,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16777,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6161,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4758,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 330,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 69,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6868,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1843,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000807,
+  "attrib": 0,
+  "date": 1789124726,
+  "created": 1789124730,
+  "modified": 1789124730,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81994,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65296,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20366,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16699,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5944,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4682,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6724,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1887,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000777,
+  "attrib": 0,
+  "date": 1789038068,
+  "created": 1789038072,
+  "modified": 1789038072,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82740,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65352,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21016,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17389,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6076,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4781,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 309,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6661,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1864,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000747,
+  "attrib": 0,
+  "date": 1788866106,
+  "created": 1788866110,
+  "modified": 1788866110,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82313,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66017,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19797,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16295,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6139,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4733,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6891,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1871,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000745,
+  "attrib": 0,
+  "date": 1788778806,
+  "created": 1788778810,
+  "modified": 1788778810,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81948,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65084,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20579,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16864,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5939,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4606,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 319,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7129,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1824,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000732,
+  "attrib": 0,
+  "date": 1788692588,
+  "created": 1788692592,
+  "modified": 1788692592,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82462,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65491,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20580,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16971,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6081,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4589,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 327,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 80,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6608,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1865,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000716,
+  "attrib": 0,
+  "date": 1788607059,
+  "created": 1788607063,
+  "modified": 1788607063,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81835,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65496,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19966,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16339,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6030,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4555,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 312,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 70,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6993,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1854,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000678,
+  "attrib": 0,
+  "date": 1788520932,
+  "created": 1788520936,
+  "modified": 1788520936,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82168,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65547,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20229,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16621,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6041,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4729,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 320,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6906,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1877,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000644,
+  "attrib": 0,
+  "date": 1788433202,
+  "created": 1788433206,
+  "modified": 1788433206,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83001,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65925,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20574,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17077,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6003,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4630,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 70,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6950,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1855,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000631,
+  "attrib": 0,
+  "date": 1788347295,
+  "created": 1788347299,
+  "modified": 1788347299,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83158,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66097,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20516,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17061,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6070,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4812,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 329,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 68,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6747,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1870,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000600,
+  "attrib": 0,
+  "date": 1788261418,
+  "created": 1788261422,
+  "modified": 1788261422,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82244,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65668,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20155,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16576,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6055,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4530,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 328,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 81,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6850,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1821,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000574,
+  "attrib": 0,
+  "date": 1788175153,
+  "created": 1788175157,
+  "modified": 1788175157,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81958,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65427,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20171,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16532,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6027,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4584,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 315,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6819,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1873,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000554,
+  "attrib": 0,
+  "date": 1788088724,
+  "created": 1788088728,
+  "modified": 1788088728,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83159,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66547,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19976,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16611,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6146,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4684,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 330,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 74,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6847,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1881,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000548,
+  "attrib": 0,
+  "date": 1788001271,
+  "created": 1788001275,
+  "modified": 1788001275,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82636,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 64903,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21459,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17733,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5935,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4760,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 313,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7133,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1829,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000513,
+  "attrib": 0,
+  "date": 1787915416,
+  "created": 1787915420,
+  "modified": 1787915420,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83729,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 67363,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19546,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16366,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6262,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4740,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 333,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 61,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 75,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6430,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1880,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000511,
+  "attrib": 0,
+  "date": 1787829410,
+  "created": 1787829414,
+  "modified": 1787829414,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83104,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65337,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21379,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17767,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5947,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4708,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 320,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 72,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7186,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1825,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000489,
+  "attrib": 0,
+  "date": 1787743544,
+  "created": 1787743548,
+  "modified": 1787743548,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 81888,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65417,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20114,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16471,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6018,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4749,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 311,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7114,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1826,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000474,
+  "attrib": 0,
+  "date": 1787656091,
+  "created": 1787656095,
+  "modified": 1787656095,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82619,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66042,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20065,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16577,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6020,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4593,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 327,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6429,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1844,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000473,
+  "attrib": 0,
+  "date": 1787569695,
+  "created": 1787569699,
+  "modified": 1787569699,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82353,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65738,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20175,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16614,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6035,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4576,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 85,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6492,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1890,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000463,
+  "attrib": 0,
+  "date": 1787482877,
+  "created": 1787482881,
+  "modified": 1787482881,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82608,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66272,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19775,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16336,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6142,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4698,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6625,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 26,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1849,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000424,
+  "attrib": 0,
+  "date": 1787396608,
+  "created": 1787396612,
+  "modified": 1787396612,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83027,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66082,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20409,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16945,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6022,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4811,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 327,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7065,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1890,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000393,
+  "attrib": 0,
+  "date": 1787310384,
+  "created": 1787310388,
+  "modified": 1787310388,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82954,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65346,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21227,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17608,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6051,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4750,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 311,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 83,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6568,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1873,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000378,
+  "attrib": 0,
+  "date": 1787224570,
+  "created": 1787224574,
+  "modified": 1787224574,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82112,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65172,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20630,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16940,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5979,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4551,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 318,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6799,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1851,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000356,
+  "attrib": 0,
+  "date": 1787137350,
+  "created": 1787137354,
+  "modified": 1787137354,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82504,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65422,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20705,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17082,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6021,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4665,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 314,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6490,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1888,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000354,
+  "attrib": 0,
+  "date": 1787050925,
+  "created": 1787050929,
+  "modified": 1787050929,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82509,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65783,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20271,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16726,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6037,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4682,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 321,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 83,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6983,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1884,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000346,
+  "attrib": 0,
+  "date": 1786965065,
+  "created": 1786965069,
+  "modified": 1786965069,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83584,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66765,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20122,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16819,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6170,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4796,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 332,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 82,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6734,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1813,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000315,
+  "attrib": 0,
+  "date": 1786879399,
+  "created": 1786879403,
+  "modified": 1786879403,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82748,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66695,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 19400,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16053,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6072,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4709,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 85,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6460,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1857,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000294,
+  "attrib": 0,
+  "date": 1786792242,
+  "created": 1786792246,
+  "modified": 1786792246,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82011,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65294,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20383,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16717,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5954,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4545,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 316,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6872,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1870,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000260,
+  "attrib": 0,
+  "date": 1786706581,
+  "created": 1786706585,
+  "modified": 1786706585,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82788,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66151,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20096,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16637,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6030,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4606,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 329,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 60,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 73,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6599,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1832,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000255,
+  "attrib": 0,
+  "date": 1786619718,
+  "created": 1786619722,
+  "modified": 1786619722,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83110,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65237,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21506,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17873,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5988,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4676,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 58,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 84,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7182,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 25,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1839,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000221,
+  "attrib": 0,
+  "date": 1786273547,
+  "created": 1786273551,
+  "modified": 1786273551,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82974,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65998,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20460,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16977,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6036,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4716,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 325,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 79,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6711,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 27,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1887,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000185,
+  "attrib": 0,
+  "date": 1786101083,
+  "created": 1786101087,
+  "modified": 1786101087,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83142,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65732,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20940,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17410,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6009,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4732,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 309,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 68,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6870,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1883,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000145,
+  "attrib": 0,
+  "date": 1786014182,
+  "created": 1786014186,
+  "modified": 1786014186,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83496,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66292,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20605,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17204,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6085,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4806,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 324,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 59,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 74,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6408,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1852,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000135,
+  "attrib": 0,
+  "date": 1785928346,
+  "created": 1785928350,
+  "modified": 1785928350,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82123,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65064,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20772,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17059,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6021,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4620,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 313,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 70,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7177,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1885,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000121,
+  "attrib": 0,
+  "date": 1785842526,
+  "created": 1785842530,
+  "modified": 1785842530,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83303,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65846,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20955,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17456,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6046,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4812,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 312,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 56,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 74,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6789,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1881,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000120,
+  "attrib": 0,
+  "date": 1785755724,
+  "created": 1785755728,
+  "modified": 1785755728,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 84115,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66752,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20643,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17364,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6074,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4679,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 332,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 62,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6904,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 30,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1844,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000094,
+  "attrib": 0,
+  "date": 1785669378,
+  "created": 1785669382,
+  "modified": 1785669382,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82476,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65528,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20549,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 16948,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 5974,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4599,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 323,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 57,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 76,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6486,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1847,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000092,
+  "attrib": 0,
+  "date": 1785582974,
+  "created": 1785582978,
+  "modified": 1785582978,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 83400,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65836,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21061,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17565,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6052,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4697,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 326,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6468,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 29,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1845,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000073,
+  "attrib": 0,
+  "date": 1785410081,
+  "created": 1785410085,
+  "modified": 1785410085,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 84065,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66016,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 21470,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 18049,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6099,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4634,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 330,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 66,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 68,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6412,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 28,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1818,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ },
+ {
+  "grpid": 4410000033,
+  "attrib": 0,
+  "date": 1785323151,
+  "created": 1785323155,
+  "modified": 1785323155,
+  "category": 1,
+  "deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "hash_deviceid": "f1c6a2d9e3b7c0a5f8e1d4c7b0a3f6e9d2c5b8a1f4e7d0c3b6a9f2e5d8c1b4a7",
+  "measures": [
+   {
+    "value": 82598,
+    "type": 1,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 65597,
+    "type": 5,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 20583,
+    "type": 6,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 17002,
+    "type": 8,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 6030,
+    "type": 76,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 4669,
+    "type": 77,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 320,
+    "type": 88,
+    "unit": -2,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 63,
+    "type": 11,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 78,
+    "type": 170,
+    "unit": -1,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 7034,
+    "type": 91,
+    "unit": -3,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 24,
+    "type": 155,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   },
+   {
+    "value": 1867,
+    "type": 226,
+    "unit": 0,
+    "algo": 0,
+    "fm": 3
+   }
+  ],
+  "modelid": 16,
+  "model": "Body Comp",
+  "comment": null
+ }
+]

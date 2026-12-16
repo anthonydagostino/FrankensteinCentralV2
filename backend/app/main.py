@@ -27,6 +27,7 @@ from .integrations.plex import PlexIntegration
 from .integrations.probes import ProbesIntegration
 from .integrations.vaultwarden import VaultwardenIntegration
 from .integrations.weather import WeatherIntegration
+from .integrations.withings import WithingsIntegration
 from .logsetup import configure_logging, install_redaction
 from .routes import auth as auth_routes
 from .routes import benefits as benefits_routes
@@ -39,6 +40,7 @@ from .routes import llm as llm_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .routes import trips as trips_routes
+from .routes import withings as withings_routes
 from .settings import Settings, get_settings
 from .state import AppState
 
@@ -71,6 +73,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         NJTransitIntegration(settings, config),
         MTAIntegration(settings, config),
         OuraIntegration(settings, config, db),
+        WithingsIntegration(settings, config, db),
         ProbesIntegration(settings, config),
     ]
     for integration in integrations:
@@ -128,6 +131,7 @@ app.include_router(bucket_routes.router)
 app.include_router(trips_routes.router)
 app.include_router(brief_routes.router)
 app.include_router(oura_routes.router)
+app.include_router(withings_routes.router)
 app.include_router(fitness_routes.router)
 app.include_router(llm_routes.router)
 
