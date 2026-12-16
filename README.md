@@ -165,6 +165,8 @@ The dashboard is meant for the LAN and your tailnet only. Pick one:
 
 ## Development
 
+The product version lives in `VERSION` at the repository root (one line, semver). The sidebar shows it beside "Life dashboard", and `GET /api/health` reports it, so `curl -s http://<box>:8080/api/health` says what is actually deployed. Every pull request bumps it before merge: minor for a feature or visible change, patch for a fix.
+
 ```
 cd backend && uv sync && uv run python run.py          # API on :8000, serves frontend/dist if built
 cd frontend && npm install && npm run dev               # Vite on :5173, proxies /api to :8000

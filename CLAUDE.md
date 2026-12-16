@@ -27,6 +27,7 @@ Self-hosted personal life dashboard for Anthony. `SPEC.md` is the source of trut
 6. All backend time math uses aware datetimes. Store UTC, display `America/New_York`.
 7. UI copy, README and docs use American English. Never use em dashes or double hyphens as punctuation. Use commas, colons, or parentheses.
 8. Every module route returns the standard envelope: `module, status, configured, fetched_at, stale, error, data`.
+9. One version number for the whole product, in `VERSION` at the repository root. Every pull request bumps it before merge: minor (`2.1.0` to `2.2.0`) for a feature or visible change, patch (`2.1.0` to `2.1.1`) for a fix. The sidebar shows it next to "Life dashboard", `/api/health` and `/api/config/public` report it, and every reply to Anthony ends with the deployed version and whether a merge with a newer one is waiting.
 
 ## Interaction rules (UI)
 Apply these to every screen; they come from Anthony and are not optional.

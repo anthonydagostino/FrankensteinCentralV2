@@ -16,6 +16,7 @@ COPY backend/app /app/backend/app
 COPY backend/run.py /app/backend/run.py
 RUN pip install --no-cache-dir /app/backend
 COPY config /app/config
+COPY VERSION /app/VERSION
 COPY --from=frontend /build/dist /app/static
 RUN mkdir -p /app/data && chown -R frank:frank /app
 USER frank

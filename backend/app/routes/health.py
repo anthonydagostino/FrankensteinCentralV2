@@ -12,6 +12,7 @@ from ..auth import require_read, require_write
 from ..deps import get_state
 from ..state import AppState
 from ..util import iso, utcnow
+from ..version import VERSION
 
 router = APIRouter(prefix="/api", tags=["core"])
 
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api", tags=["core"])
 @router.get("/health")
 async def health(request: Request) -> dict[str, Any]:
     state: AppState | None = getattr(request.app.state, "fc", None)
-    return {"status": "ok", "time": iso(utcnow()), "modules": len(state.cache.modules()) if state else 0}
+    return {"status": "ok", "version": VERSION, "time": iso(utcnow()), "modules": len(state.cache.modules()) if state else 0}
 
 
 @router.get("/config/public", dependencies=[Depends(require_read)])
