@@ -8,5 +8,7 @@ Wants=network-online.target
 Type=oneshot
 User=__DEPLOY_USER__
 WorkingDirectory=__REPO__
-ExecStart=/usr/local/bin/frankenstein-deploy __REPO__ __URL__
+# the copy in the checkout is used (taken before it fast-forwards), so a change to the script lands with the next deploy
+RuntimeDirectory=frankenstein-deploy
+ExecStart=/bin/bash -c 'cp __REPO__/deploy/autodeploy/frankenstein-deploy /run/frankenstein-deploy/run && exec bash /run/frankenstein-deploy/run __REPO__ __URL__'
 TimeoutStartSec=30min
