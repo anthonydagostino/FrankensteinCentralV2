@@ -2,9 +2,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Envelope, WithingsData, WithingsPoint } from "../api/types";
+import type { Envelope, ScaleInsights, WithingsData, WithingsPoint } from "../api/types";
 import { PrivacyProvider } from "../lib/privacy";
-import { compositionStats, weighInLabel, weighInTone, weeklyChangeLabel, weightChart } from "../lib/withings";
+import {
+  bandLabel,
+  bandTone,
+  compositionStats,
+  consistencyLabel,
+  paceLabel,
+  projectionLabel,
+  qualityTone,
+  severityTone,
+  weighInLabel,
+  weighInTone,
+  weeklyChangeLabel,
+  weightChart,
+} from "../lib/withings";
 import { WithingsWidget } from "../widgets/Withings";
 
 const NOW = "2026-11-30T12:00:00Z";
@@ -29,6 +42,11 @@ function point(date: string, weight: number, extra: Partial<WithingsPoint> = {})
     pulse_wave_velocity: null,
     vascular_age: null,
     basal_metabolic_rate: null,
+    metabolic_age: null,
+    extracellular_water_lb: null,
+    intracellular_water_lb: null,
+    period: "morning",
+    outlier: false,
     ...extra,
   };
 }
@@ -66,6 +84,33 @@ const data: WithingsData = {
   change_90d_lb: -4.2,
   series: [point("2026-11-28", 178.2), point("2026-11-29", 177.6), latest],
   series_days: 90,
+  height_m: 1.8,
+  bmi: 24.4,
+  daily_swing_lb: 0.9,
+  outliers: 0,
+  periods: { morning: 3, afternoon: 0, evening: 0 },
+};
+
+const insights: ScaleInsights = {
+  pace: { lb_per_week: -0.49, pct_per_month: -1.2, direction: "losing", window_days: 28, points: 20, band: "in" },
+  target: { lb_per_week: -0.5, goal_date: null },
+  projection: { goal_date: "2027-06-01", goal_lb: 165.3, milestone_lb: 175, milestone_date: "2027-01-13" },
+  composition: {
+    window_days: 30,
+    from: "2026-10-31",
+    to: "2026-11-30",
+    weight_change_lb: -1.9,
+    fat_change_lb: -1.0,
+    lean_change_lb: -0.9,
+    quality: "mixed_loss",
+    summary: "lost 1.9 lb: 1.0 fat, 0.9 lean",
+  },
+  consistency: { days_per_week: 5.0, morning_share: 80, daily_swing_lb: 0.9 },
+  signals: [
+    { key: "water", severity: "warn", title: "Hydration is low", detail: "water 48.9%, two points under your two week average" },
+    { key: "evening", severity: "info", title: "Evening weigh-in", detail: "evening readings run heavier; compare mornings to mornings" },
+  ],
+  headline: "Losing 0.5 lb a week, on plan; about 165 lb by Jun 1 at this pace",
 };
 
 beforeAll(() => {
@@ -104,12 +149,34 @@ describe("withings helpers", () => {
     const bare = compositionStats(point("2026-11-30", 180, { lean_mass_lb: 150 }), data);
     expect(bare.map((s) => s.key)).toEqual(["lean"]);
   });
+  it("labels the pace band, the projection, the quality and the habits", () => {
+    expect(bandLabel("in", "losing")).toBe("On plan");
+    expect(bandTone("in")).toBe("good");
+    expect(bandLabel("above", "losing")).toBe("Faster than plan");
+    expect(bandTone("wrong_direction")).toBe("warn");
+    expect(bandLabel(null, "flat")).toBe("Holding steady");
+    expect(bandLabel(null, "gaining")).toBe("Gaining");
+    expect(bandTone(null)).toBe("neutral");
+    expect(paceLabel(insights.pace!)).toBe("-0.5 lb/wk");
+    expect(paceLabel({ ...insights.pace!, direction: "flat" })).toBe("flat");
+    expect(projectionLabel(insights.projection)).toBe("about 165.3 lb by Jun 1, 175 lb around Jan 13");
+    expect(projectionLabel({ goal_date: null, goal_lb: null, milestone_lb: null, milestone_date: null })).toBeNull();
+    expect(projectionLabel(null)).toBeNull();
+    expect(qualityTone("fat_loss")).toBe("good");
+    expect(qualityTone("muscle_loss")).toBe("warn");
+    expect(qualityTone("mixed_loss")).toBe("neutral");
+    expect(severityTone("bad")).toBe("bad");
+    expect(severityTone("info")).toBe("info");
+    expect(consistencyLabel(insights.consistency)).toBe("5.0 weigh-ins a week, 80% in the morning, day to day swing about 0.9 lb");
+    expect(consistencyLabel({ days_per_week: null, morning_share: null, daily_swing_lb: null })).toBeNull();
+  });
   it("pads the chart domain around the data", () => {
     const chart = weightChart(data.series);
     expect(chart.rows.length).toBe(3);
     expect(chart.min).toBe(176);
     expect(chart.max).toBe(180);
     expect(weightChart([])).toEqual({ rows: [], min: 0, max: 1 });
+    expect(weightChart([point("2026-11-28", 190, { outlier: true })]).rows[0].outlier).toBe(true);
   });
 });
 
@@ -153,6 +220,27 @@ describe("WithingsWidget", () => {
     expect(screen.getByText("61 bpm")).toBeTruthy();
     expect(screen.getByText("1,813 kcal")).toBeTruthy();
     expect(screen.getByText(/Body Comp/)).toBeTruthy();
+  });
+  it("renders the readings: headline, signals, pace and composition tiles, habits and BMI", () => {
+    renderWidget({ ...data, insights });
+    expect(screen.getByLabelText("Scale readings")).toBeTruthy();
+    expect(screen.getByText(/Losing 0.5 lb a week, on plan/)).toBeTruthy();
+    expect(screen.getByText("Hydration is low")).toBeTruthy();
+    expect(screen.getByText(/two points under/)).toBeTruthy();
+    expect(screen.getByText("Evening weigh-in")).toBeTruthy();
+    expect(screen.getByText("On plan")).toBeTruthy();
+    expect(screen.getByText("-0.5 lb/wk")).toBeTruthy();
+    expect(screen.getByText("about 165.3 lb by Jun 1, 175 lb around Jan 13")).toBeTruthy();
+    expect(screen.getByText("plan -0.5 lb/wk")).toBeTruthy();
+    expect(screen.getByText("Mixed loss")).toBeTruthy();
+    expect(screen.getByText("fat -1.0, lean -0.9")).toBeTruthy();
+    expect(screen.getByText(/5.0 weigh-ins a week/)).toBeTruthy();
+    expect(screen.getByText("BMI 24.4")).toBeTruthy();
+  });
+  it("keeps the card quiet when the backend sent no readings", () => {
+    renderWidget({ ...data, bmi: null });
+    expect(screen.queryByLabelText("Scale readings")).toBeNull();
+    expect(screen.queryByText(/BMI/)).toBeNull();
   });
   it("says so when the scale has no weigh-ins yet", () => {
     renderWidget({ ...data, has_data: false, latest: null, latest_day: null, weighed_today: false, days_since_weigh_in: null, weigh_ins: 0, series: [] });

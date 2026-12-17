@@ -396,7 +396,7 @@ class AppState:
             recurring = self.recurring()
         except Exception as exc:
             log.warning("recurring for attention failed: %s", exc)
-        return build_attention(self.cache, benefits, finance, utcnow(), location, recurring)
+        return build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
 
     def brief(self, location: str | None = None) -> dict[str, Any]:
         """The daily brief, built from cached data only."""

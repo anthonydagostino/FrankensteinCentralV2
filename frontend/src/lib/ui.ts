@@ -41,6 +41,7 @@ const SOURCE_HUE: Record<string, Hue> = {
   containers: { box: "border-zinc-500/40 bg-zinc-500/10", icon: "text-zinc-300", disc: "bg-zinc-500/20 text-zinc-200" },
   lockin: { box: "border-lime-500/40 bg-lime-500/10", icon: "text-lime-300", disc: "bg-lime-500/20 text-lime-200" },
   oura: { box: "border-purple-500/40 bg-purple-500/10", icon: "text-purple-300", disc: "bg-purple-500/20 text-purple-200" },
+  withings: { box: "border-emerald-500/40 bg-emerald-500/10", icon: "text-emerald-300", disc: "bg-emerald-500/20 text-emerald-200" },
   calendar: { box: "border-cyan-500/40 bg-cyan-500/10", icon: "text-cyan-300", disc: "bg-cyan-500/20 text-cyan-200" },
 };
 const CRITICAL_HUE: Hue = { box: "border-red-500/60 bg-red-500/15", icon: "text-red-300", disc: "bg-red-500/20 text-red-200" };

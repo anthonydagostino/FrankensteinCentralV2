@@ -319,3 +319,56 @@ def test_stored_pair_never_reaches_the_envelope(client):
     client.post("/api/auth/login", json={"password": "x"})
     text = json.dumps(client.get("/api/withings").json())
     assert "access_token" not in text and "refresh_token" not in text
+
+
+# ------------------------------------------------------------------ outliers, periods, bmi, swing
+def test_a_misread_is_flagged_and_left_out_of_the_trend_and_averages():
+    days = [TODAY - timedelta(days=d) for d in range(6, -1, -1)]
+    groups = [group(at(d), 80.0) for d in days[:-1]] + [group(at(days[-1]), 92.0)]  # 12 kg up on the last morning
+    data = build_withings(groups, TODAY, NOW)
+    assert data["latest"]["outlier"] is True and data["outliers"] == 1
+    assert data["latest"]["trend_lb"] == data["series"][-2]["trend_lb"]  # the trend did not move
+    assert data["avg7_lb"] == 176.4  # the misread is not in the week's average
+    early = build_withings([group(at(days[0]), 80.0), group(at(days[1]), 92.0)], TODAY, NOW)
+    assert early["latest"]["outlier"] is False  # too little history to call anything an outlier
+
+
+def test_period_height_bmi_and_daily_swing():
+    groups = [group(at(TODAY - timedelta(days=d), 7 if d else 21), 80.0 + (0.3 if d % 2 else -0.3)) for d in range(9, -1, -1)]
+    groups[0]["measures"].append({"value": 180, "type": 4, "unit": -2})  # 1.80 m, reported once
+    data = build_withings(groups, TODAY, NOW)
+    assert data["latest"]["period"] == "evening" and data["series"][-2]["period"] == "morning"
+    assert data["periods"] == {"morning": 9, "afternoon": 0, "evening": 1}
+    assert data["height_m"] == 1.8 and abs(data["bmi"] - 79.7 / 1.8**2) < 0.1
+    assert data["daily_swing_lb"] and 0.4 < data["daily_swing_lb"] < 1.0
+
+
+def test_envelope_carries_the_insights(client):
+    client.post("/api/auth/login", json={"password": "x"})
+    data = client.get("/api/withings").json()["data"]
+    ins = data["insights"]
+    assert ins["headline"] and ins["pace"]["direction"] == "losing" and ins["pace"]["band"] in ("in", "below", "above", "wrong_direction", None)
+    assert ins["composition"]["quality"] and ins["consistency"]["days_per_week"] > 3 and isinstance(ins["signals"], list)
+    assert ins["projection"]["milestone_lb"] is not None
+
+
+def test_attention_carries_scale_warnings(client, monkeypatch):
+    from app.services.attention import build_attention
+    from app.util import utcnow
+
+    monkeypatch.setattr("app.services.attention.MAX_ITEMS", 100)
+    state = app.state.fc
+    base = state.cache.data("withings")
+    try:
+        latest = {**base["latest"], "visceral_fat": 16.0, "water_pct": 48.0}
+        state.cache.set_ok("withings", {**base, "latest": latest, "series": [*base["series"][:-1], latest]}, source="mock")
+        items = [i for i in build_attention(state.cache, None, None, utcnow(), None, None) if i["source"] == "withings"]
+        # the mock Lock-In plans a bulk and the fixture is a cut, so the pace warning rides along with the two flags
+        assert [(i["severity"], i["icon"]) for i in items] == [("critical", "scale"), ("warning", "scale"), ("warning", "scale")]
+        assert items[0]["title"].startswith("Visceral fat index 16")
+        assert {t[:10] for t in (i["title"] for i in items[1:])} == {"Trend is g", "Body water"}
+        state.cache.set_ok("withings", {**base, "days_since_weigh_in": 4}, source="mock")
+        titles = [i["title"] for i in build_attention(state.cache, None, None, utcnow(), None, None) if i["source"] == "withings"]
+        assert titles[0] == "No weigh-in for 4 days" and len(titles) == 2  # plus the standing pace warning
+    finally:
+        state.cache.set_ok("withings", base, source="mock")

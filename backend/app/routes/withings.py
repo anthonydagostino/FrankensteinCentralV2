@@ -11,7 +11,9 @@ from ..auth import require_read, require_write
 from ..deps import get_state
 from ..integrations.base import TokenRejected, describe_error
 from ..integrations.withings import WithingsIntegration
+from ..services.scale import scale_insights
 from ..state import AppState
+from ..util import today_local
 
 router = APIRouter(prefix="/api/withings", tags=["withings"])
 
@@ -33,9 +35,18 @@ def redirect_uri(request: Request, state: AppState) -> str:
     return f"{proto}://{host}/api/withings/callback"
 
 
+def with_insights(state: AppState, env: dict[str, Any]) -> dict[str, Any]:
+    """The cached scale payload plus the readings computed on it: pace against the Lock-In plan, the projection,
+    what moved (fat or lean), consistency and the signals."""
+    data = env.get("data")
+    if isinstance(data, dict):
+        env["data"] = {**data, "insights": scale_insights(data, state.cache.data("lockin"), state.fitness_settings(), today_local())}
+    return env
+
+
 @router.get("", dependencies=[Depends(require_read)])
 async def withings(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("withings")
+    return with_insights(state, state.cache.envelope("withings"))
 
 
 @router.get("/auth/status", dependencies=[Depends(require_read)])
