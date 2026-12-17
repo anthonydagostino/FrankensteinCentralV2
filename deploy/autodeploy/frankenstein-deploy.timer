@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy FrankensteinCentral at __AT__ (__TZ__)
+
+[Timer]
+OnCalendar=*-*-* __AT__:00 __TZ__
+# a morning the box slept through is caught up at the next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target

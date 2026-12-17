@@ -1,0 +1,12 @@
+# Pulls main and rebuilds the dashboard when it moved. Fired by frankenstein-deploy.timer.
+[Unit]
+Description=FrankensteinCentral: deploy the latest main
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__DEPLOY_USER__
+WorkingDirectory=__REPO__
+ExecStart=/usr/local/bin/frankenstein-deploy __REPO__ __URL__
+TimeoutStartSec=30min
