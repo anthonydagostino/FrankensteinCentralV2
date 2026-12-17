@@ -499,6 +499,45 @@ export interface WithingsPoint {
   pulse_wave_velocity: number | null;
   vascular_age: number | null;
   basal_metabolic_rate: number | null;
+  metabolic_age: number | null;
+  extracellular_water_lb: number | null;
+  intracellular_water_lb: number | null;
+  period: "morning" | "afternoon" | "evening" | null;
+  outlier: boolean;
+}
+export type PaceBand = "in" | "below" | "above" | "wrong_direction";
+export type CompositionQuality = "steady" | "fat_loss" | "muscle_loss" | "mixed_loss" | "lean_gain" | "fat_gain" | "mixed_gain";
+export type SignalSeverity = "info" | "warn" | "bad";
+export interface ScaleSignal {
+  key: string;
+  severity: SignalSeverity;
+  title: string;
+  detail: string | null;
+}
+export interface ScaleInsights {
+  pace: {
+    lb_per_week: number;
+    pct_per_month: number;
+    direction: "losing" | "gaining" | "flat";
+    window_days: number;
+    points: number;
+    band: PaceBand | null;
+  } | null;
+  target: { lb_per_week: number | null; goal_date: string | null } | null;
+  projection: { goal_date: string | null; goal_lb: number | null; milestone_lb: number | null; milestone_date: string | null } | null;
+  composition: {
+    window_days: number;
+    from: string;
+    to: string;
+    weight_change_lb: number;
+    fat_change_lb: number;
+    lean_change_lb: number;
+    quality: CompositionQuality;
+    summary: string;
+  } | null;
+  consistency: { days_per_week: number | null; morning_share: number | null; daily_swing_lb: number | null };
+  signals: ScaleSignal[];
+  headline: string;
 }
 export interface WithingsData {
   today: string;
@@ -517,6 +556,12 @@ export interface WithingsData {
   change_90d_lb: number | null;
   series: WithingsPoint[];
   series_days: number;
+  height_m: number | null;
+  bmi: number | null;
+  daily_swing_lb: number | null;
+  outliers: number;
+  periods: { morning: number; afternoon: number; evening: number };
+  insights?: ScaleInsights;
 }
 
 // ---- bucket list

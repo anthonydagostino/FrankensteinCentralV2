@@ -8,6 +8,8 @@ from typing import Any
 from ..cache import Cache
 from ..util import local_tz as _local_tz
 from .body import health_signals, training_verdict
+from .fitness.settings import FitnessSettings
+from .scale import scale_insights
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 MAX_ITEMS = 6
@@ -33,6 +35,7 @@ def build_attention(
     now: datetime,
     location: str | None = None,
     recurring: dict[str, Any] | None = None,
+    fitness_settings: FitnessSettings | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
@@ -233,6 +236,18 @@ def build_attention(
         local_hour = now.astimezone(_local_tz()).hour
         if not oura.get("synced_today") and local_hour >= 10:
             items.append(_item("info", "refresh-cw", "Oura has no sleep for last night yet", "Open the Oura app to sync the ring", None, "oura", None))
+
+    # Withings scale: the warnings its readings raise (a missed week of weigh-ins, a pace off the plan, a water or
+    # visceral fat flag); the info-grade ones stay on the card
+    scale_entry = cache.get("withings")
+    scale = cache.data("withings") or {}
+    if scale_entry and scale_entry.status not in ("disabled",) and scale.get("has_data"):
+        readings = scale_insights(scale, cache.data("lockin"), fitness_settings or FitnessSettings(), now.astimezone(_local_tz()).date())
+        for sig in readings["signals"]:
+            if sig["severity"] == "bad":
+                items.append(_item("critical", "scale", sig["title"], sig["detail"], None, "withings", None))
+            elif sig["severity"] == "warn":
+                items.append(_item("warning", "scale", sig["title"], sig["detail"], None, "withings", None))
 
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
     return items[:MAX_ITEMS]

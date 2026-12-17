@@ -42,6 +42,7 @@ TREND_ALPHA = 0.1  # exponentially smoothed trend weight, one step per weigh-in 
 # Withings measure types (the number Withings uses, the key we expose, the unit Withings reports in)
 MEASURE_TYPES: dict[int, tuple[str, str]] = {
     1: ("weight", "kg"),
+    4: ("height", "m"),
     5: ("lean_mass", "kg"),  # fat free mass
     6: ("fat_pct", "%"),  # fat ratio
     8: ("fat_mass", "kg"),
@@ -51,9 +52,18 @@ MEASURE_TYPES: dict[int, tuple[str, str]] = {
     88: ("bone_mass", "kg"),
     91: ("pulse_wave_velocity", "m/s"),
     155: ("vascular_age", "years"),
+    168: ("extracellular_water", "kg"),
+    169: ("intracellular_water", "kg"),
     170: ("visceral_fat", "index"),
     226: ("basal_metabolic_rate", "kcal"),
+    227: ("metabolic_age", "years"),
 }
+# a raw weigh-in this far from the running trend is a misread (wet feet, a guest the scale attributed, a bag held):
+# it stays in the series flagged, and does not move the trend
+OUTLIER_PCT = 3.0
+OUTLIER_MIN_LB = 4.0
+OUTLIER_AFTER = 3  # weigh-ins the trend needs before it can call one an outlier
+NOISE_DAYS = 30
 MASS_KEYS = ("weight", "lean_mass", "fat_mass", "muscle_mass", "water_mass", "bone_mass")
 # attrib 1 is a weigh-in the scale could not attribute to a user for sure; everything else is Anthony's
 AMBIGUOUS_ATTRIB = 1
@@ -237,12 +247,22 @@ def _day_rows(groups: list[dict[str, Any]], tz: Any) -> list[dict[str, Any]]:
     return [days[k] for k in sorted(days)]
 
 
+def _period(at: str | None) -> str | None:
+    """morning (before noon), afternoon (before six) or evening, by the local hour of the weigh-in."""
+    stamp = parse_iso(at)
+    if stamp is None:
+        return None
+    hour = stamp.hour
+    return "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
+
+
 def _point(row: dict[str, Any]) -> dict[str, Any]:
     weight_kg = row.get("weight")
     water = row.get("water_mass")
     return {
         "date": row["date"],
         "at": row.get("at"),
+        "period": _period(row.get("at")),
         "device": row.get("device"),
         "weight_lb": _lb(weight_kg),
         "weight_kg": _r(weight_kg, 2),
@@ -258,7 +278,18 @@ def _point(row: dict[str, Any]) -> dict[str, Any]:
         "pulse_wave_velocity": _r(row.get("pulse_wave_velocity")),
         "vascular_age": None if row.get("vascular_age") is None else round(float(row["vascular_age"])),
         "basal_metabolic_rate": None if row.get("basal_metabolic_rate") is None else round(float(row["basal_metabolic_rate"])),
+        "metabolic_age": None if row.get("metabolic_age") is None else round(float(row["metabolic_age"])),
+        "extracellular_water_lb": _lb(row.get("extracellular_water")),
+        "intracellular_water_lb": _lb(row.get("intracellular_water")),
+        "outlier": False,
     }
+
+
+def _stdev(values: list[float]) -> float | None:
+    if len(values) < 3:
+        return None
+    mean = sum(values) / len(values)
+    return float((sum((v - mean) ** 2 for v in values) / (len(values) - 1)) ** 0.5)
 
 
 def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> dict[str, Any]:
@@ -267,14 +298,27 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
     rows = _day_rows(groups, now.tzinfo or local_tz())
     points = [_point(r) for r in rows]
     trend: float | None = None
+    seen = 0
     for p in points:
         if p["weight_lb"] is None:
             p["trend_lb"] = _r(trend)
             continue
+        if trend is not None and seen >= OUTLIER_AFTER and abs(p["weight_lb"] - trend) > max(trend * OUTLIER_PCT / 100, OUTLIER_MIN_LB):
+            p["outlier"] = True
+            p["trend_lb"] = _r(trend)
+            continue
         trend = p["weight_lb"] if trend is None else trend + TREND_ALPHA * (p["weight_lb"] - trend)
+        seen += 1
         p["trend_lb"] = _r(trend)
     latest = points[-1] if points else None
     by_date = {p["date"]: p for p in points}
+    height_m = next((float(r["height"]) for r in reversed(rows) if r.get("height")), None)
+    noise_from = (today - timedelta(days=NOISE_DAYS)).isoformat()
+    residuals = [
+        float(p["weight_lb"]) - float(p["trend_lb"])
+        for p in points
+        if p["date"] >= noise_from and not p["outlier"] and p["weight_lb"] is not None and p["trend_lb"] is not None
+    ]
 
     def window(start: int, end: int, key: str) -> float | None:
         """Mean of `key` over the days today-start .. today-end inclusive (start further back)."""
@@ -285,8 +329,16 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
                 values.append(float(p[key]))
         return _mean(values)
 
-    avg7 = window(6, 0, "weight_lb")
-    avg7_prev = window(13, 7, "weight_lb")
+    def window_valid(start: int, end: int) -> float | None:
+        values = []
+        for back in range(end, start + 1):
+            p = by_date.get((today - timedelta(days=back)).isoformat())
+            if p and p.get("weight_lb") is not None and not p["outlier"]:
+                values.append(float(p["weight_lb"]))
+        return _mean(values)
+
+    avg7 = window_valid(6, 0)
+    avg7_prev = window_valid(13, 7)
     fat7 = window(6, 0, "fat_pct")
     fat7_prev = window(13, 7, "fat_pct")
     series_from = (today - timedelta(days=SERIES_DAYS)).isoformat()
@@ -319,6 +371,11 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
         "change_90d_lb": change(90),
         "series": series,
         "series_days": SERIES_DAYS,
+        "height_m": _r(height_m, 2),
+        "bmi": _r(float(latest["weight_kg"]) / (height_m**2)) if latest and latest.get("weight_kg") and height_m else None,
+        "daily_swing_lb": _r(_stdev(residuals)),
+        "outliers": sum(1 for p in points if p["outlier"]),
+        "periods": {k: sum(1 for p in points if p["date"] >= series_from and p.get("period") == k) for k in ("morning", "afternoon", "evening")},
     }
 
 

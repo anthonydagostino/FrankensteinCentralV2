@@ -1,4 +1,5 @@
-import type { WithingsData, WithingsPoint } from "../api/types";
+import type { CompositionQuality, PaceBand, ScaleInsights, SignalSeverity, WithingsData, WithingsPoint } from "../api/types";
+import { formatDateOnly } from "./format";
 import type { ChipTone } from "../components/Bars";
 import { signed } from "./fitness";
 
@@ -69,12 +70,97 @@ export interface WeightRow {
   date: string;
   raw: number | null;
   trend: number | null;
+  outlier: boolean;
 }
 
 /** Chart rows and a padded y domain for the weight series. */
 export function weightChart(series: WithingsPoint[]): { rows: WeightRow[]; min: number; max: number } {
-  const rows = series.map((p) => ({ date: p.date, raw: p.weight_lb, trend: p.trend_lb }));
+  const rows = series.map((p) => ({ date: p.date, raw: p.weight_lb, trend: p.trend_lb, outlier: p.outlier }));
   const values = rows.flatMap((r) => [r.raw, r.trend]).filter((v): v is number => typeof v === "number");
   if (values.length === 0) return { rows, min: 0, max: 1 };
   return { rows, min: Math.floor(Math.min(...values) - 1), max: Math.ceil(Math.max(...values) + 1) };
+}
+
+// ---- insights (computed by the backend, labeled here)
+
+export function bandTone(band: PaceBand | null): ChipTone {
+  switch (band) {
+    case "in":
+      return "good";
+    case "below":
+      return "info";
+    case "above":
+    case "wrong_direction":
+      return "warn";
+    default:
+      return "neutral";
+  }
+}
+
+export function bandLabel(band: PaceBand | null, direction: "losing" | "gaining" | "flat"): string {
+  switch (band) {
+    case "in":
+      return "On plan";
+    case "below":
+      return "Slower than plan";
+    case "above":
+      return "Faster than plan";
+    case "wrong_direction":
+      return "Wrong direction";
+    default:
+      return direction === "flat" ? "Holding steady" : direction === "losing" ? "Losing" : "Gaining";
+  }
+}
+
+/** "-0.5 lb/wk" with a per-month percent, or a flat label when the trend is not moving. */
+export function paceLabel(pace: NonNullable<ScaleInsights["pace"]>): string {
+  if (pace.direction === "flat") return "flat";
+  return `${signed(pace.lb_per_week)} lb/wk`;
+}
+
+/** Where the trend lands if the pace holds: the goal date when there is one, else the next 5 lb mark. */
+export function projectionLabel(projection: ScaleInsights["projection"]): string | null {
+  if (!projection) return null;
+  const parts: string[] = [];
+  if (projection.goal_lb !== null && projection.goal_date)
+    parts.push(`about ${projection.goal_lb.toFixed(1)} lb by ${formatDateOnly(projection.goal_date, "MMM d")}`);
+  if (projection.milestone_lb !== null && projection.milestone_date)
+    parts.push(`${projection.milestone_lb} lb around ${formatDateOnly(projection.milestone_date, "MMM d")}`);
+  return parts.length ? parts.join(", ") : null;
+}
+
+export function severityTone(severity: SignalSeverity): ChipTone {
+  return severity === "bad" ? "bad" : severity === "warn" ? "warn" : "info";
+}
+
+export const QUALITY_LABEL: Record<CompositionQuality, string> = {
+  steady: "Steady",
+  fat_loss: "Fat loss",
+  muscle_loss: "Losing lean mass",
+  mixed_loss: "Mixed loss",
+  lean_gain: "Lean gain",
+  fat_gain: "Fat gain",
+  mixed_gain: "Mixed gain",
+};
+
+/** "4.5 days a week, 80% mornings, swings about 1.2 lb" from the consistency block; null when nothing is known. */
+export function consistencyLabel(c: ScaleInsights["consistency"]): string | null {
+  const parts: string[] = [];
+  if (c.days_per_week !== null) parts.push(`${c.days_per_week.toFixed(1)} weigh-ins a week`);
+  if (c.morning_share !== null) parts.push(`${Math.round(c.morning_share)}% in the morning`);
+  if (c.daily_swing_lb !== null) parts.push(`day to day swing about ${c.daily_swing_lb.toFixed(1)} lb`);
+  return parts.length ? parts.join(", ") : null;
+}
+
+export function qualityTone(quality: CompositionQuality): ChipTone {
+  switch (quality) {
+    case "fat_loss":
+    case "lean_gain":
+      return "good";
+    case "muscle_loss":
+    case "fat_gain":
+      return "warn";
+    default:
+      return "neutral";
+  }
 }
