@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# frankenstein-deploy <checkout> [dashboard url]: fetch main and, only if it moved, fast-forward the checkout,
+# rebuild the image, restart the stack and wait until /api/health answers with the new version.
+# Run by frankenstein-deploy.timer every morning (deploy/autodeploy/install.sh); safe to run by hand any time.
+set -euo pipefail
+REPO="${1:?usage: frankenstein-deploy <checkout dir> [dashboard url]}"
+HEALTH="${2:-http://127.0.0.1:8088}"; HEALTH="${HEALTH%/}/api/health"
+cd "$REPO"
+before="$(git rev-parse HEAD)"
+git fetch -q origin main
+after="$(git rev-parse origin/main)"
+if [ "$before" = "$after" ]; then
+  echo "nothing new: $(cat VERSION) (${before:0:7}) is already the latest main"
+  exit 0
+fi
+# fast-forward only: a checkout with its own commits is somebody's work in progress, not something to merge over
+if ! git merge-base --is-ancestor HEAD origin/main; then
+  echo "$REPO has commits that are not on main (${before:0:7}); not deploying over them" >&2
+  exit 1
+fi
+git merge -q --ff-only origin/main
+version="$(cat VERSION)"
+echo "deploying $version (${before:0:7} to ${after:0:7})"
+docker compose up -d --build
+for _ in $(seq 1 60); do
+  if curl -fsS --max-time 3 "$HEALTH" 2>/dev/null | grep -Eq "\"version\": ?\"$version\""; then
+    docker image prune -f >/dev/null 2>&1 || true
+    echo "deployed $version: $HEALTH answers with it"
+    exit 0
+  fi
+  sleep 3
+done
+echo "built $version but $HEALTH did not report it within three minutes; check: docker compose logs --tail 50" >&2
+exit 1
