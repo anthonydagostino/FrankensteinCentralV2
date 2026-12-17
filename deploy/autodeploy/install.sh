@@ -3,9 +3,10 @@
 #
 #   sudo deploy/autodeploy/install.sh [http://192.168.1.185:8088]
 #
-# What it does: installs /usr/local/bin/frankenstein-deploy (fetch main; if it moved, fast-forward, docker compose
-# up -d --build, wait for /api/health to report the new version, prune old images) and a systemd timer that runs it
-# as the owner of this checkout. The time defaults to the kiosk's KIOSK_WAKE minus five minutes, read from the
+# What it does: installs a systemd timer that runs deploy/autodeploy/frankenstein-deploy from this checkout (fetch
+# main, fast-forward if it moved, docker compose up -d --build unless /api/health already reports the checkout's
+# VERSION, wait for it to, prune old images) as the owner of this checkout; /usr/local/bin/frankenstein-deploy is a
+# copy for running it by hand. The time defaults to the kiosk's KIOSK_WAKE minus five minutes, read from the
 # installed kiosk unit (07:00 America/New_York when there is none), so a new build is up before the monitor turns
 # on and reloads. DEPLOY_AT=06:55 and DEPLOY_TZ=America/New_York override it; DEPLOY_USER picks another user
 # (it needs to run docker without sudo). DEPLOY_NOW=1 also runs one deploy right away.
