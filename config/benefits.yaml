@@ -268,9 +268,13 @@ benefits:
     enrollment_required: true
     purchase_patterns:
       - "dunkin"
+      - "\\bdd ?\\*"
+      - "\\bdd/br\\b"
     credit_patterns:
       - "dunkin.*credit"
-    notes: "Up to $7 per month at U.S. Dunkin' locations."
+      - "credit.*dunkin"
+      - "\\bdd\\b.*credit"
+    notes: "Up to $7 per month at U.S. Dunkin' locations. App orders post as DD *MOBILE or DD *ONLINE, combined stores as DD/BR."
 
   - id: gold_uber_one_promo
     card: amex_gold
