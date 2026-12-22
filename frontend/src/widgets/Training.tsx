@@ -1,12 +1,13 @@
 import { ArrowDownRight, ArrowUpRight, Dumbbell, ExternalLink, Flame, Minus } from "lucide-react";
 import { useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
-import { useTraining } from "../api/hooks";
+import { useMode, useTraining } from "../api/hooks";
 import type { TrainingData } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
 import { TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly } from "../lib/format";
+import { WORKOUT_HINT_TEXT } from "../lib/reactions";
 
 function signed(n: number | null | undefined): string {
   if (n === null || n === undefined) return "";
@@ -33,6 +34,7 @@ function WeekSquares({ data, large }: { data: TrainingData; large?: boolean }) {
 }
 
 export function TrainingBody({ data, large }: { data: TrainingData; large?: boolean }) {
+  const hint = useMode().data?.data?.reactions.workout_hint ?? "normal";
   const w = data.weight;
   const change = w.weekly_change;
   const streakTone = data.streak_risk === "safe" ? "good" : data.streak_risk === "at_risk" ? "warn" : data.streak_risk === "lost" ? "bad" : "neutral";
@@ -72,6 +74,11 @@ export function TrainingBody({ data, large }: { data: TrainingData; large?: bool
         <div className="mt-1 text-xs text-ink-400">
           {data.last_session ? `Last: ${data.last_session.name} on ${formatDateOnly(data.last_session.date, "EEE, MMM d")}` : "No sessions logged yet"}
         </div>
+        {WORKOUT_HINT_TEXT[hint] && (
+          <div key={hint} className={`icon-in mt-1 text-xs ${hint === "paused" ? "text-amber-300" : "text-accent"}`} data-testid="workout-hint">
+            {WORKOUT_HINT_TEXT[hint]}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">

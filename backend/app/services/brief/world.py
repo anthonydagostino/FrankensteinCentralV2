@@ -431,6 +431,7 @@ class World:
     subway: SubwayFacts | None
     money: MoneyFacts | None
     attention: list[dict[str, Any]]
+    workout_hint: str = "normal"  # from the life mode's reactions row
 
     @property
     def evening(self) -> bool:
@@ -466,6 +467,7 @@ def build_world(
     now: datetime,
     location: str | None,
     commute_min: int,
+    workout_hint: str = "normal",
 ) -> World:
     tz = local_tz()
     now_local = now.astimezone(tz)
@@ -493,4 +495,5 @@ def build_world(
         subway=subway_facts(cache.data("subway") or None),
         money=money_facts(finance, benefits),
         attention=list(attention),
+        workout_hint=workout_hint,
     )

@@ -669,3 +669,123 @@ def test_kiosk_cannot_make_a_location_token(tmp_path):
     c = TestClient(app)
     c.get(f"/kiosk?token={get_settings().kiosk_token}", follow_redirects=False)
     assert c.post("/api/mode/location-token").status_code == 403
+
+
+# ---- phase 4: reactions
+
+
+def test_reaction_defaults_follow_the_spec_and_list_what_is_not_built():
+    from app.services.modes.reactions import DEFAULTS, KNOWN_TILES, resolve
+
+    office = resolve("OFFICE", DEFAULTS)
+    assert office["tiles"][:3] == ["subway", "calendar", "training"] and office["hidden"] == [] and office["missing"] == []
+    assert office["workout_hint"] == "evening" and office["notification_level"] == "all" and office["brief_first"][0] == "commute"
+    wfh = resolve("WFH", DEFAULTS)
+    assert "subway" in wfh["hidden"] and "subway" not in wfh["tiles"] and wfh["missing"] == ["lunch"] and wfh["workout_hint"] == "midday"
+    assert "commute" in wfh["brief_drop"] and "subway" in wfh["brief_drop"]
+    travel = resolve("WORK_TRAVEL", DEFAULTS)
+    assert (
+        travel["missing"] == ["expenses", "packing", "trip"] and travel["tiles"][:3] == ["cards", "calendar", "weather"] and travel["workout_hint"] == "hotel"
+    )
+    away = resolve("WEEKEND_AWAY", DEFAULTS)
+    assert away["missing"] == ["bag list", "return travel", "weather there"] and away["notification_level"] == "important"
+    vacation = resolve("VACATION", DEFAULTS)
+    assert vacation["notification_level"] == "urgent" and vacation["tiles"][:2] == ["finance", "weather"] and "training" in vacation["hidden"]
+    sick = resolve("SICK", DEFAULTS)
+    assert sick["tiles"] == ["attention", "brief", "calendar"] and sick["workout_hint"] == "paused" and sick["notification_level"] == "urgent"
+    home = resolve("HOME", DEFAULTS)
+    assert home["tiles"] == list(KNOWN_TILES) and home["hidden"] == [] and home["missing"] == []
+    for row in (office, wfh, travel, away, vacation, sick, home):
+        assert set(row["tiles"]).isdisjoint(row["hidden"]) and all(t in KNOWN_TILES for t in row["tiles"])
+
+
+def test_reactions_table_merges_overrides_and_rejects_bad_rows():
+    from app.services.modes.reactions import load_reactions, resolve, validate_table
+
+    table = load_reactions('{"WFH": {"hidden": ["commute", "plex"], "workout_hint": "evening"}, "NAP": {"tiles": []}, "SICK": {"workout_hint": "lunch"}}')
+    wfh = resolve("WFH", table)
+    assert wfh["hidden"] == ["plex", "subway"] and wfh["workout_hint"] == "evening" and wfh["tiles"][0] == "calendar"  # the rest of the row is the default
+    assert resolve("SICK", table)["workout_hint"] == "paused"  # the bad row fell back
+    assert load_reactions("not json")["HOME"].tiles == []
+    with pytest.raises(ValueError, match="unknown mode"):
+        validate_table({"NAP": {}})
+    with pytest.raises(ValueError, match="SICK"):
+        validate_table({"SICK": {"notification_level": "loud"}})
+    with pytest.raises(ValueError):
+        validate_table({"SICK": {"colour": "red"}})
+    assert validate_table({"OFFICE": {"tiles": ["weather"]}})["OFFICE"].workout_hint == "evening"
+
+
+def test_urgent_means_bills_security_backups_and_anything_critical():
+    from app.services.modes.reactions import filter_attention, is_urgent
+
+    items = [
+        {"severity": "info", "title": "Umbrella today", "source": "weather"},
+        {"severity": "warning", "title": "Vaultwarden backup is old", "source": "vault"},
+        {"severity": "warning", "title": "Rent due in 2 days", "source": "finance"},
+        {"severity": "warning", "title": "NETFLIX.COM went up to $17.99", "source": "recurring"},
+        {"severity": "critical", "title": "pihole is exited", "source": "containers"},
+        {"severity": "info", "title": "Now: Standup", "source": "calendar"},
+    ]
+    assert [is_urgent(i) for i in items] == [False, True, True, False, True, False]
+    assert [i["title"] for i in filter_attention(items, "urgent")] == ["Vaultwarden backup is old", "Rent due in 2 days", "pihole is exited"]
+    assert [i["title"] for i in filter_attention(items, "important")] == [i["title"] for i in items if i["severity"] != "info"]
+    assert filter_attention(items, "all") == items
+
+
+def test_brief_drops_and_leads_sections_by_mode_and_carries_the_workout_hint():
+    from app.services.brief import build_brief
+    from app.services.modes.reactions import DEFAULTS, resolve
+    from tests.test_brief import MORNING, cache_with, calendar, find, lockin, oura
+
+    cache = cache_with(oura=oura(readiness=82, slept=445), calendar=calendar(), lockin=lockin())
+    office = build_brief(cache, None, None, [], MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("OFFICE", DEFAULTS))
+    assert find(office, "training")["detail"].endswith("Evening session after the office.")
+    wfh = build_brief(cache, None, None, [], MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("WFH", DEFAULTS))
+    assert find(wfh, "training")["detail"].endswith("Midday slot, you are home.") and find(wfh, "clothing") is None
+    sick = build_brief(cache, None, None, [], MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("SICK", DEFAULTS))
+    assert find(sick, "training") == {**find(sick, "training"), "title": "Workout paused", "kind": "note"}
+    # a critical attention item is never dropped, whatever the mode
+    down = [{"severity": "critical", "title": "pihole is exited", "detail": None, "source": "containers", "icon": "box"}]
+    vacation = build_brief(cache, None, None, down, MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("VACATION", DEFAULTS))
+    assert vacation["actions"][0]["title"] == "pihole is exited"
+
+
+def test_reactions_route_and_the_strip_follow_the_current_mode(client):
+    r = client.get("/api/mode/reactions").json()
+    assert r["modes"]["SICK"]["workout_hint"] == "paused" and "subway" in r["known_tiles"] and r["current"]["mode"] in ("HOME", "OFFICE", "WFH")
+    assert client.put("/api/mode/reactions", json={"NAP": {}}).status_code == 400
+    r = client.put("/api/mode/reactions", json={"OFFICE": {"hidden": ["plex"]}}).json()
+    assert r["modes"]["OFFICE"]["hidden"] == ["plex"] and r["modes"]["OFFICE"]["workout_hint"] == "evening"
+    full = client.get("/api/attention").json()["data"]["items"]
+    assert client.post("/api/mode/override", json={"mode": "SICK"}).status_code == 200
+    body = client.get("/api/mode").json()["data"]
+    assert body["reactions"]["mode"] == "SICK" and body["reactions"]["tiles"] == ["attention", "brief", "calendar"]
+    sick_items = client.get("/api/attention").json()["data"]["items"]
+    assert len(sick_items) <= len(full) and all(
+        i["severity"] == "critical" or i["source"] == "vault" or any(w in i["title"].lower() for w in ("bill", "due", "backup")) for i in sick_items
+    )
+    assert client.get("/api/brief").json()["data"]["actions"] is not None
+    client.delete("/api/mode/override")
+    client.put("/api/mode/reactions", json={"OFFICE": {"hidden": []}})
+
+
+async def test_morning_push_is_skipped_on_urgent_only_modes_with_nothing_urgent(tmp_path, monkeypatch):
+    from app import state as state_mod
+
+    state = build_state(get_settings(), db_path=str(tmp_path / "p.db"))
+    sent: list[str] = []
+
+    async def fake_send(settings, title, body, tags=None, priority=3):
+        sent.append(title)
+
+    monkeypatch.setattr(state_mod, "send_ntfy", fake_send)
+    monkeypatch.setattr(state, "attention", lambda _location=None: [{"severity": "info", "title": "Umbrella today", "source": "weather"}])
+    state.modes.set_override("VACATION", "until_cleared")
+    record = await state.send_brief("schedule")
+    assert record["ok"] and record["skipped"].startswith("VACATION: urgent alerts only") and sent == []
+    record = await state.send_brief("manual")  # pressing the button always sends
+    assert record["ok"] and sent == [record and sent[0]] and "skipped" not in record
+    monkeypatch.setattr(state, "attention", lambda _location=None: [{"severity": "warning", "title": "Rent due tomorrow", "source": "finance"}])
+    record = await state.send_brief("schedule")
+    assert record["ok"] and "skipped" not in record and len(sent) == 2

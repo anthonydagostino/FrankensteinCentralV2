@@ -15,6 +15,7 @@ from typing import Any
 from ...db import Database
 from ...util import iso, parse_iso, utcnow
 from .engine import MODES, CalendarMode, Decision, Inputs, LocationEvent, Mode, Override, decide, override_expiry
+from .reactions import REACTIONS_KEY, Reaction, load_reactions, resolve
 from .settings import SETTINGS_KEY, ModeSettings, load_mode_settings
 
 log = logging.getLogger("frankenstein.modes")
@@ -59,6 +60,20 @@ class ModeManager:
     def save_settings(self, settings: ModeSettings) -> Decision:
         self.db.set_setting(SETTINGS_KEY, settings.model_dump_json())
         return self.evaluate("settings")
+
+    # ---- reactions: what each mode changes
+    def reactions(self) -> dict[Mode, Reaction]:
+        return load_reactions(self.db.get_setting(REACTIONS_KEY))
+
+    def save_reactions(self, table: dict[str, Reaction]) -> None:
+        current = self.reactions()
+        current.update({m: r for m, r in table.items() if m in MODES})
+        self.db.set_setting(REACTIONS_KEY, json.dumps({m: r.model_dump() for m, r in current.items()}))
+
+    def reaction(self) -> dict[str, Any]:
+        """The resolved row for the current mode (evaluating first if nothing has run yet)."""
+        decision = self.current or self.evaluate("read")
+        return resolve(decision.mode, self.reactions())
 
     # ---- subscribers (the seam a Home Assistant bridge would hang on)
     def subscribe(self, callback: Subscriber) -> None:
@@ -256,6 +271,7 @@ class ModeManager:
             else {"mode": o.mode, "set_at": iso(o.set_at), "expires_at": iso(o.expires_at), "until": o.until},
             "suggestions": self._suggestions(now),
             "location": self.location_status(),
+            "reactions": resolve(decision.mode, self.reactions()),
             "modes": list(MODES),
             "manual_only": ["SICK"],
             "settings": self.settings().payload(),
