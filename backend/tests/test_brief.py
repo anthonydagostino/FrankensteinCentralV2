@@ -328,6 +328,22 @@ def test_credits_expiring_are_actions_and_missing_ones_are_a_quiet_note():
     missing = find(result, "missing-credit")
     assert missing["title"] == "Uber One membership credit not posted on Platinum and 1 more" and missing["kind"] == "note" and missing["tone"] == "info"
     assert result["headline"] == "Use the $10 Uber Cash credit"
+    # eight to fourteen days out the credits are one quiet line, both cards in it, never an action
+    later = brief(
+        cache_with(),
+        benefits={
+            "expiring_soon": [
+                {"card_label": "Amex Platinum", "name": "Digital entertainment", "remaining": "5.01", "days_left": 9},
+                {"card_label": "Amex Gold", "name": "Resy", "remaining": "50.00", "days_left": 9},
+                {"card_label": "Amex Platinum", "name": "Hotel credit", "remaining": "300.00", "days_left": 9},
+            ],
+            "missing_credits": [],
+        },
+    )
+    quiet = find(later, "credit")
+    assert quiet["kind"] == "note" and quiet["title"] == "3 credits expire in 9 days, $355 left"
+    assert quiet["detail"] == "$5.01 Digital entertainment (Platinum), $50.00 Resy (Gold), $300.00 Hotel credit (Platinum)."
+    assert later["headline"] != quiet["title"]
 
 
 def test_training_joins_the_verdict_with_the_free_hours_and_the_streak_once():
@@ -367,6 +383,17 @@ def test_outdoor_plans_meet_the_forecast_and_bad_air():
     assert find(brief(cache_with(weather=weather(feels=70, aqi=40))), "air") is None
     warned = brief(cache_with(weather=weather(alerts=[{"event": "Winter Storm Warning", "severity": "Severe", "headline": "Heavy snow expected."}])))
     assert find(warned, "weather-alert")["title"] == "Winter Storm Warning: plan around it" and warned["headline"] == "Winter Storm Warning: plan around it"
+
+
+def test_a_severe_alert_is_said_once_even_though_the_strip_also_carries_it():
+    alert = {"event": "Flood Watch", "severity": "Severe", "headline": "Flood Watch until Thursday 7 AM."}
+    strip = [{"severity": "critical", "icon": "triangle-alert", "title": "Flood Watch", "detail": alert["headline"], "source": "weather"}]
+    result = brief(cache_with(weather=weather(alerts=[alert])), attention=strip)
+    weather_items = [it for it in result["actions"] + result["notes"] if "weather" in it["sources"] and "Flood" in it["title"]]
+    assert [it["title"] for it in weather_items] == ["Flood Watch: plan around it"]
+    # a critical from a source no rule covers still leads
+    down = [{"severity": "critical", "icon": "shield-off", "title": "Vaultwarden is down", "detail": None, "source": "vault"}]
+    assert brief(cache_with(weather=weather(alerts=[alert])), attention=strip + down)["actions"][0]["title"] == "Vaultwarden is down"
 
 
 # ------------------------------------------------------------------------- composing

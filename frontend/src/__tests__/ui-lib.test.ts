@@ -113,11 +113,8 @@ describe("needs you", () => {
     expect(needs[0].action).toEqual({ label: "Open systems", to: "/systems" });
   });
   it("counts a card's expiring credits instead of listing them in the title", () => {
-    expect(creditsLine("Platinum: $5.01 Digital entertainment and $35.00 Uber Cash and $300.00 Hotel credit left, 9 days")).toEqual({
-      title: "3 Platinum credits expire in 9 days",
-      detail: "$5.01 Digital entertainment, $35.00 Uber Cash, $300.00 Hotel credit",
-    });
-    expect(creditsLine("Gold: $10.00 Uber Cash left, 1 day")).toEqual({ title: "1 Gold credit expires tomorrow", detail: "$10.00 Uber Cash" });
+    expect(creditsLine("Platinum: 3 credits expire in 9 days, $340.01 left")).toBe("3 Platinum credits expire in 9 days");
+    expect(creditsLine("Gold: 1 credit expires tomorrow, $10.00 left")).toBe("1 Gold credit expires tomorrow");
     expect(creditsLine("something else")).toBeNull();
     expect(plainTitle("NETFLIX.COM went up to $17.99")).toBe("Netflix went up to $17.99");
     expect(plainDetail(null)).toBeNull();

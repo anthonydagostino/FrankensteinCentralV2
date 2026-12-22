@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useMode } from "../api/hooks";
+import { useBrief, useMode } from "../api/hooks";
 import type { ModeReaction, PublicConfig } from "../api/types";
 import { arrange, sectionVisible, type Tile } from "../lib/reactions";
 import { SECTIONS, sectionId, type SectionKey } from "../lib/sections";
@@ -90,6 +90,7 @@ const tile = (key: string, node: ReactNode): Tile<ReactNode> => ({ key, node });
 
 export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnly: boolean }) {
   const location = config?.selected_location;
+  const brief = useBrief(location);
   const reaction = useMode().data?.data?.reactions;
   const hidden = new Set(reaction?.hidden ?? []);
   const sections: { id: SectionKey; left: Tile<ReactNode>[]; right: Tile<ReactNode>[] }[] = [
@@ -128,7 +129,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         if (!sectionVisible(s.id, reaction)) return null;
         return (
           <Section key={s.id} id={s.id}>
-            {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} />}
+            {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} saidBy={brief.data?.data?.sources} />}
             <Columns left={s.left} right={s.right} reaction={reaction} />
           </Section>
         );

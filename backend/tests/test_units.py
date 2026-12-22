@@ -218,6 +218,8 @@ def test_attention_rules():
     assert items[0]["severity"] == "critical"
     titles = [i["title"] for i in items]
     assert any("Tornado" in t for t in titles) and any("Vaultwarden is down" in t for t in titles) and any("pihole" in t for t in titles)
+    gold = next(i for i in items if i["source"] == "benefits")
+    assert gold["title"] == "Gold: 2 credits expire in 11 days, $17.00 left" and gold["detail"] == "$10.00 Dining credit, $7.00 Dunkin'"
 
 
 def test_attention_empty_when_all_clear():

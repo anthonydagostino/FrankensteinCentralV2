@@ -420,11 +420,28 @@ def rule_stale_bank(w: World) -> dict[str, Any] | None:
     return note("finance-stale", "database-zap", "warn", f"Bank data is {m.stale_hours:.0f} hours old", "The money numbers may be behind.", "finance")
 
 
+CREDIT_ACT_DAYS = 7
+
+
 def rule_credits(w: World) -> dict[str, Any] | None:
+    """Inside a week an expiring credit is something to do; up to two weeks out it is one quiet line for all of them."""
     m = w.money
     if m is None or not m.expiring:
         return None
     c = m.expiring[0]
+    if c.days_left > CREDIT_ACT_DAYS:
+        n = len(m.expiring)
+        total = sum((Decimal(x.remaining) for x in m.expiring), Decimal("0"))
+        listed = [f"${x.remaining} {x.name} ({x.card})" for x in m.expiring[:4]]
+        rest = f" and {n - 4} more" if n > 4 else ""
+        return note(
+            "credit",
+            "badge-dollar-sign",
+            "info",
+            f"{plural(n, 'credit')} expire{'s' if n == 1 else ''} in {plural(c.days_left, 'day')}, {money(total)} left",
+            ", ".join(listed) + rest + ".",
+            "benefits",
+        )
     more = f", and {len(m.expiring) - 1} more expiring" if len(m.expiring) > 1 else ""
     return action(
         "credit",
@@ -454,12 +471,13 @@ def rule_missing_credits(w: World) -> dict[str, Any] | None:
 
 
 # ------------------------------------------------------------------------- the attention strip
-def rule_critical(w: World) -> list[dict[str, Any]]:
-    """Something down or broken is an action however it is worded."""
+def rule_critical(w: World, covered: set[str] | None = None) -> list[dict[str, Any]]:
+    """Something down or broken is an action however it is worded, unless a rule already spoke for its source."""
+    skip = covered or set()
     return [
         action(f"attention-{i['source']}-{n}", i.get("icon") or "triangle-alert", "bad", str(i["title"]), i.get("detail"), str(i["source"]))
         for n, i in enumerate(w.attention)
-        if i.get("severity") == "critical"
+        if i.get("severity") == "critical" and i.get("source") not in skip
     ][:2]
 
 

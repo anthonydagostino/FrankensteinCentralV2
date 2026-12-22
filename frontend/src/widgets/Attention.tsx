@@ -41,12 +41,19 @@ function Item({ item }: { item: AttentionItem }) {
   return <div className={cls}>{inner}</div>;
 }
 
-export function AttentionStrip({ location }: { location?: string }) {
+/**
+ * The strip of things that need attention. With `saidBy` (the sources the brief used), items the brief already
+ * speaks for are left out, so the Today section says each thing once; when nothing is left the strip is simply gone.
+ */
+export function AttentionStrip({ location, saidBy }: { location?: string; saidBy?: string[] }) {
   const q = useAttention(location);
-  const items = q.data?.data?.items ?? [];
+  const all = q.data?.data?.items ?? [];
+  const said = new Set(saidBy ?? []);
+  const items = all.filter((item) => !said.has(item.source));
   if (q.isLoading) {
     return <div className="h-9 animate-pulse-soft rounded-lg bg-ink-800/70" />;
   }
+  if (items.length === 0 && all.length > 0) return null;
   if (items.length === 0) {
     return (
       <div className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-sm text-accent">

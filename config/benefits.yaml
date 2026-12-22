@@ -89,6 +89,9 @@ benefits:
     enrollment_required: true
     purchase_patterns:
       - "uber ?one"
+    purchase_exclude_patterns:
+      - "eats"
+      - "\\btrip\\b"
     credit_patterns:
       - "uber one.*credit"
       - "credit.*uber one"
@@ -286,6 +289,9 @@ benefits:
     active_until: 2026-10-30
     purchase_patterns:
       - "uber ?one"
+    purchase_exclude_patterns:
+      - "eats"
+      - "\\btrip\\b"
     credit_patterns:
       - "uber one.*credit"
     notes: "One time promotional credit of up to $96 for the Gold's 60th anniversary. Ends Oct 30, 2026."
