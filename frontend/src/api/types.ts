@@ -27,6 +27,7 @@ export interface WeatherCurrent {
 export interface WeatherHour {
   time: string;
   temp: number | null;
+  feels_like?: number | null;
   pop: number;
   code: number | null;
   icon: string;
