@@ -129,6 +129,36 @@ def test_12_uber_cash_manual(run):
     assert nov["status"] == "manual" and nov["cap"] == "15.00"
 
 
+def test_12b_uber_cash_inferred_from_a_ride_on_any_card(run):
+    # the cash is in the Uber app, so a ride paid with the Gold spends both cards' Uber Cash for the month
+    rows = [tx("2026-12-09", "withdrawal", "23.40", "UBER *TRIP HELP.UBER.COM", account="4")]
+    result = run(rows, date(2026, 12, 15))
+    for bid, cap in (("plat_uber_cash", "35.00"), ("gold_uber_cash", "10.00")):
+        c = cur(result, bid)
+        assert (c["period_key"], c["cap"], c["used"], c["remaining"], c["status"]) == ("2026-M12", cap, cap, "0.00", "used")
+        assert c["manual_entry"] is None
+        ev = evidence(result, bid, "usage")
+        assert len(ev) == 1 and ev[0]["period_key"] == "2026-M12" and "applied in the app" in ev[0]["note"]
+    # a month with no Uber charge stays unknown, never "unused": a ride the cash covered in full leaves no trace
+    assert hist(result, "plat_uber_cash", "2026-M11")["status"] == "manual"
+    assert not any(e["id"] in ("plat_uber_cash", "gold_uber_cash") for e in result["expiring_soon"])
+
+
+def test_12c_uber_one_membership_is_not_an_uber_ride(run):
+    rows = [tx("2026-12-08", "purchase", "9.99", "UBER ONE MEMBERSHIP"), tx("2026-12-11", "deposit", "9.99", "UBER ONE CREDIT")]
+    result = run(rows, date(2026, 12, 15))
+    assert cur(result, "plat_uber_cash")["status"] == "manual"
+    assert evidence(result, "plat_uber_cash") == []
+    assert cur(result, "plat_uber_one")["used"] == "9.99"
+
+
+def test_12d_hand_entry_beats_the_inference(run):
+    rows = [tx("2026-12-09", "withdrawal", "23.40", "UBER *TRIP HELP.UBER.COM", account="4")]
+    manual = {"plat_uber_cash": {"2026-M12": Decimal("20.00")}}
+    c = cur(run(rows, date(2026, 12, 15), manual=manual), "plat_uber_cash")
+    assert (c["used"], c["remaining"], c["status"], c["manual_entry"]) == ("20.00", "15.00", "partial", "20.00")
+
+
 def test_13_saks_retired(run):
     result = run([], date(2026, 10, 20), year=2026)
     b = benefit(result, "plat_saks")

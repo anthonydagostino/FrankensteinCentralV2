@@ -10,7 +10,7 @@ from typing import Any
 from ...config_loader import BenefitsCatalog, CardConfig
 from ...util import money
 from .catalog import Benefit, benefits_for_card, load_catalog
-from .classify import Classified, classify_card
+from .classify import Classified, classify_card, classify_usage
 from .match import attribute
 from .periods import Period, cap_for, current_period, key_start, next_eligible, period_for, periods_in_year
 
@@ -37,6 +37,7 @@ def period_result(benefit: Benefit, period: Period, items: list[Classified], man
     credits = [c for c in in_period if c.kind == "statement_credit"]
     clawbacks = [c for c in in_period if c.kind == "credit_clawback"]
     purchases = [c for c in in_period if c.kind == "purchase" and c.eligible]
+    usages = [c for c in in_period if c.kind == "usage" and c.eligible]
 
     credit_total = ZERO
     for c in sorted(credits, key=lambda x: (x.date, x.journal_id)):
@@ -57,6 +58,12 @@ def period_result(benefit: Benefit, period: Period, items: list[Classified], man
     if benefit.tracking == "manual":
         if manual_used is not None:
             used = min(cap, max(ZERO, manual_used))
+    elif benefit.tracking == "inferred":
+        # a hand entry wins; otherwise any charge at the merchant in the period means the cash was spent in the app
+        if manual_used is not None:
+            used = min(cap, max(ZERO, manual_used))
+        elif usages:
+            used = cap
     else:
         used = min(cap, max(ZERO, credits_net))
 
@@ -80,7 +87,8 @@ def period_result(benefit: Benefit, period: Period, items: list[Classified], man
                 break
 
     ended = period.ended(today)
-    if benefit.tracking == "manual":
+    if benefit.tracking == "manual" or (benefit.tracking == "inferred" and manual_used is None and not usages):
+        # no evidence either way: a ride the cash covered in full leaves nothing on any card, so this is unknown, not unused
         if manual_used is None:
             status = "manual"
         elif used >= cap:
@@ -194,6 +202,7 @@ class BenefitsEngine:
                 account_id = str(acct["id"])
                 rows = [t for t in transactions if str(t.get("source_id")) == account_id or str(t.get("destination_id")) == account_id]
                 items = classify_card(rows, account_id, acct.get("name", card.label), benefits, overrides)
+                items.extend(classify_usage(transactions, benefits))
                 for b in benefits:
                     attribute(b, items)
             all_classified[card.id] = items

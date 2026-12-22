@@ -108,7 +108,7 @@ class DashboardConfig(StrictModel):
 # benefits.yaml
 # --------------------------------------------------------------------------
 Period = Literal["monthly", "quarterly", "semiannual", "annual", "multi_year"]
-Tracking = Literal["matched", "credits_only", "manual"]
+Tracking = Literal["matched", "credits_only", "manual", "inferred"]
 
 
 class BenefitConfig(StrictModel):
@@ -126,6 +126,9 @@ class BenefitConfig(StrictModel):
     purchase_patterns: list[str] = []
     purchase_exclude_patterns: list[str] = []
     credit_patterns: list[str] = []
+    # inferred benefits: a charge at the merchant on any account during the period counts the benefit as used
+    usage_patterns: list[str] = []
+    usage_exclude_patterns: list[str] = []
     notes: str = ""
 
     @field_validator("period_caps", mode="before")

@@ -69,6 +69,7 @@ function EvidenceDrawer({ b, onClose, onWrong }: { b: BenefitOut; onClose: () =>
     statement_credit: "Statement credit",
     merchant_refund: "Merchant refund",
     credit_clawback: "Clawback",
+    usage: "Spent in app",
   };
   return (
     <Modal title={b.name} onClose={onClose} wide>
@@ -130,7 +131,17 @@ function EvidenceDrawer({ b, onClose, onWrong }: { b: BenefitOut; onClose: () =>
               <li key={e.journal_id} className="flex flex-wrap items-center gap-2 py-1.5 text-xs">
                 <span className="w-14 shrink-0 text-ink-400">{formatDateOnly(e.date)}</span>
                 <span className="w-24 shrink-0">
-                  <Chip tone={e.kind === "statement_credit" ? "good" : e.kind === "purchase" ? "neutral" : e.kind === "merchant_refund" ? "info" : "bad"}>
+                  <Chip
+                    tone={
+                      e.kind === "statement_credit" || e.kind === "usage"
+                        ? "good"
+                        : e.kind === "purchase"
+                          ? "neutral"
+                          : e.kind === "merchant_refund"
+                            ? "info"
+                            : "bad"
+                    }
+                  >
                     {kinds[e.kind] ?? e.kind}
                   </Chip>
                 </span>
@@ -146,7 +157,7 @@ function EvidenceDrawer({ b, onClose, onWrong }: { b: BenefitOut; onClose: () =>
                 <span className="w-16 shrink-0 text-right">
                   <Money open value={e.amount} />
                 </span>
-                {e.kind !== "purchase" && (
+                {e.kind !== "purchase" && e.kind !== "usage" && (
                   <button
                     type="button"
                     onClick={() => onWrong(e.journal_id)}
@@ -382,6 +393,7 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
       <ul className="mt-2 divide-y divide-ink-800">
         {periods.map((p) => {
           const used = p.manual_entry !== null;
+          const inferred = b.tracking === "inferred" && !used && p.status === "used";
           return (
             <li key={p.period_key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-xs">
               <span className="w-28 text-ink-300">{p.label}</span>
@@ -413,6 +425,7 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
                 }}
               />
               <Chip tone={statusTone(p.status)}>{statusLabel(p.status)}</Chip>
+              {inferred && <span className="text-[11px] text-ink-400">seen on an Uber charge</span>}
             </li>
           );
         })}
@@ -504,11 +517,14 @@ export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
       {env?.data && <Unclassified readOnly={readOnly} cardLabels={cardLabels} />}
       {env?.data && (
         <section className={`${PANEL_CLASS} p-4`}>
-          <h2 className="text-base font-semibold text-ink-200">Manual benefits</h2>
-          <p className="mb-3 text-xs text-ink-400">These credits never touch the card statement (Uber Cash lands in the Uber app), so mark them by hand.</p>
+          <h2 className="text-base font-semibold text-ink-200">Benefits that never post on the card</h2>
+          <p className="mb-3 text-xs text-ink-400">
+            Uber Cash lands in the Uber app and comes off the next ride or order, so a charge from Uber on any card that month marks it used. Tick a box or type
+            an amount to override what the engine inferred.
+          </p>
           <div className="grid gap-3 md:grid-cols-2">
             {env.data.cards
-              .flatMap((c) => c.benefits.filter((b) => b.tracking === "manual"))
+              .flatMap((c) => c.benefits.filter((b) => b.tracking === "manual" || b.tracking === "inferred"))
               .map((b) => (
                 <ManualRow key={b.id} b={b} readOnly={readOnly} />
               ))}

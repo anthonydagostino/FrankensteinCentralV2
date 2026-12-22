@@ -28,7 +28,7 @@ class Classified:
     amount: Decimal
     description: str
     account_name: str
-    kind: str  # purchase | merchant_refund | statement_credit | credit_clawback | payment | other | unclassified_deposit
+    kind: str  # purchase | merchant_refund | statement_credit | credit_clawback | payment | other | unclassified_deposit | usage
     benefit_id: str | None = None
     confidence: str | None = None  # high | medium | low
     eligible: bool = False
@@ -244,6 +244,34 @@ def classify_card(
         out.append(c)
 
     out.sort(key=lambda c: (c.date, c.journal_id))
+    return out
+
+
+def classify_usage(rows: list[dict[str, Any]], benefits: list[Benefit]) -> list[Classified]:
+    """Charges on any account that show an inferred benefit was spent in the merchant's app.
+
+    Uber Cash never posts on the card: it is loaded into the Uber account and comes off the next ride or order,
+    whichever card pays the rest. So a withdrawal that matches the benefit's usage patterns, from any account, is the
+    evidence that the month's cash was used. Each inferred benefit gets its own row for the same charge: two cards'
+    Uber Cash pool in one Uber account and one ride spends both.
+    """
+    inferred = [b for b in benefits if b.tracking == "inferred" and b.usage_patterns]
+    if not inferred:
+        return []
+    out: list[Classified] = []
+    for row in sorted(rows, key=lambda r: (str(r["date"])[:10], int(r.get("journal_id") or 0))):
+        if row.get("type") != "withdrawal":
+            continue
+        text = text_of(row)
+        for b in inferred:
+            if not b.matches_usage(text):
+                continue
+            c = _base(row, "usage", str(row.get("source_name") or ""))
+            c.benefit_id = b.id
+            c.confidence = "high"
+            c.eligible = b.is_active_on(c.date)
+            c.note = f"paid with {c.account_name}, {b.name} applied in the app" if c.account_name else f"{b.name} applied in the app"
+            out.append(c)
     return out
 
 
