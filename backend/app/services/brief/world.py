@@ -184,6 +184,10 @@ class DayFacts:
     def first_in_person(self, now: datetime) -> Event | None:
         return next((e for e in self.upcoming(now) if e.in_person and e.start > now), None)
 
+    def went_out(self, now: datetime) -> bool:
+        """An in-person event has already started today, so you are probably out."""
+        return any(e.in_person and e.start <= now for e in self.timed)
+
     @property
     def travel(self) -> list[Event]:
         return [e for e in self.events if e.travel]
@@ -292,27 +296,55 @@ class Departure:
     via: str | None
     delay_min: int
     cancelled: bool
+    track: str | None = None
 
 
 @dataclass
 class TransitFacts:
     origin: str
     outbound: list[Departure]
+    destination: str = "the city"
+    inbound: list[Departure] = field(default_factory=list)
 
     def latest_before(self, now: datetime, deadline: datetime) -> Departure | None:
         options = [d for d in self.outbound if not d.cancelled and now <= d.departs <= deadline]
         return max(options, key=lambda d: d.departs) if options else None
 
+    def cancelled_before(self, now: datetime, deadline: datetime) -> list[Departure]:
+        """Trains that would have made it but are cancelled: the ones worth a warning."""
+        return [d for d in self.outbound if d.cancelled and now <= d.departs <= deadline]
+
+    def next_home(self, now: datetime, count: int = 2) -> list[Departure]:
+        return [d for d in self.inbound if not d.cancelled and d.departs >= now][:count]
+
+    def cancelled_home(self, now: datetime, within: timedelta = timedelta(hours=2)) -> list[Departure]:
+        return [d for d in self.inbound if d.cancelled and now <= d.departs <= now + within]
+
+
+def _departures(rows: list[dict[str, Any]]) -> list[Departure]:
+    out = []
+    for raw in rows:
+        departs = parse_iso(raw.get("departs"))
+        if departs is not None:
+            out.append(Departure(departs, raw.get("via") or None, int(raw.get("delay_min") or 0), raw.get("state") == "cancelled", raw.get("track") or None))
+    return out
+
+
+def station_short(name: str | None, fallback: str) -> str:
+    """ "New York Penn Station" reads as "New York Penn" in a sentence."""
+    text = re.sub(r"\s+station$", "", str(name or "").strip(), flags=re.IGNORECASE)
+    return text or fallback
+
 
 def transit_facts(transit: dict[str, Any] | None) -> TransitFacts | None:
     if not transit:
         return None
-    rows = []
-    for raw in transit.get("outbound") or []:
-        departs = parse_iso(raw.get("departs"))
-        if departs is not None:
-            rows.append(Departure(departs, raw.get("via") or None, int(raw.get("delay_min") or 0), raw.get("state") == "cancelled"))
-    return TransitFacts(str((transit.get("from") or {}).get("name") or "home"), rows)
+    return TransitFacts(
+        station_short((transit.get("from") or {}).get("name"), "home"),
+        _departures(transit.get("outbound") or []),
+        station_short((transit.get("to") or {}).get("name"), "the city"),
+        _departures(transit.get("inbound") or []),
+    )
 
 
 @dataclass
@@ -414,6 +446,7 @@ class World:
     money: MoneyFacts | None
     attention: list[dict[str, Any]]
     workout_hint: str = "normal"  # from the life mode's reactions row
+    mode: str = "HOME"  # the life mode itself, for rules that depend on where you are
 
     @property
     def evening(self) -> bool:
@@ -450,6 +483,7 @@ def build_world(
     location: str | None,
     commute_min: int,
     workout_hint: str = "normal",
+    mode: str = "HOME",
 ) -> World:
     tz = local_tz()
     now_local = now.astimezone(tz)
@@ -477,4 +511,5 @@ def build_world(
         money=money_facts(finance, benefits),
         attention=list(attention),
         workout_hint=workout_hint,
+        mode=mode,
     )

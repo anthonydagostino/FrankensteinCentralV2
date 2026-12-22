@@ -35,7 +35,17 @@ def build_brief(
     """`reactions` is the current life mode's row (services/modes/reactions.py): sections to lead with, sections
     to drop (never the critical ones) and the workout hint the training rule adds."""
     reactions = reactions or {}
-    world = build_world(cache, finance, benefits, attention, now, location, commute_min, workout_hint=str(reactions.get("workout_hint") or "normal"))
+    world = build_world(
+        cache,
+        finance,
+        benefits,
+        attention,
+        now,
+        location,
+        commute_min,
+        workout_hint=str(reactions.get("workout_hint") or "normal"),
+        mode=str(reactions.get("mode") or "HOME"),
+    )
     drop = set(reactions.get("brief_drop") or [])
     items: list[dict[str, Any]] = []
     for rule in RULES:

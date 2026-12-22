@@ -63,12 +63,12 @@ def lockin(trained: bool = False, at_risk: bool = False, weighed: bool = True) -
     }
 
 
-def transit(*departs: datetime, delay: int = 0) -> dict:
+def transit(*departs: datetime, delay: int = 0, inbound: list[datetime] | None = None, track: str | None = None) -> dict:
     return {
         "from": {"code": "UV", "name": "Union"},
         "to": {"code": "NY", "name": "New York Penn Station"},
-        "outbound": [{"departs": d.isoformat(), "state": "on_time", "delay_min": delay, "via": None, "line": "RVL"} for d in departs],
-        "inbound": [],
+        "outbound": [{"departs": d.isoformat(), "state": "on_time", "delay_min": delay, "via": None, "line": "RVL", "track": track} for d in departs],
+        "inbound": [{"departs": d.isoformat(), "state": "on_time", "delay_min": 0, "via": None, "line": "RVL", "track": track} for d in inbound or []],
     }
 
 
@@ -259,12 +259,44 @@ def test_without_trains_the_commute_is_a_leave_by_time_and_remote_meetings_need_
 
 def test_cancelled_and_late_trains():
     standup = MORNING.replace(hour=9, minute=0)
-    t = transit(MORNING.replace(hour=7, minute=40), MORNING.replace(hour=7, minute=58), delay=4)
+    t = transit(MORNING.replace(hour=7, minute=40), MORNING.replace(hour=7, minute=58), delay=4, track="2")
     t["outbound"][1]["state"] = "cancelled"
     result = brief(cache_with(calendar=calendar(event("Standup", standup, location="Office")), transit=t))
+    # the 7:58 would have been the pick; it is cancelled, so take the 7:40 and hear why
     assert find(result, "commute")["title"] == "Take the 7:40 AM from Union"
-    assert find(result, "commute")["detail"] == "Standup at 9 AM. Running 4 min late. 40 min from now."
+    assert find(result, "commute")["detail"] == "Standup at 9 AM, track 2. Running 4 min late. The 7:58 AM is cancelled. 40 min from now."
     assert find(result, "commute")["tone"] == "warn"
+    # every train that makes it is cancelled: the leave-by time, with the cancellation named
+    only = transit(MORNING.replace(hour=7, minute=50))
+    only["outbound"][0]["state"] = "cancelled"
+    gone = find(brief(cache_with(calendar=calendar(event("Standup", standup, location="Office")), transit=only)), "commute")
+    assert gone["title"] == "Leave by 8 AM for Standup" and gone["detail"] == "Standup at 9 AM at Office. The 7:50 AM is cancelled. 60 min from now."
+    assert gone["tone"] == "warn" and gone["sources"] == ["calendar", "transit"]
+
+
+def test_the_trip_home_is_a_note_in_the_afternoon_of_a_day_you_went_in():
+    from app.services.modes.reactions import DEFAULTS, resolve
+
+    afternoon = MORNING.replace(hour=16, minute=30)
+    home = [afternoon.replace(minute=52), afternoon.replace(hour=17, minute=14), afternoon.replace(hour=17, minute=40)]
+    t = transit(inbound=home, track="7")
+    t["inbound"][1]["state"] = "cancelled"
+    t["inbound"][2]["delay_min"] = 6
+    t["inbound"][0]["via"] = "Newark Penn Station"
+    went_in = cache_with(calendar=calendar(event("Standup", MORNING.replace(hour=9, minute=30), location="Office")), transit=t)
+    note_ = find(brief(went_in, now=afternoon), "trip_home")
+    assert note_["kind"] == "note" and note_["title"] == "Home from New York Penn: 4:52 PM on track 7, then 5:40 PM on track 7"
+    assert note_["detail"] == "The 5:14 PM is cancelled. The 5:40 PM is running 6 min late. Change at Newark Penn Station."
+    assert note_["tone"] == "warn" and note_["sources"] == ["transit"]
+    # not in the morning, not on a day with no in-person event, unless the mode says you are at the office
+    assert find(brief(went_in), "trip_home") is None
+    stayed_home = cache_with(calendar=calendar(), transit=t)
+    assert find(brief(stayed_home, now=afternoon), "trip_home") is None
+    office = build_brief(stayed_home, None, None, [], afternoon.astimezone(UTC), "NYC", 60, reactions=resolve("OFFICE", DEFAULTS))
+    assert find(office, "trip_home")["title"].startswith("Home from New York Penn")
+    # a mode that drops the commute drops the trip home with it
+    wfh = build_brief(went_in, None, None, [], afternoon.astimezone(UTC), "NYC", 60, reactions=resolve("WFH", DEFAULTS))
+    assert find(wfh, "trip_home") is None
 
 
 def test_bedtime_comes_from_tomorrows_first_meeting_minus_commute_and_a_full_night():
