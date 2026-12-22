@@ -22,6 +22,7 @@ LOCATION_WINDOW_HOURS = 72
 
 Subscriber = Callable[[Decision, Decision | None], Coroutine[Any, Any, None] | None]
 CalendarProvider = Callable[[], tuple[list[CalendarMode], bool]]
+SuggestionProvider = Callable[[datetime], list[dict[str, Any]]]
 
 
 class ModeManager:
@@ -31,11 +32,13 @@ class ModeManager:
         self,
         db: Database,
         calendar: CalendarProvider | None = None,
+        suggestions: SuggestionProvider | None = None,
         spawn: Callable[[Coroutine[Any, Any, Any]], None] | None = None,
         clock: Callable[[], datetime] = utcnow,
     ) -> None:
         self.db = db
         self._calendar = calendar or (lambda: ([], False))
+        self._suggestions = suggestions or (lambda _now: [])
         self._spawn = spawn
         self._clock = clock
         self._subscribers: list[Subscriber] = []
@@ -164,10 +167,15 @@ class ModeManager:
             "override": None
             if o is None or (o.expires_at is not None and o.expires_at <= now)
             else {"mode": o.mode, "set_at": iso(o.set_at), "expires_at": iso(o.expires_at), "until": o.until},
+            "suggestions": self._suggestions(now),
             "modes": list(MODES),
             "manual_only": ["SICK"],
             "settings": self.settings().payload(),
         }
+
+    def on_calendar_sync(self) -> None:
+        """Scheduler hook: the calendar module refreshed, so the tagged events may have changed."""
+        self.evaluate("calendar")
 
     # ---- the loop: every five minutes, or sooner when the decision says it will change
     async def loop(self) -> None:

@@ -415,3 +415,137 @@ def test_kiosk_may_read_but_not_override(tmp_path):
     c.get(f"/kiosk?token={get_settings().kiosk_token}", follow_redirects=False)
     assert c.get("/api/mode").status_code == 200
     assert c.post("/api/mode/override", json={"mode": "SICK"}).status_code == 403
+
+
+# ---- phase 2: calendar tags
+
+
+def _ev(title, start, end, all_day=False, description=None, location=None, id=None):
+    return {
+        "id": id or f"{title}@{start.isoformat()}",
+        "title": title,
+        "description": description,
+        "location": location,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "all_day": all_day,
+    }
+
+
+def _payload(*events):
+    """Shape of the calendar module's payload: the same event listed under every day it touches."""
+    days = {}
+    for e in events:
+        days.setdefault(e["start"][:10], []).append(e)
+        days.setdefault(e["end"][:10], []).append(e)
+    return {"days": [{"date": d, "events": evs} for d, evs in sorted(days.items())]}
+
+
+def test_tags_match_whole_words_in_title_or_description_ignoring_case():
+    from app.services.modes.calendar_tags import tagged_events, unique_events
+
+    mon = date(2027, 2, 1)
+    events = unique_events(
+        _payload(
+            _ev("Client visit #WorkTrip", at(mon, 9), at(mon, 17)),
+            _ev("Quiet day", at(mon, 8), at(mon, 12), description="no meetings, #wfh"),
+            _ev("Hashtag soup #wfhx", at(mon, 8), at(mon, 12)),
+            _ev("wfh without the hash", at(mon, 8), at(mon, 12)),
+            _ev("Twice listed", at(mon, 8), at(mon + timedelta(days=1), 12), description="#office", id="same"),
+        )
+    )
+    assert len(events) == 5  # the two-day event appears once
+    tagged = tagged_events(events, S)
+    assert sorted((c.mode, c.title) for c in tagged) == [("OFFICE", "Twice listed"), ("WFH", "Quiet day"), ("WORK_TRAVEL", "Client visit #WorkTrip")]
+
+
+def test_all_day_event_keeps_the_exclusive_end_and_ends_the_mode_on_time():
+    from app.services.modes.calendar_tags import tagged_events
+
+    tue = date(2027, 2, 2)
+    out = tagged_events([_ev("Beach week #vacation", at(tue, 0), at(date(2027, 2, 5), 0), all_day=True)], S)
+    assert out[0].all_day and out[0].end == at(date(2027, 2, 5), 0)
+    assert run(at(date(2027, 2, 4), 23, 59), calendar=tuple(out)).mode == "VACATION"
+    assert run(at(date(2027, 2, 5), 0, 0), calendar=tuple(out)).mode != "VACATION"
+
+
+def test_renamed_tags_in_settings_are_honored():
+    from app.services.modes.calendar_tags import tagged_events
+
+    custom = load_mode_settings('{"tags": {"wfh": "#remote"}}')
+    mon = date(2027, 2, 1)
+    assert [c.mode for c in tagged_events([_ev("Remote day #remote", at(mon, 8), at(mon, 18))], custom)] == ["WFH"]
+    assert tagged_events([_ev("Old tag #wfh", at(mon, 8), at(mon, 18))], custom) == []
+
+
+def test_untagged_trip_is_suggested_not_switched():
+    from app.services.modes.calendar_tags import trip_suggestions
+
+    now = at(date(2027, 1, 10), 12)
+    events = [
+        _ev("Flight to Lisbon", at(date(2027, 1, 15), 0), at(date(2027, 1, 19), 0), all_day=True, location="Lisbon"),
+        _ev("Offsite in Denver, client workshop", at(date(2027, 1, 20), 0), at(date(2027, 1, 23), 0), all_day=True, location="Denver"),
+        _ev("Long weekend, no location", at(date(2027, 1, 28), 0), at(date(2027, 1, 31), 0), all_day=True),  # nothing says travel
+        _ev("Dentist", at(date(2027, 1, 12), 9), at(date(2027, 1, 12), 10)),
+        _ev("Trip to the cape", at(date(2026, 12, 1), 0), at(date(2026, 12, 4), 0), all_day=True),  # already over
+        _ev("Hotel in Boston #worktrip", at(date(2027, 1, 25), 0), at(date(2027, 1, 27), 0), all_day=True),  # tagged: handled, not suggested
+    ]
+    s = trip_suggestions(events, S, now)
+    assert [(x["title"], x["mode"], x["through"]) for x in s] == [
+        ("Flight to Lisbon", "VACATION", "2027-01-18"),
+        ("Offsite in Denver, client workshop", "WORK_TRAVEL", "2027-01-22"),
+    ]
+    # the engine never switches on a suggestion: only the tagged event counts
+    from app.services.modes.calendar_tags import tagged_events
+
+    assert run(at(date(2027, 1, 16), 12), calendar=tuple(tagged_events(events, S))).mode == "HOME"
+
+
+def test_from_cache_marks_stale_after_a_failed_sync_and_keeps_the_events(tmp_path):
+    from app.cache import Cache
+    from app.services.modes.calendar_tags import from_cache
+
+    cache = Cache(Database(str(tmp_path / "c.db")))
+    assert from_cache(cache, S) == ([], False)
+    mon = date(2027, 2, 1)
+    cache.set_ok("calendar", _payload(_ev("Home day #wfh", at(mon, 0), at(mon + timedelta(days=1), 0), all_day=True)))
+    modes, stale = from_cache(cache, S)
+    assert [c.mode for c in modes] == ["WFH"] and stale is False
+    cache.set_error("calendar", "feed Personal: HTTP 503")
+    modes, stale = from_cache(cache, S)
+    assert [c.mode for c in modes] == ["WFH"] and stale is True
+    d = run(at(mon, 9), calendar=tuple(modes), calendar_stale=stale)
+    assert d.mode == "WFH" and d.reason == "on the calendar: Home day #wfh, using stale calendar data"
+
+
+def test_manager_reevaluates_on_calendar_sync(tmp_path):
+    db = Database(str(tmp_path / "m.db"))
+    clock = [at(date(2027, 2, 1), 9)]
+    feed: list[CalendarMode] = []
+    m = ModeManager(
+        db, calendar=lambda: (list(feed), False), suggestions=lambda _now: [{"title": "x", "mode": "VACATION", "through": "2027-02-05"}], clock=lambda: clock[0]
+    )
+    assert m.evaluate("startup").mode == "OFFICE"
+    feed.append(CalendarMode("WORK_TRAVEL", "Client visit #worktrip", at(date(2027, 2, 1), 8), at(date(2027, 2, 2), 0), False))
+    m.on_calendar_sync()
+    assert m.current is not None and m.current.mode == "WORK_TRAVEL" and m.last_trigger == "calendar"
+    assert sorted(h["mode"] for h in m.history()) == ["OFFICE", "WORK_TRAVEL"]
+    assert m.status()["suggestions"][0]["title"] == "x"
+
+
+def test_mode_route_reads_tags_from_the_calendar_cache(client):
+    state = app.state.fc
+    mon = date(2027, 2, 1)
+    state.cache.set_ok(
+        "calendar",
+        _payload(
+            _ev("Beach week #vacation", at(mon, 0), at(date(2027, 2, 5), 0), all_day=True),
+            _ev("Flight to Lisbon", at(date(2027, 3, 1), 0), at(date(2027, 3, 4), 0), all_day=True, location="Lisbon"),
+        ),
+    )
+    assert "calendar" in state.scheduler.after_success and state.modes.on_calendar_sync in state.scheduler.after_success["calendar"]
+    state.modes.on_calendar_sync()
+    body = client.get("/api/mode").json()["data"]
+    assert body["suggestions"][0]["title"] == "Flight to Lisbon" and body["suggestions"][0]["mode"] == "VACATION"
+    state.cache.set_ok("calendar", {"days": []})
+    state.modes.on_calendar_sync()

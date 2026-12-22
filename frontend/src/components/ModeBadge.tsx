@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useMode, useModeOverride } from "../api/hooks";
 import type { ModeName, OverrideUntil } from "../api/types";
 import { Modal } from "./Modal";
-import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, badgeText, defaultExpiry, modeTone } from "../lib/modes";
+import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
 
 const TONE_CLASS: Record<string, string> = {
   neutral: "border-ink-600 bg-ink-800/70 text-ink-200",
@@ -83,6 +83,35 @@ function ModeSheet({ onClose }: { onClose: () => void }) {
         <p className="mt-0.5 text-xs text-ink-500">
           Next check: {new Date(data.next_change_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}
         </p>
+      )}
+      {data.suggestions.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-1.5 text-[11px] uppercase tracking-wide text-ink-500">Looks like a trip</div>
+          <ul className="space-y-2">
+            {data.suggestions.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-800/60 px-3 py-2 text-sm text-ink-200">
+                <span className="w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate">{suggestionText(s)}</span>
+                {(["WORK_TRAVEL", "VACATION"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    disabled={set.isPending}
+                    onClick={() => {
+                      setPulse(s.id + m);
+                      set.mutate({ mode: m, until: "date", date: s.through }, { onSuccess: onClose });
+                    }}
+                    className={`h-10 rounded-lg border px-3 text-xs ${m === s.mode ? "border-accent/50 bg-accent/10 text-accent" : "border-ink-700 bg-ink-900/60 text-ink-300 hover:bg-ink-700"} ${pulse === s.id + m ? "confirm-pulse" : ""}`}
+                  >
+                    {MODE_LABEL[m]}
+                  </button>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-ink-500">
+            Untagged events never switch the mode on their own. Add #worktrip or #vacation to the event to make it automatic.
+          </p>
+        </div>
       )}
       <div className="mt-4">
         <div className="mb-1.5 text-[11px] uppercase tracking-wide text-ink-500">For how long</div>

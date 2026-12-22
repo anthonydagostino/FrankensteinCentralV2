@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Building2, Home, Laptop, Plane, Tent, Thermometer, TreePalm } from "lucide-react";
-import type { ModeData, ModeName, OverrideUntil } from "../api/types";
+import type { ModeData, ModeName, ModeSuggestion, OverrideUntil } from "../api/types";
 import type { ChipTone } from "../components/Bars";
 
 export const MODE_LABEL: Record<ModeName, string> = {
@@ -46,4 +46,12 @@ export const EXPIRY_OPTIONS: { key: OverrideUntil; label: string }[] = [
 /** The expiry a mode gets when none was chosen: SICK runs to the end of the day, everything else four hours. */
 export function defaultExpiry(mode: ModeName): OverrideUntil {
   return mode === "SICK" ? "end_of_day" : "4h";
+}
+
+/** "Flight to Lisbon, Jan 15 to Jan 18" for a span, "Flight to Lisbon, Jan 15" for one day. */
+export function suggestionText(s: ModeSuggestion): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: s.all_day ? "UTC" : undefined });
+  const first = s.all_day ? fmt(s.start.slice(0, 10) + "T12:00:00Z") : fmt(s.start);
+  const last = fmt(s.through + "T12:00:00Z");
+  return first === last ? `${s.title}, ${first}` : `${s.title}, ${first} to ${last}`;
 }

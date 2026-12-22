@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeSettings } from "../api/types";
 import { ModeBadge } from "../components/ModeBadge";
-import { EXPIRY_OPTIONS, MODE_LABEL, badgeText, defaultExpiry, modeTone } from "../lib/modes";
+import { EXPIRY_OPTIONS, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
 
 const settings: ModeSettings = {
   timezone: "America/New_York",
@@ -39,6 +39,7 @@ function mode(extra: Partial<ModeData> = {}): Envelope<ModeData> {
     evaluated_at: "2027-02-01T14:00:00Z",
     trigger: "location",
     override: null,
+    suggestions: [],
     modes: ["HOME", "OFFICE", "WFH", "WORK_TRAVEL", "WEEKEND_AWAY", "VACATION", "SICK"],
     manual_only: ["SICK"],
     settings,
@@ -160,5 +161,35 @@ describe("ModeBadge", () => {
     fireEvent.click(screen.getByText("Back to automatic"));
     await waitFor(() => expect(calls.length).toBe(1));
     expect(calls[0]).toEqual({ url: "/api/mode/override", method: "DELETE" });
+  });
+
+  it("a trip the calendar hints at is offered, and one tap sets the mode through its last day", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (!init?.method) return new Response(JSON.stringify(mode()), { status: 200 });
+        calls.push(init.body as string);
+        return new Response(JSON.stringify(mode({ mode: "VACATION", source: "manual" })), { status: 200 });
+      }),
+    );
+    const lisbon = {
+      id: "lisbon",
+      title: "Flight to Lisbon",
+      start: "2027-01-15T00:00:00-05:00",
+      end: "2027-01-19T00:00:00-05:00",
+      all_day: true,
+      mode: "VACATION" as const,
+      through: "2027-01-18",
+    };
+    expect(suggestionText(lisbon)).toBe("Flight to Lisbon, Jan 15 to Jan 18");
+    mount(mode({ suggestions: [lisbon] }));
+    fireEvent.click(screen.getByLabelText(/Life mode/));
+    expect(screen.getByText("Looks like a trip")).toBeTruthy();
+    expect(screen.getByText("Flight to Lisbon, Jan 15 to Jan 18")).toBeTruthy();
+    const buttons = screen.getAllByRole("button", { name: "Vacation" });
+    fireEvent.click(buttons[0]);
+    await waitFor(() => expect(calls.length).toBe(1));
+    expect(JSON.parse(calls[0])).toEqual({ mode: "VACATION", until: "date", date: "2027-01-18" });
   });
 });
