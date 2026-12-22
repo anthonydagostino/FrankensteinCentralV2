@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   useAttention,
-  useBenefits,
+  useBenefitsSummary,
   useBrief,
   useBucket,
   useCalendar,
@@ -57,8 +57,8 @@ import { PANEL_CLASS, attentionClass, briefHue } from "../lib/ui";
 import { useNow } from "../lib/useNow";
 import { TZ } from "../lib/format";
 import { formatInTimeZone } from "date-fns-tz";
-import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, YAxis } from "recharts";
 import { ProgressBar } from "../components/Bars";
+import { MiniBars, Sparkline } from "../components/Spark";
 
 /** A panel that never grows the page: content past its box is clipped, not scrolled. */
 function Panel({
@@ -165,21 +165,7 @@ function OuraPanel({ data }: { data: OuraData }) {
       </div>
       {data.series.length > 1 && (
         <div className="h-16" aria-label="Readiness, 14 days">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data.series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-              <YAxis domain={[40, 100]} hide />
-              <Area
-                type="monotone"
-                dataKey="readiness_score"
-                stroke="#dfe3e8"
-                fill="#dfe3e8"
-                fillOpacity={0.15}
-                strokeWidth={1.5}
-                isAnimationActive={false}
-                connectNulls
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          <Sparkline values={data.series.map((d) => d.readiness_score)} min={40} max={100} />
         </div>
       )}
       <div className="rounded-lg bg-ink-800/50 px-3 py-2" aria-label="Health signals">
@@ -298,7 +284,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const weather = useWeather(config?.selected_location);
   const finance = useFinance();
   const training = useTraining();
-  const benefits = useBenefits();
+  const benefits = useBenefitsSummary();
   const transit = useTransit();
   const subway = useSubway();
   const bucket = useBucket();
@@ -516,11 +502,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
               </div>
               {money.daily.length > 1 && (
                 <div className="min-h-0 flex-1 py-3" aria-label="Daily spend this month">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={money.daily} margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap="20%">
-                      <Bar dataKey="amount" fill="#dfe3e8" fillOpacity={0.55} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <MiniBars values={money.daily.map((d) => d.amount)} />
                 </div>
               )}
               <div className="grid grid-cols-3 gap-3">

@@ -1,8 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useBenefits } from "../api/hooks";
-import type { BenefitCard, BenefitOut, BenefitsData } from "../api/types";
+import { useBenefitsSummary } from "../api/hooks";
+import type { BenefitSummaryCard, BenefitSummaryRow, BenefitsSummary } from "../api/types";
 import { Chip, SplitBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { FeeOffset } from "../components/FeeOffset";
@@ -10,7 +10,7 @@ import { Money } from "../components/Money";
 import { sortBenefits } from "../lib/benefits";
 import { pct } from "../lib/format";
 
-function Row({ b, large }: { b: BenefitOut; large?: boolean }) {
+function Row({ b, large }: { b: BenefitSummaryRow; large?: boolean }) {
   const c = b.current;
   if (!c) return null;
   const used = pct(c.used, c.cap);
@@ -37,7 +37,7 @@ function Row({ b, large }: { b: BenefitOut; large?: boolean }) {
   );
 }
 
-function CardBlock({ card, large }: { card: BenefitCard; large?: boolean }) {
+function CardBlock({ card, large }: { card: BenefitSummaryCard; large?: boolean }) {
   const [showUsed, setShowUsed] = useState(false);
   const { active, used } = useMemo(() => {
     const sorted = sortBenefits(card.benefits.filter((b) => b.current));
@@ -73,7 +73,7 @@ function CardBlock({ card, large }: { card: BenefitCard; large?: boolean }) {
   );
 }
 
-export function BenefitsCompactBody({ data, large }: { data: BenefitsData; large?: boolean }) {
+export function BenefitsCompactBody({ data, large }: { data: BenefitsSummary; large?: boolean }) {
   return (
     <div className="space-y-4">
       {data.cards.map((card) => (
@@ -84,7 +84,7 @@ export function BenefitsCompactBody({ data, large }: { data: BenefitsData; large
 }
 
 export function BenefitsWidget({ kiosk }: { kiosk?: boolean }) {
-  const q = useBenefits();
+  const q = useBenefitsSummary();
   return (
     <Card
       title="Amex benefits"

@@ -296,10 +296,16 @@ class AppState:
         )
         return result
 
-    def benefits_public(self, year: int | None = None) -> dict[str, Any] | None:
-        """The benefits view without the internal classification rows."""
+    def benefits_public(self, year: int | None = None, compact: bool = False) -> dict[str, Any] | None:
+        """The benefits view without the internal classification rows; compact also drops each benefit's history and evidence."""
         result = self.benefits(year)
-        return strip_internal(result) if result else None
+        if not result:
+            return None
+        public = strip_internal(result)
+        if compact:
+            slim = [{**c, "benefits": [{k: v for k, v in b.items() if k not in ("history", "evidence")} for b in c["benefits"]]} for c in public["cards"]]
+            public = {**public, "cards": slim}
+        return public
 
     def finance_summary(self) -> dict[str, Any] | None:
         """Finance summary view, memoized to the minute (freshness hours are reported to one decimal)."""

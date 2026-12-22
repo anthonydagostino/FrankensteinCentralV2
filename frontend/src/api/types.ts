@@ -249,6 +249,10 @@ export interface BenefitCard {
   still_available: string;
   benefits: BenefitOut[];
 }
+/** What `?compact=1` answers with: the dashboard and the kiosk read neither the history nor the evidence. */
+export type BenefitSummaryRow = Omit<BenefitOut, "history" | "evidence">;
+export type BenefitSummaryCard = Omit<BenefitCard, "benefits"> & { benefits: BenefitSummaryRow[] };
+export type BenefitsSummary = Omit<BenefitsData, "cards"> & { cards: BenefitSummaryCard[] };
 export interface BenefitsData {
   year: number;
   today: string;

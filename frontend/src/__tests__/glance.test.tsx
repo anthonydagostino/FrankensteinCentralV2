@@ -560,7 +560,7 @@ const seedAll = (qc: QueryClient) => {
   qc.setQueryData(["weather", undefined], env("weather", weather));
   qc.setQueryData(["finance"], env("finance", finance));
   qc.setQueryData(["lockin"], env("lockin", training));
-  qc.setQueryData(["benefits", undefined], env("benefits", benefits));
+  qc.setQueryData(["benefits", "summary"], env("benefits", benefits));
   qc.setQueryData(["plex"], env("plex", plex));
   qc.setQueryData(["vault"], env("vault", vault));
   qc.setQueryData(["containers"], env("containers", containers));

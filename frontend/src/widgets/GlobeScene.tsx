@@ -153,8 +153,8 @@ export default function GlobeScene({ visits, selectedId, onSelect, onPick, width
       width={width}
       height={height}
       backgroundColor="rgba(0,0,0,0)"
-      globeImageUrl="/globe/earth-blue-marble.jpg"
-      bumpImageUrl="/globe/earth-topology.png"
+      globeImageUrl="/globe/earth-blue-marble.webp"
+      bumpImageUrl="/globe/earth-topology.webp"
       showAtmosphere
       atmosphereColor="#8fb8ff"
       atmosphereAltitude={0.16}

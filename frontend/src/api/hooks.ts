@@ -3,6 +3,7 @@ import { getJson, sendJson } from "./client";
 import type {
   AttentionData,
   BenefitsData,
+  BenefitsSummary,
   BriefData,
   BucketData,
   BucketItem,
@@ -95,6 +96,7 @@ export const useTransactions = (limit = 15) =>
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
 export const useCards = () => useEnvelope<{ cards: CardData[] }>(["cards"], "/api/cards", 5 * MIN);
 export const useBenefits = (year?: number) => useEnvelope<BenefitsData>(["benefits", year], `/api/benefits${year ? `?year=${year}` : ""}`, 5 * MIN);
+export const useBenefitsSummary = () => useEnvelope<BenefitsSummary>(["benefits", "summary"], "/api/benefits?compact=1", 5 * MIN);
 export const useUnclassified = (enabled = true) => useEnvelope<UnclassifiedData>(["unclassified"], "/api/benefits/unclassified", 5 * MIN, enabled);
 export const usePlex = () => useEnvelope<PlexData>(["plex"], "/api/plex", 30_000);
 export const useTraining = () => useEnvelope<TrainingData>(["lockin"], "/api/lockin", 2 * MIN);

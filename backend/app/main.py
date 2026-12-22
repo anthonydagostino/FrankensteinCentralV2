@@ -7,10 +7,13 @@ import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.types import Receive, Scope, Send
 
 from . import auth as authlib
 from .cache import Cache
@@ -161,19 +164,50 @@ async def security_headers(request: Request, call_next: Callable[[Request], Awai
     return response
 
 
+# The chat streams word by word and compression would hold words back; images are compressed already.
+UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/globe/")
+
+
+class Compress(GZipMiddleware):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith(UNCOMPRESSED):
+            await self.app(scope, receive, send)
+        else:
+            await super().__call__(scope, receive, send)
+
+
+app.add_middleware(Compress, minimum_size=1000, compresslevel=5)
+
+
+class CachedFiles(StaticFiles):
+    """Static files the browser may keep. Only files that exist get the header, never a 404."""
+
+    def __init__(self, directory: Path, cache_control: str) -> None:
+        super().__init__(directory=directory)
+        self.cache_control = cache_control
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = self.cache_control
+        return response
+
+
 def mount_static(application: FastAPI) -> None:
     settings = get_settings()
-    static_dir: Path = settings.static_dir
+    static_dir: Path = settings.static_dir.resolve()
     index = static_dir / "index.html"
     if (static_dir / "assets").exists():
-        application.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+        # the names carry a hash of the content, so a file never changes under its name
+        application.mount("/assets", CachedFiles(static_dir / "assets", "public, max-age=31536000, immutable"), name="assets")
+    if (static_dir / "globe").exists():
+        application.mount("/globe", CachedFiles(static_dir / "globe", "public, max-age=604800"), name="globe")
 
     @application.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str, request: Request) -> Response:
         if full_path.startswith("api/"):
             return JSONResponse({"detail": "Not found"}, status_code=404)
         candidate = (static_dir / full_path).resolve()
-        if full_path and candidate.is_relative_to(static_dir.resolve()) and candidate.is_file():
+        if full_path and candidate.is_relative_to(static_dir) and candidate.is_file():
             return FileResponse(candidate)
         page = full_path.rstrip("/")
         if page in KIOSK_PAGES and "token" in request.query_params:
@@ -187,7 +221,7 @@ def mount_static(application: FastAPI) -> None:
                 return response
         if not index.exists():
             return JSONResponse({"detail": "Frontend not built. Run npm run build in frontend/."}, status_code=503)
-        # index.html must revalidate so a new build reaches the kiosk; hashed assets under /assets cache freely
+        # index.html must revalidate so a new build reaches the kiosk; the mounts above set their own caching
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 

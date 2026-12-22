@@ -1,5 +1,5 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { Suspense, lazy, useCallback, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError, sendJson } from "./api/client";
 import type { PublicConfig } from "./api/types";
@@ -11,15 +11,17 @@ import { readViewMode } from "./lib/glance";
 import { applyBackdrop } from "./lib/ui";
 import { useWide } from "./lib/useMedia";
 import { PrivacyProvider } from "./lib/privacy";
-import { BenefitsPage } from "./pages/Benefits";
-import { ChatPage } from "./pages/Chat";
-import { Dashboard } from "./pages/Dashboard";
-import { GlancePage } from "./pages/Glance";
-import { FitnessPage } from "./pages/Fitness";
-import { ModesPage } from "./pages/Modes";
 import { KioskFrame } from "./pages/Kiosk";
 import { LoginPage } from "./pages/Login";
-import { SettingsPage } from "./pages/Settings";
+
+// Each page is its own download, so the login page and the kiosk never fetch the charts, chat or settings code.
+const BenefitsPage = lazy(() => import("./pages/Benefits").then((m) => ({ default: m.BenefitsPage })));
+const ChatPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatPage })));
+const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
+const GlancePage = lazy(() => import("./pages/Glance").then((m) => ({ default: m.GlancePage })));
+const FitnessPage = lazy(() => import("./pages/Fitness").then((m) => ({ default: m.FitnessPage })));
+const ModesPage = lazy(() => import("./pages/Modes").then((m) => ({ default: m.ModesPage })));
+const SettingsPage = lazy(() => import("./pages/Settings").then((m) => ({ default: m.SettingsPage })));
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
@@ -68,7 +70,9 @@ function KioskGate() {
   return (
     <PrivacyProvider initial={config.data?.privacy.kiosk_hide_amounts ?? true}>
       <KioskFrame>
-        <GlancePage config={config.data} />
+        <Suspense fallback={<div className="p-8 text-ink-400">Starting kiosk</div>}>
+          <GlancePage config={config.data} />
+        </Suspense>
       </KioskFrame>
     </PrivacyProvider>
   );
@@ -96,17 +100,19 @@ function Shell() {
   const readOnly = me.data.read_only;
   const cfg = config.data;
   const routes = (
-    <Routes>
-      <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
-      <Route path="/glance" element={<GlancePage config={cfg} />} />
-      <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
-      <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
-      <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
-      <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
-      <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
-      <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
+      <Routes>
+        <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
+        <Route path="/glance" element={<GlancePage config={cfg} />} />
+        <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
+        <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
+        <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+        <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
+        <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
+        <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
   return (
     <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
