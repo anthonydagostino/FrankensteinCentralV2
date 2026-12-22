@@ -11,16 +11,25 @@ export function useNow(intervalMs = 1000): Date {
   return now;
 }
 
+/** Which period of the clock this is, counted just past the mark: on the mark itself a rounded value could go either way. */
+const periodOf = (periodMs: number) => Math.floor((Date.now() - 50) / periodMs);
+
 /**
- * A Date that refreshes on the clock, each time a whole `periodMs` begins, so every screen changes at the same moment.
- * It fires just past the mark: a rounded value sits exactly between two answers on the mark itself.
+ * A Date that refreshes on the clock, when a new `periodMs` has begun. It looks every second but redraws only on a change,
+ * so it is right within a second of a laptop waking up, which one long timer would not be.
  */
 export function useClock(periodMs: number): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setTimeout(() => setNow(new Date()), periodMs - (Date.now() % periodMs) + 50);
-    return () => clearTimeout(id);
-  }, [now, periodMs]);
+    let seen = periodOf(periodMs);
+    const id = setInterval(() => {
+      const period = periodOf(periodMs);
+      if (period === seen) return;
+      seen = period;
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [periodMs]);
   return now;
 }
 

@@ -30,7 +30,7 @@ export function VaultWidget() {
               {backup && !backup.available && <div className="text-xs text-amber-300">{backup.error}</div>}
               <div className="mt-2 flex items-center gap-2">
                 {d.public_url && (
-                  <OpenLink href={d.public_url}>
+                  <OpenLink href={d.public_url} target="_blank">
                     <KeyRound size={14} /> Open Vault
                   </OpenLink>
                 )}

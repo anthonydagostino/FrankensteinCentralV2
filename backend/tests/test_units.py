@@ -3,9 +3,13 @@ from __future__ import annotations
 import logging
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
+
+import pytest
+import yaml
 
 from app.cache import Cache
-from app.config_loader import Benefit
+from app.config_loader import Benefit, ConfigError, load_benefits_catalog
 from app.db import Database
 from app.integrations.base import load_fixture
 from app.integrations.calendar_ics import build_output, parse_feed
@@ -334,3 +338,13 @@ def test_cache_drops_data_from_other_mode(tmp_path):
     same = Cache(Database(tmp_path / "c.db"))
     same.configure("docker", 15, True, source="mock")
     assert same.data("docker") == {"x": 1}
+
+
+def test_a_benefit_pattern_that_is_not_text_names_its_key(tmp_path):
+    path = tmp_path / "benefits.yaml"
+    text = (Path(__file__).resolve().parents[2] / "config" / "benefits.yaml").read_text(encoding="utf-8")
+    raw = yaml.safe_load(text)
+    raw["benefits"][0]["purchase_patterns"] = [1234]
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ConfigError, match=r"benefits\.0\.purchase_patterns\.0.*valid string"):
+        load_benefits_catalog(path)

@@ -100,22 +100,22 @@ export const usePublicConfig = (enabled = true) =>
     enabled,
   });
 
-// Slow sources are polled as often as the backend refreshes them (interval_seconds of each integration). The calendar,
-// trains, subway, attention and brief are polled faster, because they show minutes that count down.
+// How often a page asks. Slow sources are asked a little more often than the backend refreshes them, so their cards stay
+// under the age that adds an "Updated" line (lib/freshness.ts). The calendar, trains, subway, attention and brief are polled faster, because they show minutes that count down.
 export const useAttention = (location?: string) => useEnvelope<AttentionData>(["attention", location], withLocation("/api/attention", location), MIN);
-export const useWeather = (location?: string) => useEnvelope<WeatherData>(["weather", location], withLocation("/api/weather", location), 5 * MIN);
+export const useWeather = (location?: string) => useEnvelope<WeatherData>(["weather", location], withLocation("/api/weather", location), 3 * MIN);
 export const useCalendar = (days = 7) => useEnvelope<CalendarData>(["calendar", days], `/api/calendar?days=${days}`, 2 * MIN);
-export const useFinance = () => useEnvelope<FinanceSummary>(["finance"], "/api/finance/summary", 10 * MIN);
+export const useFinance = () => useEnvelope<FinanceSummary>(["finance"], "/api/finance/summary", 5 * MIN);
 export const useTransactions = (limit = 15) =>
-  useEnvelope<{ transactions: TransactionRow[] }>(["transactions", limit], `/api/finance/transactions?limit=${limit}`, 10 * MIN);
-export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 10 * MIN);
-export const useCards = () => useEnvelope<{ cards: CardData[] }>(["cards"], "/api/cards", 10 * MIN);
-export const useBenefits = (year?: number) => useEnvelope<BenefitsData>(["benefits", year], `/api/benefits${year ? `?year=${year}` : ""}`, 10 * MIN);
-export const useBenefitsSummary = () => useEnvelope<BenefitsSummary>(["benefits", "summary"], "/api/benefits?compact=1", 10 * MIN);
-export const useUnclassified = (enabled = true) => useEnvelope<UnclassifiedData>(["unclassified"], "/api/benefits/unclassified", 10 * MIN, enabled);
+  useEnvelope<{ transactions: TransactionRow[] }>(["transactions", limit], `/api/finance/transactions?limit=${limit}`, 5 * MIN);
+export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
+export const useCards = () => useEnvelope<{ cards: CardData[] }>(["cards"], "/api/cards", 5 * MIN);
+export const useBenefits = (year?: number) => useEnvelope<BenefitsData>(["benefits", year], `/api/benefits${year ? `?year=${year}` : ""}`, 5 * MIN);
+export const useBenefitsSummary = () => useEnvelope<BenefitsSummary>(["benefits", "summary"], "/api/benefits?compact=1", 5 * MIN);
+export const useUnclassified = (enabled = true) => useEnvelope<UnclassifiedData>(["unclassified"], "/api/benefits/unclassified", 5 * MIN, enabled);
 export const usePlex = () => useEnvelope<PlexData>(["plex"], "/api/plex", 30_000);
-export const useTraining = () => useEnvelope<TrainingData>(["lockin"], "/api/lockin", 5 * MIN);
-export const useFitness = () => useEnvelope<FitnessData>(["fitness"], "/api/fitness", 5 * MIN);
+export const useTraining = () => useEnvelope<TrainingData>(["lockin"], "/api/lockin", 3 * MIN);
+export const useFitness = () => useEnvelope<FitnessData>(["fitness"], "/api/fitness", 3 * MIN);
 export const useFitnessSettings = () =>
   useQuery<FitnessSettings>({ queryKey: ["fitness-settings"], queryFn: () => getJson<FitnessSettings>("/api/fitness/settings") });
 export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"], queryFn: () => getJson<MuscleMap>("/api/fitness/muscle-map") });

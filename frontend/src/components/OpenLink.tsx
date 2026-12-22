@@ -1,8 +1,8 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** The "Open Plex" button at the edge of a card: leaves the dashboard for the service itself. */
-export function OpenLink({ href, target = "_blank", className = "", children }: { href: string; target?: string; className?: string; children: ReactNode }) {
+/** The "Open Plex" button at the edge of a card: leaves the dashboard for the service itself. `target` is left out for an app link (plezy://), which must not open a tab. */
+export function OpenLink({ href, target, className = "", children }: { href: string; target?: string; className?: string; children: ReactNode }) {
   return (
     <a
       href={href}

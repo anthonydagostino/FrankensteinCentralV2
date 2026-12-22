@@ -115,7 +115,15 @@ Tracking = Literal["matched", "credits_only", "manual"]
 
 
 Amount = Annotated[Decimal, AfterValidator(money)]
-Patterns = list[Annotated[re.Pattern[str], BeforeValidator(compile_pattern)]]  # an invalid regex matches literally
+
+
+def _pattern(value: Any) -> re.Pattern[str]:
+    if not isinstance(value, str):
+        raise ValueError("Input should be a valid string")
+    return compile_pattern(value)
+
+
+Patterns = list[Annotated[re.Pattern[str], BeforeValidator(_pattern)]]  # an invalid regex matches literally
 
 
 class Benefit(StrictModel):

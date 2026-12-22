@@ -152,7 +152,7 @@ export function TrainingBody({ data }: { data: TrainingData }) {
       )}
 
       {data.public_url && (
-        <OpenLink href={data.public_url}>
+        <OpenLink href={data.public_url} target="_blank">
           <Dumbbell size={14} /> Open Lock-In
         </OpenLink>
       )}

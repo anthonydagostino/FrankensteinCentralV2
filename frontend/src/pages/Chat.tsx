@@ -56,13 +56,16 @@ export function ChatPage() {
   const list = useRef<HTMLDivElement | null>(null);
 
   // Saved when a message is sent, when the reply ends, and when the page goes away, not on every streamed word.
-  const latest = useRef(messages);
+  // Leaving saves only a reply cut off part way: an idle tab must not put its old copy over what another tab wrote.
+  const unsaved = useRef<ChatMessage[] | null>(null);
   useEffect(() => {
-    latest.current = messages;
-    if (!streaming || messages.at(-1)?.content === "") saveChat(messages);
+    unsaved.current = streaming && messages.at(-1)?.content !== "" ? messages : null;
+    if (!unsaved.current) saveChat(messages);
   }, [messages, streaming]);
   useEffect(() => {
-    const save = () => saveChat(latest.current);
+    const save = () => {
+      if (unsaved.current) saveChat(unsaved.current);
+    };
     window.addEventListener("pagehide", save);
     return () => {
       window.removeEventListener("pagehide", save);

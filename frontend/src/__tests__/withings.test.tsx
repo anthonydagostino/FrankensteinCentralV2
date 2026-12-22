@@ -120,7 +120,6 @@ describe("withings helpers", () => {
     expect(weighInLabel({ ...data, latest: null, days_since_weigh_in: null })).toBe("No weigh-ins yet");
     expect(weighInTone(null)).toBe("neutral");
   });
-  it("summarizes the week", () => {});
   it("lists only the measures the scale reported, in order", () => {
     const stats = compositionStats(latest, data);
     expect(stats.map((s) => s.key)).toEqual(["fat", "muscle", "water", "bone", "hr", "visceral", "vascular", "bmr"]);
