@@ -1,10 +1,13 @@
-import { ArrowDownRight, ArrowUpRight, Dumbbell, ExternalLink, Flame, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Dumbbell, Flame, Minus } from "lucide-react";
 import { useMemo } from "react";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
+import { Area, AreaChart, Tooltip, YAxis } from "recharts";
 import { useMode, useTraining } from "../api/hooks";
 import type { TrainingData } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
+import { OpenLink } from "../components/OpenLink";
+import { Stat } from "../components/Stat";
+import { ChartBox } from "../components/ChartBox";
 import { TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly } from "../lib/format";
 import { WORKOUT_HINT_TEXT } from "../lib/reactions";
@@ -94,68 +97,64 @@ export function TrainingBody({ data }: { data: TrainingData }) {
       {data.top_lifts.length > 0 && (
         <div className="grid grid-cols-2 gap-2 text-xs">
           {data.top_lifts.map((lift) => (
-            <div key={lift.key} className="rounded-lg bg-ink-800/40 p-2">
-              <div className="text-ink-400">{lift.label}</div>
-              <div className="tabular text-base font-semibold text-ink-200">
-                {lift.weight} lb <span className="text-ink-400">x</span> {lift.reps}
-              </div>
-              <div className="text-[10px] text-ink-500">best, {formatDateOnly(lift.date)}</div>
-            </div>
+            <Stat
+              key={lift.key}
+              label={lift.label}
+              value={
+                <>
+                  {lift.weight} lb <span className="text-ink-400">x</span> {lift.reps}
+                </>
+              }
+              sub={<>best, {formatDateOnly(lift.date)}</>}
+            />
           ))}
         </div>
       )}
 
       <div className="grid grid-cols-3 gap-2 text-xs">
-        <div className="rounded-lg bg-ink-800/40 p-2">
-          <div className="text-ink-400">Weight</div>
-          <div className="tabular text-base font-semibold text-ink-200">{w.latest ? `${w.latest.lb} lb` : "--"}</div>
-          <div className="text-[10px] text-ink-500">{w.latest ? (data.weighed_today ? "today" : formatDateOnly(w.latest.date)) : "no weigh-in"}</div>
-        </div>
-        <div className="rounded-lg bg-ink-800/40 p-2">
-          <div className="text-ink-400">7 day avg</div>
-          <div className="tabular text-base font-semibold text-ink-200">{w.avg7 !== null ? `${w.avg7} lb` : "--"}</div>
-        </div>
-        <div className="rounded-lg bg-ink-800/40 p-2">
-          <div className="text-ink-400">Weekly change</div>
-          <div className={`tabular inline-flex items-center gap-0.5 text-base font-semibold ${w.on_track === false ? "text-amber-300" : "text-ink-200"}`}>
-            {change ? change > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} /> : <Minus size={12} />}
-            {change !== null ? `${signed(change)} lb` : "--"}
-          </div>
-          <div className="text-[10px] text-ink-500">target {signed(w.target_weekly_change)} lb/wk</div>
-        </div>
+        <Stat
+          label="Weight"
+          value={w.latest ? `${w.latest.lb} lb` : "--"}
+          sub={w.latest ? (data.weighed_today ? "today" : formatDateOnly(w.latest.date)) : "no weigh-in"}
+        />
+        <Stat label="7 day avg" value={w.avg7 !== null ? `${w.avg7} lb` : "--"} />
+        <Stat
+          label="Weekly change"
+          value={
+            <>
+              {change ? change > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} /> : <Minus size={12} />}
+              {change !== null ? `${signed(change)} lb` : "--"}
+            </>
+          }
+          className={`inline-flex items-center gap-0.5 ${w.on_track === false ? "text-amber-300" : "text-ink-200"}`}
+          sub={<>target {signed(w.target_weekly_change)} lb/wk</>}
+        />
       </div>
 
       {series.length > 2 && (
-        <div className="h-16">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="weight" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#60a5fa" stopOpacity={0.45} />
-                  <stop offset="100%" stopColor="#60a5fa" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <YAxis hide domain={[Math.floor(min - 1), Math.ceil(max + 1)]} />
-              <Tooltip
-                {...TOOLTIP_PROPS}
-                labelFormatter={(_, p) => (p && p[0] ? String((p[0].payload as { label: string }).label) : "")}
-                formatter={(v: number) => [`${v} lb`, "Weight"]}
-              />
-              <Area type="monotone" dataKey="weight" stroke="#60a5fa" fill="url(#weight)" strokeWidth={1.5} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartBox className="h-16">
+          <AreaChart data={series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id="weight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#60a5fa" stopOpacity={0.45} />
+                <stop offset="100%" stopColor="#60a5fa" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <YAxis hide domain={[Math.floor(min - 1), Math.ceil(max + 1)]} />
+            <Tooltip
+              {...TOOLTIP_PROPS}
+              labelFormatter={(_, p) => (p && p[0] ? String((p[0].payload as { label: string }).label) : "")}
+              formatter={(v: number) => [`${v} lb`, "Weight"]}
+            />
+            <Area type="monotone" dataKey="weight" stroke="#60a5fa" fill="url(#weight)" strokeWidth={1.5} isAnimationActive={false} />
+          </AreaChart>
+        </ChartBox>
       )}
 
       {data.public_url && (
-        <a
-          href={data.public_url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-md bg-accent/15 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/25"
-        >
-          <Dumbbell size={14} /> Open Lock-In <ExternalLink size={12} />
-        </a>
+        <OpenLink href={data.public_url}>
+          <Dumbbell size={14} /> Open Lock-In
+        </OpenLink>
       )}
     </div>
   );
@@ -167,9 +166,7 @@ export function TrainingWidget() {
     <Card
       title="Lock-In"
       icon={<Dumbbell size={14} />}
-      envelope={q.data}
-      error={q.error}
-      onRetry={() => q.refetch()}
+      query={q}
       actions={q.data?.data?.version ? <span className="text-[11px] text-ink-400">v{q.data.data.version}</span> : null}
     >
       {(d) => <TrainingBody data={d} />}

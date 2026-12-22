@@ -1,3 +1,5 @@
+import type { ChipTone } from "../components/Bars";
+
 /** Shared Recharts tooltip styling so every chart matches the card theme. */
 /**
  * Every chart tooltip: charcoal panel, light label and light item text. Recharts colors an item by its series fill
@@ -9,16 +11,20 @@ export const TOOLTIP_PROPS = {
   labelStyle: { color: "#cfd2d7", fontWeight: 600 },
   itemStyle: { color: "#cfd2d7" },
 } as const;
+/** An axis with small grey ticks and no lines: spread onto an XAxis or YAxis. (Recharts 2 finds its axes by component
+ * type, so they cannot be wrapped in a component of our own.) */
+export const AXIS = { tick: { fill: "#97a69c", fontSize: 10 }, axisLine: false, tickLine: false } as const;
+
 /** The hover band behind a bar chart's column. */
 export const TOOLTIP_CURSOR = { fill: "rgba(255, 255, 255, 0.06)" } as const;
 
-/** Border, background, and radius shared by every card and page panel. */
 /** Apply the saved backdrop to the document: the CSS keys on `data-backdrop`, so the kiosk and the dashboard both follow it. */
 export function applyBackdrop(backdrop: "smoke" | "black" | undefined): void {
   if (typeof document === "undefined") return;
   if (backdrop) document.documentElement.dataset.backdrop = backdrop;
 }
 
+/** Border, background, and radius shared by every card and page panel. */
 export const PANEL_CLASS = "panel-surface rounded-xl border border-ink-700 bg-ink-900/80";
 
 /**
@@ -68,6 +74,15 @@ export function briefHue(item: { tone: string; sources: string[] }): Hue {
   const lead = item.sources.find((s) => s !== "calendar" && s !== "oura") ?? item.sources[0];
   return sourceHue(lead);
 }
+
+/** Border, fill and text of a chip by tone. */
+export const CHIP_TONES: Record<ChipTone, string> = {
+  neutral: "border-ink-600 bg-ink-800 text-ink-300",
+  good: "border-accent/40 bg-accent/10 text-accent",
+  warn: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  bad: "border-red-500/40 bg-red-500/10 text-red-300",
+  info: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+};
 
 /** Severity to color classes, used by the weather alert banners. */
 export const SEVERITY_CLASS = {

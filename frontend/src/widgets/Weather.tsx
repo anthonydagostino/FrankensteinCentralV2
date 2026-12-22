@@ -1,9 +1,10 @@
 import { ChevronDown, Droplets, MapPin, Wind } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, ComposedChart, Line, Tooltip, XAxis, YAxis } from "recharts";
 import { useSaveSettings, useWeather } from "../api/hooks";
 import type { WeatherAlert, WeatherData, WeatherForecast } from "../api/types";
 import { Card } from "../components/Card";
+import { ChartBox } from "../components/ChartBox";
 import { Chip } from "../components/Bars";
 import { SEVERITY_CLASS, TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly, formatHour } from "../lib/format";
@@ -94,21 +95,19 @@ function Forecast({ data }: { data: WeatherData & WeatherForecast }) {
           {data.aqi !== null && data.aqi >= 101 && <Chip tone="bad">AQI {data.aqi}</Chip>}
         </div>
       </div>
-      <div className="h-28 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-            <XAxis dataKey="label" tick={{ fill: "#97a69c", fontSize: 10 }} axisLine={false} tickLine={false} interval={1} />
-            <YAxis yAxisId="t" domain={["dataMin - 5", "dataMax + 5"]} tick={{ fill: "#6b7a71", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis yAxisId="p" orientation="right" domain={[0, 100]} hide />
-            <Tooltip
-              {...TOOLTIP_PROPS}
-              formatter={(v: number, name: string) => [name === "pop" ? `${v}%` : `${v}${unitT}`, name === "pop" ? "Rain chance" : "Temp"]}
-            />
-            <Bar yAxisId="p" dataKey="pop" fill="#60a5fa" opacity={0.45} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-            <Line yAxisId="t" type="monotone" dataKey="temp" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartBox className="h-28 w-full">
+        <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+          <XAxis dataKey="label" tick={{ fill: "#97a69c", fontSize: 10 }} axisLine={false} tickLine={false} interval={1} />
+          <YAxis yAxisId="t" domain={["dataMin - 5", "dataMax + 5"]} tick={{ fill: "#6b7a71", fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis yAxisId="p" orientation="right" domain={[0, 100]} hide />
+          <Tooltip
+            {...TOOLTIP_PROPS}
+            formatter={(v: number, name: string) => [name === "pop" ? `${v}%` : `${v}${unitT}`, name === "pop" ? "Rain chance" : "Temp"]}
+          />
+          <Bar yAxisId="p" dataKey="pop" fill="#60a5fa" opacity={0.45} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          <Line yAxisId="t" type="monotone" dataKey="temp" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
+        </ComposedChart>
+      </ChartBox>
       <div className="grid grid-cols-7 gap-1 text-center">
         {data.daily.map((d, i) => (
           <div key={d.date} className="rounded-lg bg-ink-800/60 px-1 py-2">
@@ -152,7 +151,7 @@ export function WeatherWidget({ location }: { location?: string }) {
       </span>
     ) : null;
   return (
-    <Card title="Weather" envelope={q.data} error={q.error} onRetry={() => q.refetch()} actions={picker}>
+    <Card title="Weather" query={q} actions={picker}>
       {(d) => <WeatherBody data={d} />}
     </Card>
   );

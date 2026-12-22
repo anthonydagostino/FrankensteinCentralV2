@@ -1,5 +1,6 @@
 import { Activity, Bot, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay } from "lucide-react";
 import type { ReactNode } from "react";
+import { IconButton } from "./IconButton";
 import { PrivacyToggle } from "./PrivacyToggle";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLogout } from "../api/hooks";
@@ -86,30 +87,22 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
         <div className="ml-auto flex items-center gap-3">
           <Clock />
           {!wide && (
-            <button
-              type="button"
+            <IconButton
+              label="Glance view"
+              title="Glance view: one screen, no scrolling"
               onClick={() => {
                 writeViewMode("glance");
                 navigate("/glance");
               }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-300 hover:bg-ink-700 hover:text-ink-200"
-              title="Glance view: one screen, no scrolling"
-              aria-label="Glance view"
             >
               <LayoutGrid size={18} />
-            </button>
+            </IconButton>
           )}
           <PrivacyToggle size={18} />
           {!readOnly && (
-            <button
-              type="button"
-              onClick={() => logout.mutate()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-300 hover:bg-ink-700 hover:text-ink-200"
-              title="Log out"
-              aria-label="Log out"
-            >
+            <IconButton label="Log out" onClick={() => logout.mutate()}>
               <LogOut size={18} />
-            </button>
+            </IconButton>
           )}
         </div>
         {rail && !wide && <div className="order-last w-full">{rail}</div>}

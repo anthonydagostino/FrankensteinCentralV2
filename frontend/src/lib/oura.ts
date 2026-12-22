@@ -65,6 +65,9 @@ export function weekAverage(
   return Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10;
 }
 
+/** Colors of a score by tone, and of the stages in the sleep bar. */
+export const SCORE_TEXT = { good: "text-accent", ok: "text-ink-200", warn: "text-amber-300" } as const;
+export const STAGE_BG = { deep: "bg-indigo-400", rem: "bg-sky-400", light: "bg-ink-500", awake: "bg-amber-300/70" } as const;
 export const VERDICT_TONE = { go: "good", light: "warn", rest: "bad", unknown: "neutral" } as const;
 export const HEALTH_TONE = { clear: "good", watch: "warn", alert: "bad", stale: "neutral", unknown: "neutral" } as const;
 export const healthTitle = (h: OuraData["health"] | undefined): string =>

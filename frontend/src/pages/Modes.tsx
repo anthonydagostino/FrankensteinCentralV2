@@ -1,9 +1,10 @@
 import { FlaskConical, History, Plus, Save, Settings2, Trash2 } from "lucide-react";
+import { formatInTimeZone } from "date-fns-tz";
 import { useMemo, useState } from "react";
 import { useMode, useModeHistory, useModeSettings, useSaveModeSettings, useSimulateMode } from "../api/hooks";
 import type { ModeName, ModeSettings, OverrideUntil, SimCalendar, SimLocation, SimulateBody, SimulateResult } from "../api/types";
 import { Chip } from "../components/Bars";
-import { formatDate, formatTime } from "../lib/format";
+import { TZ, formatDate, formatTime } from "../lib/format";
 import { STEP_LABEL, durations, localToIso, minutesText, triggerText } from "../lib/modeHistory";
 import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, modeTone } from "../lib/modes";
 import { PANEL_CLASS } from "../lib/ui";
@@ -17,19 +18,10 @@ const MODES: ModeName[] = ["HOME", "OFFICE", "WFH", "WORK_TRAVEL", "WEEKEND_AWAY
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Now as a datetime-local value in New York, the zone the rules run in. */
-function nowLocal(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York",
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(new Date());
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour") === "24" ? "00" : get("hour")}:${get("minute")}`;
-}
+const nowLocal = () => formatInTimeZone(new Date(), TZ, "yyyy-MM-dd'T'HH:mm");
+
+/** The list with some fields of one row changed. */
+const patchAt = <T,>(rows: T[], index: number, change: Partial<T>): T[] => rows.map((row, i) => (i === index ? { ...row, ...change } : row));
 
 function Panel({
   title,
@@ -169,7 +161,7 @@ function Simulator({ zones }: { zones: string[] }) {
               <div key={i} className="grid gap-2 rounded-lg bg-ink-800/50 p-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
                 <select
                   value={c.mode}
-                  onChange={(e) => setCalendar(calendar.map((x, j) => (j === i ? { ...x, mode: e.target.value as ModeName } : x)))}
+                  onChange={(e) => setCalendar(patchAt(calendar, i, { mode: e.target.value as ModeName }))}
                   className={INPUT}
                   aria-label="Event mode"
                 >
@@ -182,21 +174,21 @@ function Simulator({ zones }: { zones: string[] }) {
                 <input
                   value={c.title}
                   placeholder="Title"
-                  onChange={(e) => setCalendar(calendar.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                  onChange={(e) => setCalendar(patchAt(calendar, i, { title: e.target.value }))}
                   className={INPUT}
                   aria-label="Event title"
                 />
                 <input
                   type="datetime-local"
                   value={c.start}
-                  onChange={(e) => setCalendar(calendar.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}
+                  onChange={(e) => setCalendar(patchAt(calendar, i, { start: e.target.value }))}
                   className={INPUT}
                   aria-label="Event start"
                 />
                 <input
                   type="datetime-local"
                   value={c.end}
-                  onChange={(e) => setCalendar(calendar.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))}
+                  onChange={(e) => setCalendar(patchAt(calendar, i, { end: e.target.value }))}
                   className={INPUT}
                   aria-label="Event end"
                 />
@@ -229,12 +221,7 @@ function Simulator({ zones }: { zones: string[] }) {
           <div className="space-y-2">
             {locations.map((l, i) => (
               <div key={i} className="grid gap-2 rounded-lg bg-ink-800/50 p-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                <select
-                  value={l.zone}
-                  onChange={(e) => setLocations(locations.map((x, j) => (j === i ? { ...x, zone: e.target.value } : x)))}
-                  className={INPUT}
-                  aria-label="Zone"
-                >
+                <select value={l.zone} onChange={(e) => setLocations(patchAt(locations, i, { zone: e.target.value }))} className={INPUT} aria-label="Zone">
                   {zones.map((z) => (
                     <option key={z} value={z}>
                       {z}
@@ -243,7 +230,7 @@ function Simulator({ zones }: { zones: string[] }) {
                 </select>
                 <select
                   value={l.event}
-                  onChange={(e) => setLocations(locations.map((x, j) => (j === i ? { ...x, event: e.target.value as "arrive" | "leave" } : x)))}
+                  onChange={(e) => setLocations(patchAt(locations, i, { event: e.target.value as "arrive" | "leave" }))}
                   className={INPUT}
                   aria-label="Event"
                 >
@@ -253,7 +240,7 @@ function Simulator({ zones }: { zones: string[] }) {
                 <input
                   type="datetime-local"
                   value={l.at}
-                  onChange={(e) => setLocations(locations.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))}
+                  onChange={(e) => setLocations(patchAt(locations, i, { at: e.target.value }))}
                   className={INPUT}
                   aria-label="Event time"
                 />
@@ -336,6 +323,18 @@ function SettingsPanel() {
       className={INPUT}
     />
   );
+  const weekdayTime = (name: string, day: "weekend_from_weekday" | "weekend_until_weekday", time: "weekend_from" | "weekend_until") => (
+    <div className="flex gap-2">
+      <select value={s[day]} onChange={(e) => set(day, Number(e.target.value))} className={INPUT} aria-label={name}>
+        {WEEKDAYS.map((d, i) => (
+          <option key={d} value={i}>
+            {d}
+          </option>
+        ))}
+      </select>
+      {text(time, "time")}
+    </div>
+  );
   const submit = () => {
     setPulse(true);
     window.setTimeout(() => setPulse(false), 300);
@@ -361,40 +360,8 @@ function SettingsPanel() {
         <Field label="Office until">{text("office_end", "time")}</Field>
         <Field label="Still home at (switch to WFH)">{text("wfh_check", "time")}</Field>
         <Field label="After leaving the office, stay Office until">{text("leave_office_until", "time")}</Field>
-        <Field label="Weekend away from">
-          <div className="flex gap-2">
-            <select
-              value={s.weekend_from_weekday}
-              onChange={(e) => set("weekend_from_weekday", Number(e.target.value))}
-              className={INPUT}
-              aria-label="Weekend from weekday"
-            >
-              {WEEKDAYS.map((d, i) => (
-                <option key={d} value={i}>
-                  {d}
-                </option>
-              ))}
-            </select>
-            {text("weekend_from", "time")}
-          </div>
-        </Field>
-        <Field label="Weekend away until">
-          <div className="flex gap-2">
-            <select
-              value={s.weekend_until_weekday}
-              onChange={(e) => set("weekend_until_weekday", Number(e.target.value))}
-              className={INPUT}
-              aria-label="Weekend until weekday"
-            >
-              {WEEKDAYS.map((d, i) => (
-                <option key={d} value={i}>
-                  {d}
-                </option>
-              ))}
-            </select>
-            {text("weekend_until", "time")}
-          </div>
-        </Field>
+        <Field label="Weekend away from">{weekdayTime("Weekend from weekday", "weekend_from_weekday", "weekend_from")}</Field>
+        <Field label="Weekend away until">{weekdayTime("Weekend until weekday", "weekend_until_weekday", "weekend_until")}</Field>
         <Field label="Location expires after (hours)">{text("location_expiry_hours", "number")}</Field>
         <Field label="Minimum gap between location changes (minutes)">{text("location_min_gap_minutes", "number")}</Field>
         <Field label="Short override (hours)">{text("override_hours", "number")}</Field>

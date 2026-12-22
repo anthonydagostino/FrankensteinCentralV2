@@ -1,8 +1,9 @@
-import { ExternalLink, Pause, Play, Tv } from "lucide-react";
+import { Pause, Play, Tv } from "lucide-react";
 import { usePlex } from "../api/hooks";
 import type { PlexData, PlexItem, PlexSession } from "../api/types";
 import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
+import { OpenLink } from "../components/OpenLink";
 
 function poster(path: string | null, w = 160, h = 240): string | null {
   if (!path) return null;
@@ -87,14 +88,9 @@ export function PlexBody({ data }: { data: PlexData }) {
             {l.title}: {l.count ?? "?"}
           </Chip>
         ))}
-        <a
-          href={data.links.server}
-          target={linkTarget(data)}
-          rel="noreferrer"
-          className="ml-auto inline-flex items-center gap-1 rounded-md bg-accent/15 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/25"
-        >
-          <Tv size={14} /> Open {appName(data)} <ExternalLink size={12} />
-        </a>
+        <OpenLink href={data.links.server} target={linkTarget(data)} className="ml-auto">
+          <Tv size={14} /> Open {appName(data)}
+        </OpenLink>
       </div>
       <div>
         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">Now playing</div>
@@ -119,7 +115,7 @@ export function PlexBody({ data }: { data: PlexData }) {
 export function PlexWidget() {
   const q = usePlex();
   return (
-    <Card title={appName(q.data?.data)} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title={appName(q.data?.data)} query={q}>
       {(d) => <PlexBody data={d} />}
     </Card>
   );

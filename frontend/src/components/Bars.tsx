@@ -1,4 +1,5 @@
 import { clamp } from "../lib/format";
+import { CHIP_TONES } from "../lib/ui";
 
 export function ProgressBar({
   value,
@@ -43,14 +44,6 @@ export function SplitBar({ used, pending, height = "h-2.5", className = "" }: { 
 }
 
 export type ChipTone = "neutral" | "good" | "warn" | "bad" | "info";
-
-const CHIP_TONES: Record<ChipTone, string> = {
-  neutral: "border-ink-600 bg-ink-800 text-ink-300",
-  good: "border-accent/40 bg-accent/10 text-accent",
-  warn: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  bad: "border-red-500/40 bg-red-500/10 text-red-300",
-  info: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-};
 
 export function Chip({ children, tone = "neutral", className = "" }: { children: React.ReactNode; tone?: ChipTone; className?: string }) {
   return (

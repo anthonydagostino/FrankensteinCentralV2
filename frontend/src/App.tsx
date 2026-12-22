@@ -6,7 +6,7 @@ import type { PublicConfig } from "./api/types";
 import { useMe, usePublicConfig } from "./api/hooks";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
-import { SectionRail, Sidebar } from "./components/Sidebar";
+import { SectionNav, Sidebar } from "./components/Sidebar";
 import { readViewMode } from "./lib/glance";
 import { applyBackdrop } from "./lib/ui";
 import { useWide } from "./lib/useMedia";
@@ -127,7 +127,7 @@ function Shell() {
         <div className="lg:flex">
           {wide && <Sidebar config={cfg} readOnly={readOnly} />}
           <div className="min-w-0 flex-1">
-            <Header config={cfg} readOnly={readOnly} rail={dashboard && !wide ? <SectionRail location={cfg?.selected_location} /> : undefined} />
+            <Header config={cfg} readOnly={readOnly} rail={dashboard && !wide ? <SectionNav location={cfg?.selected_location} rail /> : undefined} />
             {routes}
           </div>
         </div>

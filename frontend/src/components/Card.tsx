@@ -87,10 +87,8 @@ const FIRST_REFRESH = "First refresh has not completed yet";
 interface CardProps<T> {
   title: string;
   icon?: ReactNode;
-  envelope?: Envelope<T>;
-  /** Client-side fetch error from TanStack Query (the backend itself was unreachable). */
-  error?: Error | null;
-  onRetry?: () => void;
+  /** The module's query: its envelope, and the error when the backend itself was unreachable. */
+  query: { data?: Envelope<T>; error: Error | null; refetch: () => unknown };
   actions?: ReactNode;
   className?: string;
   children: (data: T, envelope: Envelope<T>) => ReactNode;
@@ -100,7 +98,9 @@ interface CardProps<T> {
  * The frame every widget renders in. Picks the body from the envelope: waiting skeleton, setup hint
  * (disabled), error with retry (no data), or the widget content with degraded, error, and stale notices.
  */
-export function Card<T>({ title, icon, envelope, error, onRetry, actions, className = "", children }: CardProps<T>) {
+export function Card<T>({ title, icon, query, actions, className = "", children }: CardProps<T>) {
+  const { data: envelope, error } = query;
+  const onRetry = () => void query.refetch();
   const status: ModuleStatus | "loading" = envelope ? envelope.status : "loading";
   const waiting = !!envelope && envelope.data === null && envelope.error === FIRST_REFRESH;
   let body: ReactNode;
@@ -134,11 +134,9 @@ export function Card<T>({ title, icon, envelope, error, onRetry, actions, classN
             title={notice.text}
           >
             {notice.icon} <span className="truncate">{notice.text}</span>
-            {onRetry && (
-              <button type="button" onClick={onRetry} className="ml-auto underline">
-                retry
-              </button>
-            )}
+            <button type="button" onClick={onRetry} className="ml-auto underline">
+              retry
+            </button>
           </div>
         )}
         <ErrorBoundary name={title} retryMs={30_000}>

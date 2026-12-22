@@ -57,7 +57,7 @@ export function FitnessBody({ data }: { data: FitnessData }) {
 export function FitnessWidget() {
   const q = useFitness();
   return (
-    <Card title="Fitness" icon={<Activity size={14} />} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Fitness" icon={<Activity size={14} />} query={q}>
       {(d) => <FitnessBody data={d} />}
     </Card>
   );

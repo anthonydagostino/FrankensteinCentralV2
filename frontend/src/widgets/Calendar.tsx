@@ -164,7 +164,7 @@ export function CalendarBody({ data }: { data: CalendarData }) {
 export function CalendarWidget() {
   const q = useCalendar(7);
   return (
-    <Card title="Calendar" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Calendar" query={q}>
       {(d) => <CalendarBody data={d} />}
     </Card>
   );

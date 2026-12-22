@@ -25,7 +25,7 @@ describe("timers", () => {
   it("a card's age text ticks without redrawing its content", () => {
     const body = vi.fn(() => <p>content</p>);
     render(
-      <Card title="Money" envelope={envelope({})}>
+      <Card title="Money" query={{ data: envelope({}), error: null, refetch: () => {} }}>
         {body}
       </Card>,
     );
@@ -44,7 +44,7 @@ describe("timers", () => {
       return <p>recovered</p>;
     };
     render(
-      <Card title="Money" envelope={envelope({})}>
+      <Card title="Money" query={{ data: envelope({}), error: null, refetch: () => {} }}>
         {() => <Body />}
       </Card>,
     );

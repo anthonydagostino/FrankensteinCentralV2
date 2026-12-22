@@ -12,7 +12,7 @@ const Bullet = ({ route, size = "h-6 w-6 text-xs" }: { route: string; size?: str
 export function SubwayWidget() {
   const q = useSubway();
   return (
-    <Card<SubwayData> title="Subway" icon={<TrainTrack size={16} />} envelope={q.data} error={q.error} onRetry={() => void q.refetch()}>
+    <Card<SubwayData> title="Subway" icon={<TrainTrack size={16} />} query={q}>
       {(data) => {
         const view = subwayGlance(data, 4);
         if (!view || view.stations.length === 0) return <p className="text-sm text-ink-500">No stations: set MTA_STOPS in .env</p>;

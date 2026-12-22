@@ -3,7 +3,6 @@ import type {
   BriefItem,
   SubwayData,
   BenefitsSummary,
-  CalEvent,
   CalendarData,
   ContainersData,
   FinanceSummary,
@@ -75,8 +74,6 @@ export function upcomingEvents(data: CalendarData | null | undefined, now: Date,
   });
   return out.slice(0, limit);
 }
-
-export const isTodayEvent = (ev: Pick<CalEvent, "all_day">): boolean => !ev.all_day;
 
 export interface BenefitCardGlance {
   card: string;

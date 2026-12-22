@@ -54,7 +54,7 @@ function Body({ data, readOnly }: { data: BucketData; readOnly: boolean }) {
 export function BucketWidget({ readOnly }: { readOnly: boolean }) {
   const q = useBucket();
   return (
-    <Card title="Bucket list" icon={<ListChecks size={16} />} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Bucket list" icon={<ListChecks size={16} />} query={q}>
       {(d) => <Body data={d} readOnly={readOnly} />}
     </Card>
   );

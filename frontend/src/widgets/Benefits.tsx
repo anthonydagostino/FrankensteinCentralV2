@@ -88,9 +88,7 @@ export function BenefitsWidget() {
   return (
     <Card
       title="Amex benefits"
-      envelope={q.data}
-      error={q.error}
-      onRetry={() => q.refetch()}
+      query={q}
       actions={
         <Link to="/benefits" className="text-[11px] text-accent hover:underline">
           View all

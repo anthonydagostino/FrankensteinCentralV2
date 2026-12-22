@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Envelope, FitnessData, Muscle, VolumeZone } from "../api/types";
 import {
   chunkWeeks,
@@ -268,6 +268,22 @@ describe("FitnessPage", () => {
       expect(screen.getByText(VIEW_COPY[view].why)).toBeTruthy();
     });
   }
+  it("saves the whole settings form, with the zone boundaries nested", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if (!init?.method) return new Promise<Response>(() => {});
+      sent.push([init.method, JSON.parse(String(init.body))]);
+      return new Response("{}", { status: 200 });
+    });
+    renderPage("weight");
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.change(screen.getByLabelText("Building up to (sets)"), { target: { value: "11" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const { settings } = fixture();
+    const wanted = { ...settings, units: undefined, zones: { ...settings.zones, building_max: 11 } };
+    await vi.waitFor(() => expect(sent).toEqual([["PUT", wanted]]));
+    vi.unstubAllGlobals();
+  });
   it("collapses the explainer with the chevron", () => {
     renderPage("stalled");
     fireEvent.click(screen.getByRole("button", { name: /About stalled/ }));

@@ -261,7 +261,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
 export function FinanceWidget({ syncEnabled }: { syncEnabled: boolean }) {
   const q = useFinance();
   return (
-    <Card title="Finances" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Finances" query={q}>
       {(d) => <FinanceBody data={d} syncEnabled={syncEnabled} />}
     </Card>
   );

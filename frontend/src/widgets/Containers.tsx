@@ -149,7 +149,7 @@ export function ContainersBody({ data, readOnly }: { data: ContainersData; readO
 export function ContainersWidget({ readOnly }: { readOnly: boolean }) {
   const q = useContainers();
   return (
-    <Card title="Containers" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Containers" query={q}>
       {(d) => <ContainersBody data={d} readOnly={readOnly} />}
     </Card>
   );

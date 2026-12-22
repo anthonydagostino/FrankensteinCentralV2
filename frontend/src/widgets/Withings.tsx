@@ -6,7 +6,7 @@ import type { ScaleInsights, WithingsData } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
 import { signed } from "../lib/fitness";
-import { formatDateOnly, formatTime } from "../lib/format";
+import { dateLabel, dateTick, formatDateOnly, formatTime } from "../lib/format";
 import { TOOLTIP_PROPS } from "../lib/ui";
 import {
   QUALITY_LABEL,
@@ -24,8 +24,6 @@ import {
 import type { WeightRow } from "../lib/withings";
 
 const TICK = { fill: "#9da1a8", fontSize: 10 } as const;
-const dateTick = (v: unknown) => formatDateOnly(String(v));
-const dateLabel = (v: unknown) => formatDateOnly(String(v), "EEE, MMM d");
 
 /** Weigh-in dots: a misread the trend ignored is drawn hollow so it is visibly not part of the line. */
 function WeighInDot(props: { cx?: number; cy?: number; payload?: WeightRow; index?: number }) {
@@ -177,7 +175,7 @@ export function WithingsBody({ data }: { data: WithingsData }) {
 export function WithingsWidget() {
   const q = useWithings();
   return (
-    <Card title="Scale" icon={<Scale size={16} />} envelope={q.data} error={q.error} onRetry={() => void q.refetch()}>
+    <Card title="Scale" icon={<Scale size={16} />} query={q}>
       {(data) => <WithingsBody data={data} />}
     </Card>
   );

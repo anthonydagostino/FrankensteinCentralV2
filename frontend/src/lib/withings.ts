@@ -1,13 +1,7 @@
-import type { CompositionQuality, PaceBand, ScaleInsights, SignalSeverity, WithingsData, WithingsPoint } from "../api/types";
+import type { CompositionQuality, PaceBand, ScaleInsights, WithingsData, WithingsPoint } from "../api/types";
 import { formatDateOnly } from "./format";
 import type { ChipTone } from "../components/Bars";
 import { signed } from "./fitness";
-
-/** "+0.4 lb/wk" style summary of the seven day average against the week before; null when a week is missing. */
-export function weeklyChangeLabel(data: WithingsData): string | null {
-  if (data.weekly_change_lb === null) return null;
-  return `${signed(data.weekly_change_lb)} lb vs last week`;
-}
 
 /** Days since the scale saw its owner: today is "good", a day or two is fine, longer is a nudge. */
 export function weighInTone(days: number | null): ChipTone {
@@ -83,34 +77,13 @@ export function weightChart(series: WithingsPoint[]): { rows: WeightRow[]; min: 
 
 // ---- insights (computed by the backend, labeled here)
 
-export function bandTone(band: PaceBand | null): ChipTone {
-  switch (band) {
-    case "in":
-      return "good";
-    case "below":
-      return "info";
-    case "above":
-    case "wrong_direction":
-      return "warn";
-    default:
-      return "neutral";
-  }
-}
+const BAND_TONE: Record<PaceBand, ChipTone> = { in: "good", below: "info", above: "warn", wrong_direction: "warn" };
+const BAND_LABEL: Record<PaceBand, string> = { in: "On plan", below: "Slower than plan", above: "Faster than plan", wrong_direction: "Wrong direction" };
+const DIRECTION_LABEL = { flat: "Holding steady", losing: "Losing", gaining: "Gaining" };
 
-export function bandLabel(band: PaceBand | null, direction: "losing" | "gaining" | "flat"): string {
-  switch (band) {
-    case "in":
-      return "On plan";
-    case "below":
-      return "Slower than plan";
-    case "above":
-      return "Faster than plan";
-    case "wrong_direction":
-      return "Wrong direction";
-    default:
-      return direction === "flat" ? "Holding steady" : direction === "losing" ? "Losing" : "Gaining";
-  }
-}
+export const bandTone = (band: PaceBand | null): ChipTone => (band && BAND_TONE[band]) || "neutral";
+
+export const bandLabel = (band: PaceBand | null, direction: "losing" | "gaining" | "flat"): string => (band && BAND_LABEL[band]) || DIRECTION_LABEL[direction];
 
 /** "-0.5 lb/wk" with a per-month percent, or a flat label when the trend is not moving. */
 export function paceLabel(pace: NonNullable<ScaleInsights["pace"]>): string {
@@ -127,10 +100,6 @@ export function projectionLabel(projection: ScaleInsights["projection"]): string
   if (projection.milestone_lb !== null && projection.milestone_date)
     parts.push(`${projection.milestone_lb} lb around ${formatDateOnly(projection.milestone_date, "MMM d")}`);
   return parts.length ? parts.join(", ") : null;
-}
-
-export function severityTone(severity: SignalSeverity): ChipTone {
-  return severity === "bad" ? "bad" : severity === "warn" ? "warn" : "info";
 }
 
 export const QUALITY_LABEL: Record<CompositionQuality, string> = {
@@ -152,15 +121,6 @@ export function consistencyLabel(c: ScaleInsights["consistency"]): string | null
   return parts.length ? parts.join(", ") : null;
 }
 
-export function qualityTone(quality: CompositionQuality): ChipTone {
-  switch (quality) {
-    case "fat_loss":
-    case "lean_gain":
-      return "good";
-    case "muscle_loss":
-    case "fat_gain":
-      return "warn";
-    default:
-      return "neutral";
-  }
-}
+const QUALITY_TONE: Partial<Record<CompositionQuality, ChipTone>> = { fat_loss: "good", lean_gain: "good", muscle_loss: "warn", fat_gain: "warn" };
+
+export const qualityTone = (quality: CompositionQuality): ChipTone => QUALITY_TONE[quality] ?? "neutral";
