@@ -27,6 +27,7 @@ from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
+from .services.modes import calendar_tags
 from .services.modes.manager import ModeManager
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
@@ -80,7 +81,12 @@ class AppState:
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
         # ---- daily bank import (the importer is asked once a day; Firefly is re-read 90 seconds later)
-        self.modes = ModeManager(self.db, spawn=self.spawn)
+        self.modes = ModeManager(
+            self.db,
+            calendar=lambda: calendar_tags.from_cache(self.cache, self.modes.settings()),
+            suggestions=lambda now: calendar_tags.suggestions_from_cache(self.cache, self.modes.settings(), now),
+            spawn=self.spawn,
+        )
 
     def sync_configured(self) -> bool:
         s = self.settings

@@ -1027,6 +1027,15 @@ export interface ModeSettings {
   zones: { home: string; office: string; weekend: string };
   tags: { worktrip: string; vacation: string; away: string; office: string; wfh: string };
 }
+export interface ModeSuggestion {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  all_day: boolean;
+  mode: ModeName;
+  through: string;
+}
 export interface ModeData {
   mode: ModeName;
   reason: string;
@@ -1038,6 +1047,7 @@ export interface ModeData {
   evaluated_at: string | null;
   trigger: string;
   override: ModeOverride | null;
+  suggestions: ModeSuggestion[];
   modes: ModeName[];
   manual_only: ModeName[];
   settings: ModeSettings;

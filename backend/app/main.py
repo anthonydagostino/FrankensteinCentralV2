@@ -82,6 +82,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         state.scheduler.register(integration)
     state.scheduler.on_success("firefly", state.invalidate_benefits)
     state.scheduler.on_success("firefly", state.snapshot_benefits)
+    state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
     return state
 
 
