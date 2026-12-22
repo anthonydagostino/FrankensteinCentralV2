@@ -995,3 +995,50 @@ export interface LlmData {
   models: string[];
   mocked: boolean;
 }
+
+// ---- life modes
+export type ModeName = "HOME" | "OFFICE" | "WFH" | "WORK_TRAVEL" | "WEEKEND_AWAY" | "VACATION" | "SICK";
+export type ModeSource = "manual" | "calendar" | "location" | "schedule" | "default";
+export type OverrideUntil = "4h" | "end_of_day" | "date" | "until_cleared";
+export interface ModeOverride {
+  mode: ModeName;
+  set_at: string;
+  expires_at: string | null;
+  until: OverrideUntil;
+}
+export interface ModeSettings {
+  timezone: string;
+  travel_timezone: string | null;
+  work_start_date: string;
+  holidays: string[];
+  workdays: number[];
+  office_start: string;
+  office_end: string;
+  wfh_check: string;
+  leave_office_until: string;
+  weekend_from_weekday: number;
+  weekend_from: string;
+  weekend_until_weekday: number;
+  weekend_until: string;
+  location_expiry_hours: number;
+  location_min_gap_minutes: number;
+  override_hours: number;
+  location_retention_days: number;
+  zones: { home: string; office: string; weekend: string };
+  tags: { worktrip: string; vacation: string; away: string; office: string; wfh: string };
+}
+export interface ModeData {
+  mode: ModeName;
+  reason: string;
+  source: ModeSource;
+  expires_at: string | null;
+  next_change_at: string | null;
+  details: Record<string, unknown>;
+  since: string | null;
+  evaluated_at: string | null;
+  trigger: string;
+  override: ModeOverride | null;
+  modes: ModeName[];
+  manual_only: ModeName[];
+  settings: ModeSettings;
+}

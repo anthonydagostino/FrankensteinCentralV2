@@ -68,6 +68,23 @@ CREATE TABLE IF NOT EXISTS visits (
   notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS mode_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mode TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  source TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  expires_at TEXT,
+  trigger TEXT NOT NULL DEFAULT '',
+  details TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS location_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  zone TEXT NOT NULL,
+  event TEXT NOT NULL,
+  at TEXT NOT NULL,
+  received_at TEXT NOT NULL
+);
 """
 
 
