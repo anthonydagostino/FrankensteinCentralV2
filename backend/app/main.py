@@ -164,13 +164,13 @@ async def security_headers(request: Request, call_next: Callable[[Request], Awai
     return response
 
 
-# The chat streams word by word and compression would hold words back; images are compressed already.
+# The chat streams word by word and compression would hold words back; images and fonts are compressed already.
 UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/globe/")
 
 
 class Compress(GZipMiddleware):
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["path"].startswith(UNCOMPRESSED):
+        if scope["type"] == "http" and (scope["path"].startswith(UNCOMPRESSED) or scope["path"].endswith(".woff2")):
             await self.app(scope, receive, send)
         else:
             await super().__call__(scope, receive, send)

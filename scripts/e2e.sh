@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Browser integration test for the glance view: starts the backend in mock mode on a spare port against the
-# built frontend, runs frontend/e2e/glance.mjs with Playwright, and stops the server. Needs a built frontend
+# Browser integration tests: the glance view and the accessibility run for the new interface. Starts the backend in mock mode on a spare port against the
+# built frontend, runs frontend/e2e/glance.mjs and frontend/e2e/a11y.mjs with Playwright, and stops the server. Needs a built frontend
 # (npm run build) and Playwright with Chromium available to node (npx playwright install chromium once).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,3 +26,5 @@ for _ in $(seq 1 60); do
 done
 cd "$ROOT/frontend"
 BASE_URL="http://127.0.0.1:$PORT" PASSWORD=anything KIOSK_TOKEN=e2e-not-a-real-token-aaaaaaaaaaaa node e2e/glance.mjs
+# the new interface: axe-core on every page, both themes, phone and desktop widths
+BASE_URL="http://127.0.0.1:$PORT" PASSWORD=anything node e2e/a11y.mjs

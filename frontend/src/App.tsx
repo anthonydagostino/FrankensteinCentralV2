@@ -13,15 +13,11 @@ import { useWide } from "./lib/useMedia";
 import { PrivacyProvider } from "./lib/privacy";
 import { KioskFrame } from "./pages/Kiosk";
 import { LoginPage } from "./pages/Login";
+import { BenefitsPage, ChatPage, Dashboard, FitnessPage, GlancePage, ModesPage, SettingsPage } from "./pages/lazy";
+import { readUiChoice } from "./ui/lib/prefs";
 
-// Each page is its own download, so the login page and the kiosk never fetch the charts, chat or settings code.
-const BenefitsPage = lazy(() => import("./pages/Benefits").then((m) => ({ default: m.BenefitsPage })));
-const ChatPage = lazy(() => import("./pages/Chat").then((m) => ({ default: m.ChatPage })));
-const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
-const GlancePage = lazy(() => import("./pages/Glance").then((m) => ({ default: m.GlancePage })));
-const FitnessPage = lazy(() => import("./pages/Fitness").then((m) => ({ default: m.FitnessPage })));
-const ModesPage = lazy(() => import("./pages/Modes").then((m) => ({ default: m.ModesPage })));
-const SettingsPage = lazy(() => import("./pages/Settings").then((m) => ({ default: m.SettingsPage })));
+/** The new interface is its own download as well: the classic one, the kiosk and the login page never need it. */
+const NewShell = lazy(() => import("./ui/Shell").then((m) => ({ default: m.NewShell })));
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
@@ -99,6 +95,15 @@ function Shell() {
   if (!me.data?.authenticated) return <LoginPage passwordConfigured={me.data?.password_configured} />;
   const readOnly = me.data.read_only;
   const cfg = config.data;
+  if (readUiChoice() === "new") {
+    return (
+      <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
+        <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
+          <NewShell config={cfg} readOnly={readOnly} />
+        </Suspense>
+      </PrivacyProvider>
+    );
+  }
   const routes = (
     <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
       <Routes>

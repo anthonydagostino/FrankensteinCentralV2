@@ -1,0 +1,163 @@
+/* Design tokens for the new interface. Components never hold a raw color: they use the Tailwind names that read
+   these variables (bg-surface, text-money, border-control, ...). Values are the sRGB triplets Tailwind needs for
+   alpha ("rgb(var(--c-x) / 0.1)"). The dark set is the default; light overrides it; "auto" follows the system. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: 16 24 43; /* #10182B */
+  --c-surface: 26 37 64; /* #1A2540 */
+  --c-raised: 36 49 83; /* #243153 */
+  --c-text: 242 245 252; /* #F2F5FC */
+  --c-text2: 174 186 212; /* #AEBAD4 */
+  --c-control: 115 134 173; /* #7386AD */
+  --c-schedule: 125 178 255; /* #7DB2FF */
+  --c-money: 95 214 160; /* #5FD6A0 */
+  --c-health: 185 160 255; /* #B9A0FF */
+  --c-travel: 255 146 194; /* #FF92C2 */
+  --c-systems: 157 180 204; /* #9DB4CC */
+  --c-warning: 255 194 71; /* #FFC247 */
+  --c-urgent: 255 123 114; /* #FF7B72 */
+  /* text that sits on a solid area or status fill, checked separately for contrast */
+  --c-on-fill: 16 24 43;
+  /* the day line sky: deep blue at night, warm at dawn and dusk, clear blue at midday */
+  --sky-night: 14 22 48;
+  --sky-dawn: 214 122 86;
+  --sky-day: 72 136 220;
+  --sky-dusk: 190 96 110;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --c-bg: 238 243 251; /* #EEF3FB */
+  --c-surface: 255 255 255; /* #FFFFFF */
+  --c-raised: 226 234 246; /* #E2EAF6 */
+  --c-text: 20 32 58; /* #14203A */
+  --c-text2: 82 96 125; /* #52607D */
+  --c-control: 113 128 156; /* #71809C */
+  --c-schedule: 29 95 209; /* #1D5FD1 */
+  --c-money: 10 115 73; /* #0A7349 */
+  --c-health: 107 66 214; /* #6B42D6 */
+  --c-travel: 184 37 111; /* #B8256F */
+  --c-systems: 74 99 125; /* #4A637D */
+  --c-warning: 143 86 0; /* #8F5600 */
+  --c-urgent: 194 43 43; /* #C22B2B */
+  --c-on-fill: 255 255 255;
+  --sky-night: 30 44 86;
+  --sky-dawn: 240 170 130;
+  --sky-day: 130 184 245;
+  --sky-dusk: 228 150 150;
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] {
+    color-scheme: light;
+    --c-bg: 238 243 251;
+    --c-surface: 255 255 255;
+    --c-raised: 226 234 246;
+    --c-text: 20 32 58;
+    --c-text2: 82 96 125;
+    --c-control: 113 128 156;
+    --c-schedule: 29 95 209;
+    --c-money: 10 115 73;
+    --c-health: 107 66 214;
+    --c-travel: 184 37 111;
+    --c-systems: 74 99 125;
+    --c-warning: 143 86 0;
+    --c-urgent: 194 43 43;
+    --c-on-fill: 255 255 255;
+    --sky-night: 30 44 86;
+    --sky-dawn: 240 170 130;
+    --sky-day: 130 184 245;
+    --sky-dusk: 228 150 150;
+  }
+}
+
+/* The new interface root: one family, hierarchy by size and weight, tabular figures for every number. */
+.ui-new {
+  font-family:
+    "Atkinson Hyperlegible Next Variable",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-feature-settings: "tnum" 1;
+  background-color: rgb(var(--c-bg));
+  color: rgb(var(--c-text));
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html[data-ui="new"],
+html[data-ui="new"] body {
+  background: rgb(var(--c-bg));
+  color: rgb(var(--c-text));
+}
+.ui-new ::selection {
+  background: rgb(var(--c-schedule) / 0.35);
+}
+.ui-new :focus-visible {
+  outline: 3px solid rgb(var(--c-schedule));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Motion: 150 to 250ms, only to explain a change (open, complete, update). Off under reduced motion. */
+.ui-new .open-in,
+.ui-new .swap-in {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-new .open-in {
+    animation: ui-open 180ms ease-out both;
+  }
+  .ui-new .swap-in {
+    animation: ui-swap 200ms ease-out both;
+  }
+  .ui-new .tap-ack:active {
+    transform: scale(0.98);
+    transition: transform 120ms ease-out;
+  }
+  @keyframes ui-open {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ui-swap {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Loading placeholders match the final size so the page never jumps. No pulsing: a quiet raised block. */
+.ui-new .placeholder {
+  background: rgb(var(--c-raised));
+  border-radius: 8px;
+}
+
+/* The privacy blur stays: a 200ms reveal, not decoration. */
+.ui-new .money {
+  transition:
+    filter 200ms ease,
+    opacity 200ms ease;
+}
+
+/* Lists keep native overscroll. Horizontal scrollers hide the bar but stay scrollable. */
+.ui-new .scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ui-new .scroll-x::-webkit-scrollbar {
+  display: none;
+}

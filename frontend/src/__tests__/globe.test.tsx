@@ -72,6 +72,7 @@ describe("Places globe", () => {
             { status: 200 },
           );
         }
+        if (init?.method !== "POST") return new Response(JSON.stringify(envelope), { status: 200 }); // the refresh after the save
         const visit = { ...visits[0], id: 9, place: "Lisbon", region: "Lisbon", country: "Portugal", country_code: "PT", lat: 38.7, lon: -9.1 };
         return new Response(JSON.stringify({ ok: true, visit }), { status: 200 });
       }),
