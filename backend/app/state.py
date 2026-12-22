@@ -7,7 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import Callable, Coroutine
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -51,6 +51,21 @@ def parse_clock(value: str) -> tuple[int, int] | None:
         return None
     hour, minute = int(parts[0]), int(parts[1])
     return (hour, minute) if 0 <= hour < 24 and 0 <= minute < 60 else None
+
+
+def next_daily(now: datetime, hour: int, minute: int) -> datetime:
+    """The first hour:minute after `now` on the local clock, in UTC. Two local datetimes in one zone subtract as wall
+    clock time, which is an hour off across a daylight saving change, so callers compare and sleep on this instead."""
+    due = now.replace(hour=hour, minute=minute, second=0, microsecond=0, fold=0)
+    if due.astimezone(UTC) <= now.astimezone(UTC):
+        due += timedelta(days=1)
+    return due.astimezone(UTC)
+
+
+async def sleep_until(due: datetime) -> None:
+    """Sleep to a UTC instant, going back to sleep if the timer fires early."""
+    while (wait := (due - utcnow()).total_seconds()) > 0:
+        await asyncio.sleep(wait)
 
 
 MEMO_SLOTS = 16  # benefits per year plus finance, recurring, cards: cleared wholesale if a client asks for many years
@@ -127,13 +142,8 @@ class AppState:
         if parsed is None:
             log.error("FIREFLY_SYNC_AT must look like 06:10 (got %r); the daily import is off", self.settings.firefly_sync_at)
             return
-        hour, minute = parsed
         while True:
-            now = local_now()
-            due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            if due <= now:
-                due = due + timedelta(days=1)
-            await asyncio.sleep((due - now).total_seconds())
+            await sleep_until(next_daily(local_now(), *parsed))
             if self.sync_configured():
                 await self.run_sync()
 
@@ -200,9 +210,7 @@ class AppState:
             year, month = now.year, now.month
             if now >= self.interest_due(year, month):
                 year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-            due = self.interest_due(year, month)
-            while (wait := (due - utcnow()).total_seconds()) > 0:
-                await asyncio.sleep(wait)
+            await sleep_until(self.interest_due(year, month))
             if self.interest_configured():
                 await self.interest_until_done(year, month, reason="schedule")
 
@@ -469,13 +477,8 @@ class AppState:
         if parsed is None:
             log.error("BRIEF_AT must look like 07:00 (got %r); the morning push is off", self.settings.brief_at)
             return
-        hour, minute = parsed
         while True:
-            now = local_now()
-            due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            if due <= now:
-                due = due + timedelta(days=1)
-            await asyncio.sleep((due - now).total_seconds())
+            await sleep_until(next_daily(local_now(), *parsed))
             if self.brief_push_configured():
                 await self.send_brief()
 

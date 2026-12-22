@@ -1,6 +1,6 @@
 # Efficiency audit
 
-What to change to make FrankensteinCentral smaller and faster, file by file. Written against version 2.8.1 (commit `0a615a8`). Nothing in the application was changed by this audit.
+What to change to make FrankensteinCentral smaller and faster, file by file. Written against version 2.8.1 (commit `0a615a8`). The audit itself changed no application code. The five bugs it found are fixed in 2.8.2, and line numbers refer to 2.8.1.
 
 ## The short answer
 
@@ -10,7 +10,7 @@ What to change to make FrankensteinCentral smaller and faster, file by file. Wri
 4. **The biggest code reduction is duplication**, mainly the Oura and Withings sign-in code, the mutation hooks, and display options nobody uses. About 1,100 lines of application code can go (estimate).
 5. **The test suites can run 4 to 5 times faster** with about ten lines of setup.
 
-The audit also found [five bugs](#bugs-found-on-the-way), two of which are worth fixing first.
+The audit also found [five bugs](#bugs-found-on-the-way), now fixed.
 
 ### Start here
 
@@ -67,7 +67,7 @@ Taken on a 4 core Linux container with mock data, Python 3.13 (production uses 3
 | Finance summary | 1 min | 0.6 ms |
 | Build the attention list, or the whole brief | each request | 0.4 ms, 0.8 ms |
 
-**Other.** The kiosk page uses 15.5 ms of browser main thread per second, and 3.6 ms with the clock slowed to a 30 s tick (average of two 25 s runs each). Importing the backend takes 0.7 s with compiled bytecode and 2.3 s without.
+**Other.** The kiosk page uses 15.5 ms of browser main thread per second, and 3.6 ms with the clock slowed to a 30 s tick (average of two 25 s runs each). Importing the backend takes 0.7 s with everything compiled.
 
 ## Programming language
 
@@ -201,7 +201,7 @@ These calculations repeat work, but they take under 10 ms and are remembered. Ch
 | T-3 | `.github/workflows/ci.yml:6-10` | Run on pushes to `main` only, plus pull requests. Every pull request commit runs everything twice today. | Half the CI minutes on pull requests. | Low: branches without a pull request are not checked |
 | T-4 | `ci.yml:29-53`, `65-87` | Merge format, lint and types into one job per side. Four jobs each install everything today. | 4 fewer installs per run. | Low: required check names change |
 | T-5 | `Dockerfile:14-21` | Copy `pyproject.toml` and `uv.lock` first, run `uv sync --frozen --no-dev --no-install-project`, then copy the code with `--chown`. | A code change no longer reinstalls every package, and the image gets **the exact versions CI tested**. Today the lock file is ignored. | Medium |
-| T-6 | `Dockerfile:11` | Remove `PYTHONDONTWRITEBYTECODE=1` and run `python -m compileall` during the build. | Measured: import at startup 2.3 s to 0.7 s. | Low |
+| T-6 | `Dockerfile:11` | Compile the application code during the build (`python -m compileall app`). Installed packages are already compiled, but `PYTHONDONTWRITEBYTECODE=1` means the app's own files are compiled again at every start. | A slightly faster start. An earlier version of this audit quoted 2.3 s to 0.7 s, but that test left the packages uncompiled too, which the image does not. | Low |
 | T-7 | `Dockerfile:25-26` | The health check starts Python every 30 s. Use a longer interval, or a small shell check. | Less background CPU. | Low |
 | T-8 | `.dockerignore` | Add `frontend/src/__tests__/`, `frontend/e2e/`, `frontend/coverage/` and the fixture generators. | Test edits stop rebuilding the frontend image layer. | Low |
 | T-9 | `docker-compose.yml:25` | Pin `docker-socket-proxy` to a version. | Repeatable deploys for the container that can reach Docker. | Low |
@@ -212,12 +212,12 @@ These calculations repeat work, but they take under 10 ms and are remembered. Ch
 
 ## Bugs found on the way
 
-These came up while reading. None is fixed yet.
+These came up while reading. All five are fixed in version 2.8.2, along with T-5 and most of R-11. The descriptions below are how 2.8.1 behaved.
 
 | ID | File | Problem | Fix |
 |---|---|---|---|
 | BUG-1 | `state.py:134-137`, `476-479` | **The daily bank import and morning brief run twice on the night clocks go back, and an hour late when they go forward.** Reproduced with the same calculation: for a 06:10 schedule on November 1, 2026 it fires at 05:10 and again at 06:10, and on March 14, 2027 at 07:10. `interest_loop` already avoids this. | Subtract in UTC: `(due - utcnow()).total_seconds()`. Do it as part of R-11. |
-| BUG-2 | `components/Modal.tsx:12-19` | **An open dialog can take the cursor out of the field you are typing in.** The effect runs again whenever `onClose` is a new function. Callers pass inline functions, and cards and the header redraw every 30 to 60 s. Found by reading, not reproduced in a browser. | Keep `onClose` in a ref, and focus only when the dialog opens. |
+| BUG-2 | `components/Modal.tsx:12-19` | **An open dialog can take the cursor out of the field you are typing in.** The effect runs again whenever `onClose` is a new function. Callers pass inline functions, and cards and the header redraw every 30 to 60 s. Reproduced by a unit test. | Keep `onClose` in a ref, and focus only when the dialog opens. |
 | BUG-3 | `pages/Benefits.tsx:476` | The detail drawer keeps a copy of the benefit, so after an override it shows the old evidence. | Store the id and look it up. |
 | BUG-4 | `components/ModeBadge.tsx:87`, `lib/modes.ts:53` | These times use the browser's time zone. The rest of the app shows New York time. | Use the helpers in `lib/format.ts`. |
 | BUG-5 | `Dockerfile:17` | Production can run package versions that were never tested, because `uv.lock` is not used. | T-5. |
