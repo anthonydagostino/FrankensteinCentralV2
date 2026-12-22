@@ -747,6 +747,10 @@ def test_brief_drops_and_leads_sections_by_mode_and_carries_the_workout_hint():
     down = [{"severity": "critical", "title": "pihole is exited", "detail": None, "source": "containers", "icon": "box"}]
     vacation = build_brief(cache, None, None, down, MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("VACATION", DEFAULTS))
     assert vacation["actions"][0]["title"] == "pihole is exited"
+    # the table names the rules' own keys, so vacation really drops the credit lines (it used to say "credits")
+    expiring = {"expiring_soon": [{"card_label": "Amex Gold", "name": "Uber Cash", "remaining": "10", "days_left": 2}], "missing_credits": []}
+    assert find(build_brief(cache, None, expiring, [], MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("HOME", DEFAULTS)), "credit")
+    assert find(build_brief(cache, None, expiring, [], MORNING.astimezone(UTC), "NYC", 60, reactions=resolve("VACATION", DEFAULTS)), "credit") is None
 
 
 def test_reactions_route_and_the_strip_follow_the_current_mode(client):
