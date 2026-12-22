@@ -94,6 +94,7 @@ def parse_forecast(raw: dict[str, Any], now: datetime, units: str = "imperial") 
             {
                 "time": iso(ht),
                 "temp": _r((hourly.get("temperature_2m") or [None] * len(times))[idx]),
+                "feels_like": _r((hourly.get("apparent_temperature") or [None] * len(times))[idx]),
                 "pop": _r((hourly.get("precipitation_probability") or [0] * len(times))[idx]) or 0,
                 "code": hcode,
                 "icon": hi,
@@ -190,7 +191,7 @@ class WeatherIntegration(BaseIntegration):
             "latitude": loc.lat,
             "longitude": loc.lon,
             "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m",
-            "hourly": "temperature_2m,precipitation_probability,weather_code,wind_speed_10m",
+            "hourly": "temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max",
             "timezone": self.config.timezone,
             "forecast_days": 7,

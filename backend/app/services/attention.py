@@ -175,7 +175,8 @@ def build_attention(
                 )
             )
         local_hour = now.astimezone(_local_tz()).hour
-        if not lockin.get("weighed_today") and 10 <= local_hour < 22:
+        weighed = lockin.get("weighed_today") or (cache.data("withings") or {}).get("weighed_today")
+        if not weighed and 10 <= local_hour < 22:
             items.append(_item("info", "scale", "Log your weight", "No weigh-in yet today", link, "lockin"))
         if (lockin.get("phase") or {}).get("deload"):
             items.append(_item("info", "dumbbell", "Deload week", "Half the sets, stop 4 reps short of failure", link, "lockin"))

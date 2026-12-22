@@ -265,7 +265,7 @@ class TrainingFacts:
     weighed_today: bool
 
 
-def training_facts(oura: dict[str, Any] | None, lockin: dict[str, Any] | None) -> TrainingFacts | None:
+def training_facts(oura: dict[str, Any] | None, lockin: dict[str, Any] | None, withings: dict[str, Any] | None = None) -> TrainingFacts | None:
     if not lockin and not oura:
         return None
     v = training_verdict(oura, lockin)
@@ -280,7 +280,8 @@ def training_facts(oura: dict[str, Any] | None, lockin: dict[str, Any] | None) -
         last_session=last.get("name"),
         streak_days=int(streak.get("days") or 0),
         streak_at_risk=bool(streak.get("at_risk")),
-        weighed_today=bool((lockin or {}).get("weighed_today", True)),
+        # stepping on either scale counts: Lock-In's or the Withings one
+        weighed_today=bool((lockin or {}).get("weighed_today", True)) or bool((withings or {}).get("weighed_today")),
     )
 
 
@@ -470,7 +471,7 @@ def build_world(
         day=day_facts(calendar, today),
         tomorrow=day_facts(calendar, tomorrow),
         body=body_facts(oura),
-        training=training_facts(oura, cache.data("lockin") or None),
+        training=training_facts(oura, cache.data("lockin") or None, cache.data("withings") or None),
         transit=transit_facts(cache.data("transit") or None),
         subway=subway_facts(cache.data("subway") or None),
         money=money_facts(finance, benefits),

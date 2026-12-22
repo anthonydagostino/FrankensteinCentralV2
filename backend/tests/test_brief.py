@@ -196,6 +196,14 @@ def test_mild_days_say_jacket_or_nothing_and_rain_adds_the_umbrella():
     rainy = brief(cache_with(weather=weather(feels=66, pop=[(MORNING.replace(hour=14), 65), (MORNING.replace(hour=15), 70)])))
     umbrella = find(rainy, "clothing")
     assert umbrella["title"] == "Take the umbrella" and umbrella["detail"] == "Feels like 66° now. Rain from 2 PM (70%)."
+    # a hot day is judged by its hottest hour, not its coolest: 78° at 8 AM and 94° at 3 PM is a dress-light day
+    hot = brief(cache_with(weather=weather(feels=78, hours=[(MORNING.replace(hour=h), t, 4) for h, t in [(8, 78), (11, 86), (15, 94), (17, 91)]])))
+    assert find(hot, "clothing")["title"] == "Dress light and carry water"
+    assert find(hot, "clothing")["detail"] == "Feels like 94° at the hottest."
+    # an hourly feels-like from the feed wins over the wind chill estimate (85° in humid air feels like 95°)
+    rows = weather(feels=85, hours=[(MORNING.replace(hour=14), 85, 4)])
+    rows["locations"]["NYC"]["next_12h"][0]["feels_like"] = 95
+    assert find(brief(cache_with(weather=rows)), "clothing")["title"] == "Dress light and carry water"
     cold_and_wet = brief(cache_with(weather=weather(feels=18, pop=[(MORNING.replace(hour=14), 65)], hours=[(MORNING.replace(hour=10), 20, 8)])))
     assert find(cold_and_wet, "clothing")["title"] == "Heavy coat, hat, gloves and scarf, and the umbrella"
     snowy = brief(cache_with(weather=weather(feels=30, codes={9: 73, 10: 73}, wind=35)))
@@ -477,3 +485,11 @@ def test_free_window_wording():
     assert window(MORNING, event("Late", MORNING.replace(hour=21))) == "The morning is clear until 9 PM."
     assert window(AFTERNOON, event("Early", MORNING.replace(hour=8))) == "The rest of the day is clear."
     assert window(AFTERNOON, event("Late", MORNING.replace(hour=21))) is None
+
+
+def test_the_withings_scale_counts_as_weighing_in():
+    late_morning = MORNING.replace(hour=11)
+    nag = brief(cache_with(lockin=lockin(weighed=False)), now=late_morning)
+    assert find(nag, "weigh")["title"] == "No weigh-in yet today"
+    stepped_on = brief(cache_with(lockin=lockin(weighed=False), withings={"weighed_today": True, "latest": {"date": "2026-12-09"}}), now=late_morning)
+    assert find(stepped_on, "weigh") is None

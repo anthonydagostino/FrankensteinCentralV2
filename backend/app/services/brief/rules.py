@@ -82,7 +82,9 @@ def rule_clothing(w: World) -> dict[str, Any] | None:
     rain = wx.rain_between(out_start, out_end)
     sources = ["weather"] + (["calendar"] if leave else [])
 
-    if coldest <= 15:
+    if warmest is not None and warmest >= 90:
+        title, tone, icon = "Dress light and carry water", "warn", "thermometer"
+    elif coldest <= 15:
         title, tone, icon = "Heavy coat, hat, gloves and scarf", "warn", "freeze"
     elif coldest <= 32:
         title, tone, icon = "Wear the heavy coat, hat and gloves", "warn", "freeze"
@@ -90,8 +92,6 @@ def rule_clothing(w: World) -> dict[str, Any] | None:
         title, tone, icon = "Wear a warm jacket", "info", "shirt"
     elif coldest <= 55:
         title, tone, icon = "Bring a jacket", "info", "shirt"
-    elif coldest >= 90:
-        title, tone, icon = "Dress light and carry water", "warn", "thermometer"
     else:
         title, tone, icon = "", "info", "shirt"
 
@@ -110,8 +110,9 @@ def rule_clothing(w: World) -> dict[str, Any] | None:
         return None
 
     when = f"when you leave at {clock(leave[0], w.tz)}" if leave and leave[0] > w.now else "now"
-    detail = f"Feels like {deg(coldest)} {when}"
-    if warmest is not None and warmest - coldest >= 12:
+    hot = warmest is not None and warmest >= 90
+    detail = f"Feels like {deg(warmest)} at the hottest" if hot and warmest is not None else f"Feels like {deg(coldest)} {when}"
+    if not hot and warmest is not None and warmest - coldest >= 12:
         detail += f", up to {deg(warmest)} later"
     if rain is not None:
         word = {"snow": "Snow", "ice": "Freezing rain", "storm": "Storms", "rain": "Rain"}[rain.kind]

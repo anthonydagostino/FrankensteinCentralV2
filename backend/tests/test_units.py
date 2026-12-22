@@ -220,6 +220,13 @@ def test_attention_rules():
     assert any("Tornado" in t for t in titles) and any("Vaultwarden is down" in t for t in titles) and any("pihole" in t for t in titles)
     gold = next(i for i in items if i["source"] == "benefits")
     assert gold["title"] == "Gold: 2 credits expire in 11 days, $17.00 left" and gold["detail"] == "$10.00 Dining credit, $7.00 Dunkin'"
+    # the weigh-in nag clears when either scale saw you today
+    noon = datetime(2026, 12, 9, 17, 0, tzinfo=UTC)
+    scales = Cache(None)
+    scales.set_ok("lockin", {"weighed_today": False, "trained_today": True, "day_streak": {"days": 3, "at_risk": False}})
+    assert any(i["title"] == "Log your weight" for i in build_attention(scales, None, None, noon))
+    scales.set_ok("withings", {"weighed_today": True, "latest": {"date": "2026-12-09"}, "series": []})
+    assert not any(i["title"] == "Log your weight" for i in build_attention(scales, None, None, noon))
 
 
 def test_attention_empty_when_all_clear():
