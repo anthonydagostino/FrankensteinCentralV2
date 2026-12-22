@@ -27,6 +27,8 @@ class Benefit:
     purchase_patterns: list[re.Pattern[str]] = field(default_factory=list)
     purchase_exclude_patterns: list[re.Pattern[str]] = field(default_factory=list)
     credit_patterns: list[re.Pattern[str]] = field(default_factory=list)
+    usage_patterns: list[re.Pattern[str]] = field(default_factory=list)
+    usage_exclude_patterns: list[re.Pattern[str]] = field(default_factory=list)
     notes: str = ""
 
     def is_active_on(self, d: date) -> bool:
@@ -42,6 +44,10 @@ class Benefit:
 
     def matches_credit(self, text: str) -> bool:
         return any(p.search(text) for p in self.credit_patterns)
+
+    def matches_usage(self, text: str) -> bool:
+        """A charge that shows the benefit was spent in the merchant's app (Uber Cash on a ride), on any account."""
+        return any(p.search(text) for p in self.usage_patterns) and not any(p.search(text) for p in self.usage_exclude_patterns)
 
 
 def _compile(patterns: list[str]) -> list[re.Pattern[str]]:
@@ -64,6 +70,8 @@ def from_config(cfg: BenefitConfig) -> Benefit:
         purchase_patterns=_compile(cfg.purchase_patterns),
         purchase_exclude_patterns=_compile(cfg.purchase_exclude_patterns),
         credit_patterns=_compile(cfg.credit_patterns),
+        usage_patterns=_compile(cfg.usage_patterns),
+        usage_exclude_patterns=_compile(cfg.usage_exclude_patterns),
         notes=cfg.notes,
     )
 

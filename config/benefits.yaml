@@ -72,9 +72,13 @@ benefits:
     cap: 15.00
     period: monthly
     period_caps: { "12": 35.00 }
-    tracking: manual
+    tracking: inferred
     enrollment_required: true
-    notes: "$15 per month, $35 in December. Lands in the Uber app, not on the card, so mark it by hand."
+    usage_patterns:
+      - "\\buber\\b"
+    usage_exclude_patterns:
+      - "uber ?one"
+    notes: "$15 per month, $35 in December. Lands in the Uber app and comes off the next ride or Uber Eats order, so a charge from Uber on any card that month counts it as used. Mark it by hand to record a different amount."
 
   - id: plat_uber_one
     card: amex_platinum
@@ -235,9 +239,13 @@ benefits:
     name: Uber Cash
     cap: 10.00
     period: monthly
-    tracking: manual
+    tracking: inferred
     enrollment_required: true
-    notes: "$10 per month. Lands in the Uber app, not on the card."
+    usage_patterns:
+      - "\\buber\\b"
+    usage_exclude_patterns:
+      - "uber ?one"
+    notes: "$10 per month. Lands in the Uber app with the Platinum's cash, so the same Uber charge counts both."
 
   - id: gold_resy
     card: amex_gold

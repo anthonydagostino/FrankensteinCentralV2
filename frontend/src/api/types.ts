@@ -227,7 +227,7 @@ export interface Evidence {
 export interface BenefitOut {
   id: string;
   name: string;
-  tracking: "matched" | "credits_only" | "manual";
+  tracking: "matched" | "credits_only" | "manual" | "inferred";
   period: string;
   cap: string;
   enrollment_required: boolean;
