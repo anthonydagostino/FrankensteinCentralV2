@@ -4,6 +4,51 @@ A self-hosted personal life dashboard: weather, calendar, finances (Firefly III)
 
 The full build specification is in `SPEC.md`. Choices the spec left open are logged in `DECISIONS.md`.
 
+## How it works
+
+The dashboard asks each service for news on a timer, saves the answer, works out what it means, and shows it. Your browser only ever talks to the dashboard, never to your bank or calendar.
+
+**Click any box** to open its explanation. The buttons in the corners zoom, move and enlarge the diagram.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
+flowchart TB
+    OUT["🌐 <b>1. Outside services</b><br/>bank, calendar, trains, ring"]:::source
+    LOOP["🔄 <b>2. Refresh loops</b><br/>ask each one on a timer"]:::work
+    CACHE[("💾 <b>3. Saved copy</b><br/>the last good answers")]:::store
+    MODE["🧭 <b>4. Life mode</b><br/>home, office, travel"]:::work
+    THINK["🧠 <b>5. The thinking</b><br/>budgets, alerts, the brief"]:::work
+    DOOR["🔒 <b>6. The front door</b><br/>checks who is asking"]:::ops
+    PUSH["⏰ <b>7. Timed jobs</b><br/>morning brief to the phone"]:::ops
+    SCREEN["🖥️ <b>8. The screens</b><br/>computer, phone, monitor"]:::screen
+
+    OUT --> LOOP
+    LOOP -->|"saves"| CACHE
+    CACHE -->|"events"| MODE
+    CACHE -->|"facts"| THINK
+    MODE -->|"what matters now"| THINK
+    THINK -->|"answers"| DOOR
+    THINK -->|"once a day"| PUSH
+    DOOR --> SCREEN
+    classDef source fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    classDef work fill:#6d28d9,stroke:#c4b5fd,color:#ffffff
+    classDef store fill:#92400e,stroke:#fcd34d,color:#ffffff
+    classDef screen fill:#166534,stroke:#86efac,color:#ffffff
+    classDef ops fill:#334155,stroke:#cbd5e1,color:#ffffff
+    click OUT href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#where-the-data-comes-from" "See all 12 services" _blank
+    click LOOP href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#the-life-of-one-number" "Follow one number from the bank to the screen" _blank
+    click CACHE href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#when-something-breaks" "See what happens when a service is down" _blank
+    click THINK href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#the-thinking" "See how raw facts become advice" _blank
+    click MODE href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#life-mode" "See how the mode is chosen" _blank
+    click DOOR href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#the-front-door" "See who can do what" _blank
+    click SCREEN href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#the-screens" "See which card uses which data" _blank
+    click PUSH href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docs/HOW_IT_WORKS.md#timed-jobs" "See everything that runs by itself" _blank
+```
+
+Blue is outside your server, purple does work, brown is storage, gray is control, green is what you see.
+
+**Jump to:** [Follow one number](docs/HOW_IT_WORKS.md#the-life-of-one-number) · [Data sources](docs/HOW_IT_WORKS.md#where-the-data-comes-from) · [The thinking](docs/HOW_IT_WORKS.md#the-thinking) · [Life mode](docs/HOW_IT_WORKS.md#life-mode) · [The front door](docs/HOW_IT_WORKS.md#the-front-door) · [Screens](docs/HOW_IT_WORKS.md#the-screens) · [Timed jobs](docs/HOW_IT_WORKS.md#timed-jobs) · [When something breaks](docs/HOW_IT_WORKS.md#when-something-breaks) · [Containers](docs/HOW_IT_WORKS.md#the-containers) · [How an update ships](docs/HOW_IT_WORKS.md#how-an-update-ships) · [Where to look in the code](docs/HOW_IT_WORKS.md#where-to-look-in-the-code)
+
 ## Status: what is real and what is mocked
 
 Every integration has a live adapter and a fixture-backed mock. `MOCK_MODE=true` (the default) uses fixtures everywhere; per integration flags (`MOCK_WEATHER`, `MOCK_CALENDAR`, `MOCK_FIREFLY`, `MOCK_PLEX`, `MOCK_VAULT`, `MOCK_DOCKER`) let you go live one service at a time.
