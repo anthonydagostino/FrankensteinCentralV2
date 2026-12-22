@@ -16,7 +16,7 @@ import httpx
 
 from ..logsetup import redact_text
 from ..util import iso, local_tz, today_local, utcnow
-from .base import Degraded, TokenRejected, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
+from .base import Degraded, TokenRejected, bearer_headers, describe_error, load_fixture, make_client, request, shift_date, together
 from .oauth import AccessRejected, OAuthClient, OAuthIntegration, post_form
 
 API = "https://api.ouraring.com"
@@ -26,6 +26,21 @@ SCOPES = "daily heartrate workout spo2 heart_health stress"  # stress covers dai
 HISTORY_DAYS = 14
 CORE = frozenset({"daily_sleep", "daily_readiness", "daily_activity", "sleep"})
 FIXTURE_ANCHOR = date(2026, 11, 30)
+
+
+COLLECTIONS = (
+    "daily_sleep",
+    "daily_readiness",
+    "daily_activity",
+    "sleep",
+    "daily_stress",
+    "daily_spo2",
+    "daily_resilience",
+    "workout",
+    "vO2_max",
+    "daily_cardiovascular_age",
+    "ring_battery_level",
+)
 
 
 class ScopeMissing(Exception):
@@ -255,51 +270,37 @@ class OuraIntegration(OAuthIntegration):
         now = utcnow()
         start = (today - timedelta(days=HISTORY_DAYS)).isoformat()
         end = (today + timedelta(days=1)).isoformat()
-        raw: dict[str, list[dict[str, Any]]] = {}
-        errors: list[str] = []
-        async with make_client(timeout=20.0, headers=bearer_headers(token)) as client:
-            for path in (
-                "daily_sleep",
-                "daily_readiness",
-                "daily_activity",
-                "sleep",
-                "daily_stress",
-                "daily_spo2",
-                "daily_resilience",
-                "workout",
-                "vO2_max",
-                "daily_cardiovascular_age",
-            ):
-                try:
-                    raw[path] = await self._get(client, path, start_date=start, end_date=end)
-                except TokenRejected:
-                    raise
-                except AccessRejected as exc:
-                    # Oura answers 401, not 403, for a collection the token is not allowed (resilience on some
-                    # accounts); only the core collections speak for the token itself
-                    if path in CORE:
-                        raise
-                    raw[path] = []
-                    errors.append(f"{path}: not available to this account ({redact_text(str(exc))[:60]})")
-                except ScopeMissing as exc:
-                    raw[path] = []
-                    errors.append(str(exc))
-                except Exception as exc:
-                    raw[path] = []
-                    errors.append(f"{path}: {describe_error(exc, 'Oura')}")
+        errors: dict[str, str] = {}
+
+        async def read(client: httpx.AsyncClient, path: str) -> list[dict[str, Any]]:
+            """One collection, or [] with the reason noted. A dead token raises: every other call would fail too."""
+            params = {"latest": "true"} if path == "ring_battery_level" else {"start_date": start, "end_date": end}
             try:
-                raw["ring_battery_level"] = await self._get(client, "ring_battery_level", latest="true")
+                return await self._get(client, path, **params)
             except TokenRejected:
                 raise
+            except AccessRejected as exc:
+                # Oura answers 401, not 403, for a collection the token is not allowed (resilience on some
+                # accounts); only the core collections speak for the token itself
+                if path in CORE:
+                    raise
+                errors[path] = f"{path}: not available to this account ({redact_text(str(exc))[:60]})"
+            except ScopeMissing as exc:
+                errors[path] = str(exc)
             except Exception as exc:
-                raw["ring_battery_level"] = []
-                errors.append(f"ring_battery_level: {describe_error(exc, 'Oura')}")
-        failed = {e.split(":")[0] for e in errors}
-        if failed >= CORE:
-            raise RuntimeError("; ".join(errors))
+                errors[path] = f"{path}: {describe_error(exc, 'Oura')}"
+            return []
+
+        async with make_client(timeout=20.0, headers=bearer_headers(token)) as client:
+            # a few at a time: Oura limits how many requests it takes in five minutes
+            rows = await together((read(client, path) for path in COLLECTIONS), limit=3)
+        raw = dict(zip(COLLECTIONS, rows, strict=True))
+        message = "; ".join(errors[path] for path in COLLECTIONS if path in errors)
+        if errors.keys() >= CORE:
+            raise RuntimeError(message)
         data = build_oura(raw, today, now)
         if errors:
-            raise Degraded(data, "; ".join(errors))
+            raise Degraded(data, message)
         return data
 
     def mock(self) -> dict[str, Any]:

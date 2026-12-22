@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .catalog import Benefit
+from ...config_loader import Benefit
 from .classify import Classified
 from .periods import cap_for, period_for
 

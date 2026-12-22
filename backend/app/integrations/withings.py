@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from ..services.stats import rounded
 from ..util import iso, local_tz, parse_iso, today_local, utcnow
 from .base import TokenRejected, bearer_headers, load_fixture, make_client, request
 from .oauth import AccessRejected, OAuthClient, OAuthIntegration, post_form
@@ -50,7 +51,6 @@ OUTLIER_PCT = 3.0
 OUTLIER_MIN_LB = 4.0
 OUTLIER_AFTER = 3  # weigh-ins the trend needs before it can call one an outlier
 NOISE_DAYS = 30
-MASS_KEYS = ("weight", "lean_mass", "fat_mass", "muscle_mass", "water_mass", "bone_mass")
 # attrib 1 is a weigh-in the scale could not attribute to a user for sure; everything else is Anthony's
 AMBIGUOUS_ATTRIB = 1
 REAL_MEASURE = 1  # category 1 is a measurement, 2 is a user objective
@@ -79,10 +79,6 @@ class WithingsAuth(OAuthClient):
 # ------------------------------------------------------------------------- data
 def _lb(kg: float | None) -> float | None:
     return None if kg is None else round(kg * KG_TO_LB, 1)
-
-
-def _r(value: float | None, digits: int = 1) -> float | None:
-    return None if value is None else round(value, digits)
 
 
 def _mean(values: list[float]) -> float | None:
@@ -137,17 +133,17 @@ def _point(row: dict[str, Any]) -> dict[str, Any]:
         "period": _period(row.get("at")),
         "device": row.get("device"),
         "weight_lb": _lb(weight_kg),
-        "weight_kg": _r(weight_kg, 2),
-        "fat_pct": _r(row.get("fat_pct")),
+        "weight_kg": rounded(weight_kg, 2),
+        "fat_pct": rounded(row.get("fat_pct")),
         "fat_mass_lb": _lb(row.get("fat_mass")),
         "lean_mass_lb": _lb(row.get("lean_mass")),
         "muscle_mass_lb": _lb(row.get("muscle_mass")),
         "water_mass_lb": _lb(water),
-        "water_pct": _r(water / weight_kg * 100) if water is not None and weight_kg else None,
+        "water_pct": rounded(water / weight_kg * 100) if water is not None and weight_kg else None,
         "bone_mass_lb": _lb(row.get("bone_mass")),
         "heart_rate": None if row.get("heart_rate") is None else round(float(row["heart_rate"])),
-        "visceral_fat": _r(row.get("visceral_fat")),
-        "pulse_wave_velocity": _r(row.get("pulse_wave_velocity")),
+        "visceral_fat": rounded(row.get("visceral_fat")),
+        "pulse_wave_velocity": rounded(row.get("pulse_wave_velocity")),
         "vascular_age": None if row.get("vascular_age") is None else round(float(row["vascular_age"])),
         "basal_metabolic_rate": None if row.get("basal_metabolic_rate") is None else round(float(row["basal_metabolic_rate"])),
         "metabolic_age": None if row.get("metabolic_age") is None else round(float(row["metabolic_age"])),
@@ -173,15 +169,15 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
     seen = 0
     for p in points:
         if p["weight_lb"] is None:
-            p["trend_lb"] = _r(trend)
+            p["trend_lb"] = rounded(trend)
             continue
         if trend is not None and seen >= OUTLIER_AFTER and abs(p["weight_lb"] - trend) > max(trend * OUTLIER_PCT / 100, OUTLIER_MIN_LB):
             p["outlier"] = True
-            p["trend_lb"] = _r(trend)
+            p["trend_lb"] = rounded(trend)
             continue
         trend = p["weight_lb"] if trend is None else trend + TREND_ALPHA * (p["weight_lb"] - trend)
         seen += 1
-        p["trend_lb"] = _r(trend)
+        p["trend_lb"] = rounded(trend)
     latest = points[-1] if points else None
     by_date = {p["date"]: p for p in points}
     height_m = next((float(r["height"]) for r in reversed(rows) if r.get("height")), None)
@@ -243,9 +239,9 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
         "change_90d_lb": change(90),
         "series": series,
         "series_days": SERIES_DAYS,
-        "height_m": _r(height_m, 2),
-        "bmi": _r(float(latest["weight_kg"]) / (height_m**2)) if latest and latest.get("weight_kg") and height_m else None,
-        "daily_swing_lb": _r(_stdev(residuals)),
+        "height_m": rounded(height_m, 2),
+        "bmi": rounded(float(latest["weight_kg"]) / (height_m**2)) if latest and latest.get("weight_kg") and height_m else None,
+        "daily_swing_lb": rounded(_stdev(residuals)),
         "outliers": sum(1 for p in points if p["outlier"]),
         "periods": {k: sum(1 for p in points if p["date"] >= series_from and p.get("period") == k) for k in ("morning", "afternoon", "evening")},
     }

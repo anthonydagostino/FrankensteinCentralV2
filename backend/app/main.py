@@ -86,7 +86,6 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         state.integrations[integration.name] = integration
         state.scheduler.register(integration)
     state.scheduler.on_success("firefly", state.invalidate_benefits)
-    state.scheduler.on_success("firefly", state.snapshot_benefits)
     state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
     return state
 
@@ -131,20 +130,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="FrankensteinCentral", docs_url=None, redoc_url=None, lifespan=lifespan)
-app.include_router(health_routes.router)
-app.include_router(auth_routes.router)
-app.include_router(module_routes.router)
-app.include_router(finance_routes.router)
-app.include_router(benefits_routes.router)
-app.include_router(bucket_routes.router)
-app.include_router(trips_routes.router)
-app.include_router(brief_routes.router)
-app.include_router(oura_routes.router)
-app.include_router(withings_routes.router)
-app.include_router(fitness_routes.router)
-app.include_router(llm_routes.router)
-app.include_router(mode_routes.router)
-app.include_router(location_routes.router)
+for _routes in (
+    health_routes,
+    auth_routes,
+    module_routes,
+    finance_routes,
+    benefits_routes,
+    bucket_routes,
+    trips_routes,
+    brief_routes,
+    oura_routes,
+    withings_routes,
+    fitness_routes,
+    llm_routes,
+    mode_routes,
+    location_routes,
+):
+    app.include_router(_routes.router)
 
 
 @app.exception_handler(Exception)

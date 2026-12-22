@@ -8,12 +8,26 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from ..auth import require_read, require_write
+from ..cache import make_envelope
 from ..deps import get_state
 from ..integrations.base import make_client
 from ..integrations.docker_proxy import restart_container
 from ..state import AppState
 
 router = APIRouter(prefix="/api", tags=["modules"], dependencies=[Depends(require_read)])
+
+# path -> module, for the views that are the cached envelope and nothing more
+CACHED = {"/plex": "plex", "/vault": "vault", "/containers": "docker", "/transit": "transit", "/subway": "subway", "/probes": "probes"}
+
+
+def _serve_cached(path: str, module: str) -> None:
+    @router.get(path, name=module)
+    async def read(state: AppState = Depends(get_state)) -> dict[str, Any]:
+        return state.cache.envelope(module)
+
+
+for _path, _module in CACHED.items():
+    _serve_cached(_path, _module)
 
 
 @router.get("/weather")
@@ -36,11 +50,6 @@ async def calendar(days: int = Query(7, ge=1, le=31), state: AppState = Depends(
     if data:
         env["data"] = {**data, "days": (data.get("days") or [])[:days]}
     return env
-
-
-@router.get("/plex")
-async def plex(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("plex")
 
 
 @router.get("/plex/image")
@@ -74,16 +83,6 @@ def _placeholder_svg(path: str, w: int, h: int) -> str:
     )
 
 
-@router.get("/vault")
-async def vault(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("vault")
-
-
-@router.get("/containers")
-async def containers(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("docker")
-
-
 @router.post("/containers/{cid}/restart", dependencies=[Depends(require_write)])
 async def restart(cid: str, state: AppState = Depends(get_state)) -> dict[str, Any]:
     if not state.settings.docker_allow_restart:
@@ -108,17 +107,6 @@ async def lockin(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return env
 
 
-@router.get("/transit")
-async def transit(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("transit")
-
-
-@router.get("/probes")
-async def probes(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("probes")
-
-
 @router.get("/attention")
 async def attention(location: str | None = None, state: AppState = Depends(get_state)) -> dict[str, Any]:
-    items = state.attention(location)
-    return {"module": "attention", "status": "ok", "configured": True, "fetched_at": None, "stale": False, "error": None, "data": {"items": items}}
+    return make_envelope("attention", {"items": state.attention(location)})

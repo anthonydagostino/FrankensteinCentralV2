@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from ..auth import require_read, require_write
+from ..cache import make_envelope
 from ..deps import get_state
 from ..state import AppState
 from ..util import iso, utcnow
@@ -29,7 +30,7 @@ class VisitBody(BaseModel):
 
 
 def envelope(data: dict[str, Any]) -> dict[str, Any]:
-    return {"module": "trips", "status": "ok", "configured": True, "fetched_at": iso(utcnow()), "stale": False, "error": None, "data": data, "setup_hint": None}
+    return make_envelope("trips", data, fetched_at=iso(utcnow()))
 
 
 @router.get("")

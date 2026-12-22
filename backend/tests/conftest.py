@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import date
 from decimal import Decimal
@@ -83,7 +84,7 @@ def no_retry_pause(monkeypatch):
     async def instant(_seconds: float) -> None:
         return None
 
-    monkeypatch.setattr("app.integrations.base.asyncio", SimpleNamespace(sleep=instant))
+    monkeypatch.setattr("app.integrations.base.asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": instant}))
 
 
 FIXTURES = Path(__file__).resolve().parent.parent / "app" / "fixtures"

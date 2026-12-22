@@ -226,12 +226,3 @@ def filter_attention(items: list[dict[str, Any]], level: str) -> list[dict[str, 
     if level == "important":
         return [i for i in items if is_urgent(i) or i.get("severity") in ("critical", "warning")]
     return list(items)
-
-
-WORKOUT_HINT_TEXT: dict[str, str] = {
-    "normal": "",
-    "evening": "Evening session after the office.",
-    "midday": "Midday slot, you are home.",
-    "hotel": "Hotel workout: bodyweight or whatever the hotel gym has.",
-    "paused": "Workout paused while you are sick.",
-}

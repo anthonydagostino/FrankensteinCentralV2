@@ -23,6 +23,8 @@ function page(oura: AuthStatus, withings: AuthStatus, url = "/settings", extra =
   const calls: [string, string, unknown][] = [];
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
     calls.push([init?.method ?? "GET", input, init?.body]);
+    // the page's own reads stay pending: these tests are about the sign-in state and the requests sent
+    if (!init?.method) return new Promise<Response>(() => {});
     return new Response('{"ok":true}', { status: 200 });
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });

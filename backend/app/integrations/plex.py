@@ -21,7 +21,7 @@ import httpx
 from ..config_loader import DashboardConfig
 from ..settings import Settings
 from ..util import iso, utcnow
-from .base import BaseIntegration, Degraded, TokenRejected, describe_error, fresh, load_fixture, make_client, request
+from .base import BaseIntegration, Degraded, TokenRejected, attempt, fresh, load_fixture, make_client, request, together
 
 log = logging.getLogger("frankenstein.plex")
 
@@ -287,35 +287,37 @@ class PlexIntegration(BaseIntegration):
         now = utcnow()
         if self._rails and fresh(self._rails[0], now, RAILS_TTL):
             return self._rails[1]
-        rails: dict[str, Any] = {"recently_added": [], "on_deck": [], "libraries": []}
-        errors = []
-        try:
-            rails["recently_added"] = parse_rail(
-                await self._get(client, base, token, "/library/recentlyAdded", headers={"X-Plex-Container-Start": "0", "X-Plex-Container-Size": "12"})
-            )
-        except Exception as exc:
-            errors.append(f"recently added: {describe_error(exc, 'Plex')}")
-        try:
-            rails["on_deck"] = parse_rail(await self._get(client, base, token, "/library/onDeck"))
-        except Exception as exc:
-            errors.append(f"on deck: {describe_error(exc, 'Plex')}")
-        try:
+        errors: dict[str, str] = {}
+
+        async def rail(path: str, **kwargs: Any) -> list[dict[str, Any]]:
+            return parse_rail(await self._get(client, base, token, path, **kwargs))
+
+        async def count(sec: dict[str, Any]) -> dict[str, Any]:
+            total = None
+            try:
+                payload = await self._get(
+                    client, base, token, f"/library/sections/{sec.get('key')}/all", headers={"X-Plex-Container-Start": "0", "X-Plex-Container-Size": "0"}
+                )
+                total = (payload.get("MediaContainer", {}) or {}).get("totalSize")
+            except Exception as exc:  # a count is decoration; the library still lists without it
+                log.debug("library count for %s failed: %s", sec.get("title"), exc.__class__.__name__)
+            return {"key": sec.get("key"), "title": sec.get("title"), "type": sec.get("type"), "count": total}
+
+        async def libraries() -> list[dict[str, Any]]:
             sections = (await self._get(client, base, token, "/library/sections")).get("MediaContainer", {}).get("Directory", []) or []
-            libs = []
-            for sec in sections:
-                count = None
-                try:
-                    payload = await self._get(
-                        client, base, token, f"/library/sections/{sec.get('key')}/all", headers={"X-Plex-Container-Start": "0", "X-Plex-Container-Size": "0"}
-                    )
-                    count = (payload.get("MediaContainer", {}) or {}).get("totalSize")
-                except Exception as exc:  # a count is decoration; the library still lists without it
-                    log.debug("library count for %s failed: %s", sec.get("title"), exc.__class__.__name__)
-                libs.append({"key": sec.get("key"), "title": sec.get("title"), "type": sec.get("type"), "count": count})
-            rails["libraries"] = libs
-        except Exception as exc:
-            errors.append(f"libraries: {describe_error(exc, 'Plex')}")
-        rails["errors"] = errors
+            counted: list[dict[str, Any]] = await together(count(sec) for sec in sections)
+            return counted
+
+        newest = {"X-Plex-Container-Start": "0", "X-Plex-Container-Size": "12"}
+        recent, deck, libs = await together(
+            [
+                attempt("recently added", rail("/library/recentlyAdded", headers=newest), errors, [], "Plex"),
+                attempt("on deck", rail("/library/onDeck"), errors, [], "Plex"),
+                attempt("libraries", libraries(), errors, [], "Plex"),
+            ]
+        )
+        failed = [f"{label}: {errors[label]}" for label in ("recently added", "on deck", "libraries") if label in errors]
+        rails: dict[str, Any] = {"recently_added": recent, "on_deck": deck, "libraries": libs, "errors": failed}
         if not errors:
             self._rails = (now, rails)
         return rails

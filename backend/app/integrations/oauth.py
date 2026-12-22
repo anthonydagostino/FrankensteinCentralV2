@@ -68,18 +68,11 @@ class OAuthClient:
     def _credentials(self) -> tuple[str, str]:
         return getattr(self.settings, f"{self.name}_client_id"), getattr(self.settings, f"{self.name}_client_secret")
 
-    def _stored(self, key: str) -> dict[str, Any] | None:
-        try:
-            data = json.loads(self.db.get_setting(key) or "null")
-        except ValueError:
-            return None
-        return data if isinstance(data, dict) else None
-
     def configured(self) -> bool:
         return all(self._credentials())
 
     def tokens(self) -> dict[str, Any] | None:
-        pair = self._stored(self.tokens_key)
+        pair = self.db.get_json(self.tokens_key, dict)
         return pair if pair and pair.get("access_token") and pair.get("refresh_token") else None
 
     def save_tokens(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -127,7 +120,7 @@ class OAuthClient:
         return str(httpx.URL(self.authorize_url, params=params))
 
     def pending(self) -> dict[str, Any] | None:
-        data = self._stored(self.pending_key)
+        data = self.db.get_json(self.pending_key, dict)
         started = parse_iso(data.get("at")) if data else None
         return data if started is not None and utcnow() - started <= PENDING_TTL else None
 

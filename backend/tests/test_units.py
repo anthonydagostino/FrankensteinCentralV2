@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.cache import Cache
+from app.config_loader import Benefit
 from app.db import Database
 from app.integrations.base import load_fixture
 from app.integrations.calendar_ics import build_output, parse_feed
@@ -14,7 +15,6 @@ from app.integrations.weather import parse_alerts, parse_forecast
 from app.integrations.wmo import describe
 from app.logsetup import RedactingFilter
 from app.services.attention import build_attention
-from app.services.benefits.catalog import Benefit
 from app.services.benefits.classify import suggest_pattern
 from app.services.benefits.periods import cap_for, period_for, periods_in_year
 from app.services.finance import spend_between

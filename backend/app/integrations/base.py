@@ -7,6 +7,7 @@ import json
 import logging
 import random
 import ssl
+from collections.abc import Awaitable, Coroutine, Iterable
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -164,3 +165,38 @@ def describe_error(exc: Exception, service: str = "service") -> str:
         return str(exc)
     text = f"{exc.__class__.__name__}: {exc}"
     return text[:200]
+
+
+async def together(calls: Iterable[Coroutine[Any, Any, Any]], limit: int = 4) -> list[Any]:
+    """The results of independent calls in order, at most `limit` running at once. If one raises, the others are
+    canceled and finished before the error goes on, so nothing keeps using a client that is about to close."""
+    coros = list(calls)
+    gate = asyncio.Semaphore(limit)
+
+    async def run(coro: Coroutine[Any, Any, Any]) -> Any:
+        async with gate:
+            return await coro
+
+    tasks = [asyncio.create_task(run(c)) for c in coros]
+    try:
+        return list(await asyncio.gather(*tasks))
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        for coro in coros:
+            coro.close()  # one that never got its turn; a finished one ignores this
+
+
+async def attempt[T](label: str, call: Awaitable[T], errors: dict[str, str], default: T, service: str) -> T:
+    """The call's result, or `default` with the reason noted under `label` when this part of a refresh fails."""
+    try:
+        return await call
+    except Exception as exc:
+        errors[label] = describe_error(exc, service)
+        return default
+
+
+def error_text(errors: dict[str, str], order: Iterable[str]) -> str:
+    """The noted failures as one line, always in the same order however the calls finished."""
+    return "; ".join(f"{label}: {errors[label]}" for label in order if label in errors)

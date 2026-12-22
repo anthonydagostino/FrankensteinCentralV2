@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 
 from ..auth import require_read, require_write
+from ..cache import make_envelope
 from ..deps import get_state
 from ..integrations.mta import find_stations
 from ..state import AppState
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/api", tags=["brief"], dependencies=[Depends(require_
 async def brief(location: str | None = None, state: AppState = Depends(get_state)) -> dict[str, Any]:
     data = state.brief(location)
     data["push"] = state.brief_push_status()
-    return {"module": "brief", "status": "ok", "configured": True, "fetched_at": data["generated_at"], "stale": False, "error": None, "data": data}
+    return make_envelope("brief", data, fetched_at=data["generated_at"])
 
 
 @router.post("/brief/send", dependencies=[Depends(require_write)])
@@ -28,11 +29,6 @@ async def send_brief(state: AppState = Depends(get_state)) -> dict[str, Any]:
         return {"ok": False, "error": "Set NTFY_TOPIC (and NTFY_URL for your own server) in .env to push the brief"}
     record = await state.send_brief(reason="manual")
     return {"ok": bool(record.get("ok")), "error": record.get("error"), "record": record}
-
-
-@router.get("/subway")
-async def subway(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.cache.envelope("subway")
 
 
 @router.get("/subway/stations")

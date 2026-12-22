@@ -11,7 +11,7 @@ import httpx
 from ..config_loader import DashboardConfig, Location
 from ..settings import Settings
 from ..util import iso, local_tz, utcnow
-from .base import BaseIntegration, Degraded, describe_error, fresh, load_fixture, make_client, request, shift_date
+from .base import BaseIntegration, Degraded, attempt, describe_error, fresh, load_fixture, make_client, request, shift_date, together
 from .wmo import describe
 
 log = logging.getLogger("frankenstein.weather")
@@ -237,29 +237,42 @@ class WeatherIntegration(BaseIntegration):
     async def fetch(self) -> dict[str, Any]:
         now = utcnow()
         units = self.config.weather.units
-        out: dict[str, dict[str, Any]] = {}
-        errors: list[str] = []
-        forecasts = 0
+
+        async def read(client: httpx.AsyncClient, loc: Location) -> tuple[dict[str, Any], list[str], bool]:
+            """One location: its entry, what failed, and whether the forecast is new."""
+            errors: dict[str, str] = {}
+            raw, alerts, aqi = await together(
+                [
+                    attempt("forecast", self._forecast(client, loc, now), errors, None, "Open-Meteo"),
+                    attempt("alerts", self._alerts(client, loc), errors, [], "NWS"),
+                    self._aqi(client, loc, now),
+                ]
+            )
+            entry: dict[str, Any] = {"location": loc.name, "lat": loc.lat, "lon": loc.lon}
+            notes = []
+            parsed: dict[str, Any] | None = None
+            if raw is not None:
+                try:
+                    parsed = parse_forecast(raw, now, units)
+                except Exception as exc:
+                    errors["forecast"] = describe_error(exc, "Open-Meteo")
+            # alerts are independent of the forecast, so the location still lists with its warnings
+            if parsed is None:
+                notes.append(f"{loc.name}: {errors['forecast']}")
+                entry["forecast_error"] = notes[-1]
+            entry.update(parsed if parsed is not None else self._last_good_forecast(loc, now, units))
+            entry["alerts"] = alerts
+            if "alerts" in errors:
+                entry["alerts_error"] = errors["alerts"]
+                notes.append(f"{loc.name} alerts: {errors['alerts']}")
+            entry["aqi"] = aqi
+            return entry, notes, parsed is not None
+
         async with make_client() as client:
-            for loc in self.config.weather.locations:
-                entry: dict[str, Any] = {"location": loc.name, "lat": loc.lat, "lon": loc.lon}
-                try:
-                    raw = await self._forecast(client, loc, now)
-                    entry.update(parse_forecast(raw, now, units))
-                    forecasts += 1
-                except Exception as exc:
-                    # alerts are independent of the forecast, so the location still lists with its warnings
-                    errors.append(f"{loc.name}: {describe_error(exc, 'Open-Meteo')}")
-                    entry["forecast_error"] = errors[-1]
-                    entry.update(self._last_good_forecast(loc, now, units))
-                try:
-                    entry["alerts"] = await self._alerts(client, loc)
-                except Exception as exc:
-                    entry["alerts"] = []
-                    entry["alerts_error"] = describe_error(exc, "NWS")
-                    errors.append(f"{loc.name} alerts: {entry['alerts_error']}")
-                entry["aqi"] = await self._aqi(client, loc, now)
-                out[loc.name] = entry
+            results = await together(read(client, loc) for loc in self.config.weather.locations)
+        out = {entry["location"]: entry for entry, _, _ in results}
+        errors = [note for _, notes, _ in results for note in notes]
+        forecasts = sum(1 for _, _, new in results if new)
         data = {"locations": out, "default": self.config.weather.default_location.name, "units": units}
         if not forecasts:  # nothing new at all: the cache keeps the last good payload and its real age
             raise RuntimeError("; ".join(errors) or "no forecast")

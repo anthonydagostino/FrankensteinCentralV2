@@ -10,11 +10,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from ...cache import Cache
-from ...util import local_tz, parse_iso
+from ...util import local_tz, money_or_none, parse_iso
 from ..body import health_signals, training_verdict
 
 TRAVEL_WORDS = re.compile(
@@ -38,15 +38,6 @@ def _num(value: Any) -> float | None:
     try:
         return None if value is None else float(value)
     except (TypeError, ValueError):
-        return None
-
-
-def _dec(value: Any) -> Decimal | None:
-    if value is None or value == "":
-        return None
-    try:
-        return Decimal(str(value))
-    except InvalidOperation:
         return None
 
 
@@ -80,13 +71,9 @@ class RainWindow:
 @dataclass
 class WeatherFacts:
     feels_now: float | None
-    temp_now: float | None
     gust_now: float | None
     hours: list[Hour]
     rain: list[RainWindow]
-    hi: float | None
-    lo: float | None
-    uv: float | None
     aqi: int | None
     alerts: list[dict[str, Any]]
     tomorrow: dict[str, Any] | None
@@ -125,7 +112,7 @@ def _kind(code: int | None) -> str:
     return "rain"
 
 
-def weather_facts(loc: dict[str, Any] | None, today: str, tomorrow: str) -> WeatherFacts | None:
+def weather_facts(loc: dict[str, Any] | None, tomorrow: str) -> WeatherFacts | None:
     if not loc:
         return None
     current = loc.get("current") or {}
@@ -151,18 +138,13 @@ def weather_facts(loc: dict[str, Any] | None, today: str, tomorrow: str) -> Weat
             windows[-1].peak = max(windows[-1].peak, h.pop)
         else:
             windows.append(RainWindow(h.time, h.time, h.pop, kind))
-    today_row: dict[str, Any] = next((d for d in loc.get("daily") or [] if d.get("date") == today), {})
     tomorrow_row = next((d for d in loc.get("daily") or [] if d.get("date") == tomorrow), None)
     aqi = loc.get("aqi")
     return WeatherFacts(
         feels_now=_num(current.get("feels_like")),
-        temp_now=_num(current.get("temp")),
         gust_now=_num(current.get("gust_mph")),
         hours=hours,
         rain=windows,
-        hi=_num(today_row.get("hi")),
-        lo=_num(today_row.get("lo")),
-        uv=_num(today_row.get("uv")),
         aqi=int(aqi) if isinstance(aqi, int | float) else None,
         alerts=list(loc.get("alerts") or []),
         tomorrow=tomorrow_row,
@@ -387,14 +369,14 @@ def money_facts(finance: dict[str, Any] | None, benefits: dict[str, Any] | None)
         return None
     finance = finance or {}
     bills = [
-        Bill(str(b.get("name") or "Bill"), _dec(b.get("amount")) or Decimal(0), int(b["days"]))
+        Bill(str(b.get("name") or "Bill"), money_or_none(b.get("amount")) or Decimal(0), int(b["days"]))
         for b in finance.get("bills") or []
         if not b.get("paid") and b.get("days") is not None and 0 <= int(b["days"]) <= BILL_WINDOW_DAYS
     ]
     bills.sort(key=lambda b: b.days)
     assets = (finance.get("accounts") or {}).get("assets") or []
     checking_rows = [a for a in assets if a.get("role") == "defaultAsset"] or [a for a in assets if "checking" in str(a.get("name", "")).lower()]
-    checking = sum((_dec(a.get("balance")) or Decimal(0) for a in checking_rows), Decimal(0)) if checking_rows else None
+    checking = sum((money_or_none(a.get("balance")) or Decimal(0) for a in checking_rows), Decimal(0)) if checking_rows else None
     fresh = finance.get("freshness") or {}
     expiring = [
         Credit(str(e.get("card_label") or "").replace("Amex ", ""), str(e.get("name") or "credit"), str(e.get("remaining") or "0"), int(e["days_left"]))
@@ -404,7 +386,7 @@ def money_facts(finance: dict[str, Any] | None, benefits: dict[str, Any] | None)
     expiring.sort(key=lambda c: c.days_left)
     return MoneyFacts(
         bills_due=bills,
-        left_to_spend=_dec(finance.get("left_to_spend")),
+        left_to_spend=money_or_none(finance.get("left_to_spend")),
         pace=finance.get("pace"),
         checking=checking,
         stale_hours=_num(fresh.get("hours_since")) if fresh.get("stale") else None,
@@ -420,7 +402,6 @@ class World:
     now_local: datetime
     tz: Any
     today: str
-    tomorrow_date: str
     commute_min: int
     weather: WeatherFacts | None
     day: DayFacts
@@ -484,9 +465,8 @@ def build_world(
         now_local=now_local,
         tz=tz,
         today=today,
-        tomorrow_date=tomorrow,
         commute_min=commute_min,
-        weather=weather_facts(loc, today, tomorrow),
+        weather=weather_facts(loc, tomorrow),
         day=day_facts(calendar, today),
         tomorrow=day_facts(calendar, tomorrow),
         body=body_facts(oura),

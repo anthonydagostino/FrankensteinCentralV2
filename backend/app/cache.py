@@ -32,6 +32,30 @@ class Entry:
     source: str | None = None  # "mock" or "live"
 
 
+def make_envelope(
+    module: str,
+    data: Any,
+    *,
+    status: str = "ok",
+    configured: bool = True,
+    fetched_at: str | None = None,
+    stale: bool = False,
+    error: str | None = None,
+    setup_hint: list[str] | None = None,
+) -> dict[str, Any]:
+    """The shape every module route answers with. The keyword defaults suit a view that is computed on the spot."""
+    return {
+        "module": module,
+        "status": status,
+        "configured": configured,
+        "fetched_at": fetched_at,
+        "stale": stale,
+        "error": error,
+        "data": data,
+        "setup_hint": setup_hint,
+    }
+
+
 class Cache:
     def __init__(self, db: Database | None = None):
         self.db = db
@@ -175,26 +199,18 @@ class Cache:
         """The standard response envelope for a module, built from the cached entry."""
         e = self._entries.get(module)
         if e is None:
-            return {
-                "module": module,
-                "status": "error",
-                "configured": True,
-                "fetched_at": None,
-                "stale": False,
-                "error": "First refresh has not completed yet",
-                "data": None,
-            }
+            return make_envelope(module, None, status="error", error="First refresh has not completed yet")
         # On error the last good data is still served; the error text tells the UI why it is old.
-        return {
-            "module": module,
-            "status": e.status,
-            "configured": e.configured,
-            "fetched_at": iso(e.fetched_at),
-            "stale": self.is_stale(module),
-            "error": e.error,
-            "data": e.data,
-            "setup_hint": e.hint if e.status == "disabled" else None,
-        }
+        return make_envelope(
+            module,
+            e.data,
+            status=e.status,
+            configured=e.configured,
+            fetched_at=iso(e.fetched_at),
+            stale=self.is_stale(module),
+            error=e.error,
+            setup_hint=e.hint if e.status == "disabled" else None,
+        )
 
     def modules(self) -> list[str]:
         """Names of every configured module."""
