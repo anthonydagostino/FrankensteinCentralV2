@@ -30,7 +30,7 @@ The audit also found [five bugs](#bugs-found-on-the-way), two of which are worth
 
 * **Measured** means it was run during this audit. **Estimate** means it comes from reading the code. Line savings are always estimates.
 * Risk is the chance of breaking something visible: low, medium, or high.
-* Backend paths are relative to `backend/app/` and frontend paths to `frontend/src/`, unless they start with another folder.
+* Backend paths are relative to `backend/app/` and frontend paths to `frontend/src/`, unless they start with another folder. A bare file name after a full path is in the same folder. `oauth.py`, `stats.py`, `jobs.py` and `helpers.tsx` are proposed new files.
 
 ## Measurements
 
@@ -147,7 +147,7 @@ These calculations repeat work, but they take under 10 ms and are remembered. Ch
 | R-3 | `state.py:482-502`, `main.py:85`, `db.py:38-44` | Delete `snapshot_benefits` and its table. It writes every benefit row after each Firefly refresh, and **nothing reads it**. Keep it only if you plan a history view. | 30 | Low: the old table can stay in existing databases |
 | R-4 | `services/benefits/catalog.py:14-90` | `Benefit` copies 17 fields from `BenefitConfig` by hand. Put the compiled patterns on the Pydantic model. | 40 | Low |
 | R-5 | `integrations/firefly.py:251-283`, `plex.py:292-317`, `lockin.py:166-175`, `weather.py`, `calendar_ics.py` | The same "try, on failure add a message to errors" block appears about 12 times. Add `attempt(label, coroutine, errors, default)` to `base.py`. Pairs with B-4 and B-6. | 40 | Low |
-| R-6 | `routes/modules.py:124`, `bucket.py:19-29`, `trips.py:31`, `llm.py:62-72`, `modes.py:22-24`, `brief.py:21`, `fitness.py:26-37`, `cache.py:166-176` | Build the standard envelope in one `ok_envelope(module, data)` function. | 30 | Low |
+| R-6 | `routes/modules.py:124`, `bucket.py:19-29`, `trips.py:31`, `llm.py:62-72`, `modes.py:22-24`, `brief.py:21`, `fitness.py:26-37`, and `cache.py:166-176` at the top level | Build the standard envelope in one `ok_envelope(module, data)` function. | 30 | Low |
 | R-7 | `services/trips.py:150-200` | Column names are listed in four places. Use one `COLUMNS` tuple and `RETURNING *`. | 30 | Low |
 | R-8 | `state.py:97-103`, `209-214`, `433-439`; `oura.py:70`, `119`; `withings.py:89`, `136`; `modes/manager.py:85`; `services/bucket.py:70` | "Read a setting, parse JSON, return None if bad" is written nine times. Add `db.get_json(key)`. | 25 | Low |
 | R-9 | `services/scale.py:17-46`, `services/fitness/calc.py:58`, `services/fitness/build.py:19`, `integrations/withings.py:212` | `_slope`, `_r` and the shared constants exist in 2 to 3 copies. Move them to `services/stats.py`. | 25 | Low |
