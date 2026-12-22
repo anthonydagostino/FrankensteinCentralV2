@@ -2,6 +2,7 @@ import { useOuraAuth, useOuraDisconnect, usePublicConfig, useSaveSettings, useSe
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "../components/Bars";
 import { StatusDot } from "../components/Card";
+import { LocationPanel } from "../components/LocationPanel";
 import { PANEL_CLASS } from "../lib/ui";
 import { formatDateOnly, relativeTime } from "../lib/format";
 import { usePrivacy } from "../lib/privacyContext";
@@ -189,6 +190,8 @@ export function SettingsPage() {
           </div>
         )}
       </section>
+
+      <LocationPanel />
 
       <section className={`${PANEL_CLASS} p-4`}>
         <div className="flex items-baseline justify-between">

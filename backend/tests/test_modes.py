@@ -549,3 +549,123 @@ def test_mode_route_reads_tags_from_the_calendar_cache(client):
     assert body["suggestions"][0]["title"] == "Flight to Lisbon" and body["suggestions"][0]["mode"] == "VACATION"
     state.cache.set_ok("calendar", {"days": []})
     state.modes.on_calendar_sync()
+
+
+# ---- phase 3: phone location
+
+
+def _mgr(tmp_path, start: datetime):
+    db = Database(str(tmp_path / "loc.db"))
+    clock = [start]
+    m = ModeManager(db, clock=lambda: clock[0])
+    return m, clock
+
+
+def test_location_token_is_hashed_rotated_and_revoked(tmp_path):
+    m, _ = _mgr(tmp_path, at(date(2027, 2, 1), 8))
+    assert m.location_token_set() is False and m.location_token_valid("anything") is False
+    token, since = m.create_location_token()
+    assert len(token) > 30 and m.location_token_valid(token) and not m.location_token_valid(token[:-1])
+    assert token not in (m.db.get_setting("modes_location_token") or "")  # only the hash is stored
+    assert m.location_status()["token_set"] and m.location_status()["token_since"] == since.isoformat()
+    second, _ = m.create_location_token()
+    assert m.location_token_valid(second) and not m.location_token_valid(token)  # rotated: the old one is dead
+    m.revoke_location_token()
+    assert not m.location_token_valid(second) and m.location_status()["token_set"] is False
+
+
+def test_location_events_drive_the_mode_and_duplicates_are_dropped(tmp_path):
+    mon = date(2027, 2, 1)
+    m, clock = _mgr(tmp_path, at(mon, 8, 52))
+    assert m.evaluate("startup").mode == "OFFICE" and m.current.source == "schedule"
+    r = m.record_location("Office", "arrive")
+    assert r["accepted"] and r["mode"] == "OFFICE" and m.current.source == "location" and m.current.reason == "arrived at 8:52 AM"
+    clock[0] = at(mon, 9, 10)
+    assert m.record_location("office", "arrive") == {
+        "accepted": False,
+        "reason": "duplicate",
+        "zone": "office",
+        "event": "arrive",
+        "at": at(mon, 9, 10).astimezone(UTC).isoformat(),
+    }
+    assert m.db.fetchone("SELECT count(*) AS n FROM location_events")["n"] == 1
+    clock[0] = at(mon, 17, 30)
+    m.record_location("office", "leave")
+    assert m.current.mode == "OFFICE" and "home not seen yet" in m.current.reason
+    clock[0] = at(mon, 18, 5)
+    m.record_location("home", "arrive")
+    assert m.current.mode == "HOME" and m.last_trigger == "location"
+    assert m.location_status()["last_event"] == {"zone": "home", "event": "arrive", "at": at(mon, 18, 5).astimezone(UTC).isoformat()}
+
+
+def test_location_rejects_unknown_zones_bad_events_and_very_old_times(tmp_path):
+    m, _ = _mgr(tmp_path, at(date(2027, 2, 1), 8))
+    with pytest.raises(ValueError, match="unknown zone"):
+        m.record_location("40.7,-74.0", "arrive")
+    with pytest.raises(ValueError, match="arrive or leave"):
+        m.record_location("home", "enter")
+    with pytest.raises(ValueError, match="older than"):
+        m.record_location("home", "arrive", at(date(2026, 12, 1), 8))
+    assert m.db.fetchone("SELECT count(*) AS n FROM location_events")["n"] == 0
+
+
+def test_second_location_change_within_five_minutes_waits_for_the_gap(tmp_path):
+    mon = date(2027, 2, 1)
+    m, clock = _mgr(tmp_path, at(mon, 18, 30))
+    assert m.evaluate("startup").mode == "HOME"  # the workday is over
+    assert m.record_location("office", "arrive")["mode"] == "OFFICE"  # the first location-driven change
+    clock[0] = at(mon, 18, 32)
+    r = m.record_location("home", "arrive")  # a flap two minutes later
+    assert r["accepted"] and r["deferred_until"] == at(mon, 18, 35).astimezone(UTC).isoformat()
+    assert m.current.mode == "OFFICE"  # not applied yet
+    assert m.db.fetchone("SELECT count(*) AS n FROM location_events")["n"] == 2  # but stored
+    clock[0] = at(mon, 18, 36)
+    assert m.evaluate("timer").mode == "HOME"  # the loop applies it once the gap has passed
+
+
+def test_manual_override_applies_immediately_even_inside_the_gap(tmp_path):
+    mon = date(2027, 2, 1)
+    m, clock = _mgr(tmp_path, at(mon, 8, 30))
+    m.evaluate("startup")
+    m.record_location("office", "arrive")
+    clock[0] = at(mon, 8, 31)
+    assert m.set_override("SICK", "end_of_day").mode == "SICK"
+
+
+def test_location_events_older_than_the_retention_window_are_deleted(tmp_path):
+    mon = date(2027, 2, 1)
+    m, clock = _mgr(tmp_path, at(mon, 8))
+    m.record_location("office", "arrive")
+    clock[0] = at(mon + timedelta(days=31), 8)
+    m.evaluate("timer")
+    assert m.db.fetchone("SELECT count(*) AS n FROM location_events")["n"] == 0
+    assert m.location_status()["last_event"] is None and m.location_status()["retention_days"] == 30
+
+
+def test_location_route_needs_its_own_token_and_only_zone_names(client):
+    state = app.state.fc
+    assert client.post("/api/location", json={"zone": "office", "event": "arrive"}).status_code == 401  # no token yet
+    token = client.post("/api/mode/location-token").json()["token"]
+    fresh = TestClient(app)  # no session cookie at all: the phone never logs in
+    assert fresh.post("/api/location", json={"zone": "office", "event": "arrive"}).status_code == 401
+    assert fresh.post("/api/location", json={"zone": "office", "event": "arrive"}, headers={"Authorization": "Bearer nope"}).status_code == 401
+    r = fresh.post("/api/location", json={"zone": "office", "event": "arrive"}, headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200 and r.json()["accepted"] is True
+    r = fresh.post("/api/location", json={"zone": "office", "event": "arrive", "token": token})
+    assert r.status_code == 200 and r.json() == {**r.json(), "accepted": False, "reason": "duplicate"}
+    assert fresh.post("/api/location", json={"zone": "home", "event": "arrive", "lat": 40.7, "lon": -74.0, "token": token}).status_code == 422
+    assert fresh.post("/api/location", json={"zone": "gym", "event": "arrive", "token": token}).status_code == 400
+    assert fresh.post("/api/location", json={"zone": "home", "event": "arrive", "at": "2027-02-01T08:00:00", "token": token}).status_code == 400
+    body = client.get("/api/mode").json()["data"]["location"]
+    assert body["token_set"] and body["last_event"]["zone"] == "office" and body["zones"] == ["home", "office", "union"]
+    assert client.delete("/api/mode/location-token").status_code == 200
+    assert fresh.post("/api/location", json={"zone": "home", "event": "arrive", "token": token}).status_code == 401
+    state.db.execute("DELETE FROM location_events")
+
+
+def test_kiosk_cannot_make_a_location_token(tmp_path):
+    state = build_state(get_settings(), db_path=str(tmp_path / "k2.db"))
+    app.state.fc = state
+    c = TestClient(app)
+    c.get(f"/kiosk?token={get_settings().kiosk_token}", follow_redirects=False)
+    assert c.post("/api/mode/location-token").status_code == 403

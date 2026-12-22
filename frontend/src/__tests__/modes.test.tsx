@@ -40,6 +40,7 @@ function mode(extra: Partial<ModeData> = {}): Envelope<ModeData> {
     trigger: "location",
     override: null,
     suggestions: [],
+    location: { token_set: false, token_since: null, last_event: null, retention_days: 30, zones: ["home", "office", "union"] },
     modes: ["HOME", "OFFICE", "WFH", "WORK_TRAVEL", "WEEKEND_AWAY", "VACATION", "SICK"],
     manual_only: ["SICK"],
     settings,
