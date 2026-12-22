@@ -38,7 +38,7 @@ import {
 } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
 import { attentionClass, briefHue } from "../lib/ui";
-import { useMinute } from "../lib/useNow";
+import { useClock } from "../lib/useNow";
 import { formatInTimeZone } from "date-fns-tz";
 import { ProgressBar } from "../components/Bars";
 import { BenefitsPanel } from "./glance/BenefitsPanel";
@@ -61,7 +61,8 @@ function safely<T>(module: string, derive: () => T, fallback: T): T {
 }
 
 export function GlancePage({ config }: { config?: PublicConfig }) {
-  const now = useMinute();
+  // minutes until a train are rounded, so they change at half past the minute as well
+  const now = useClock(30_000);
   const navigate = useNavigate();
   const kiosk = useKiosk();
   const [moonPulse, setMoonPulse] = useState(0);

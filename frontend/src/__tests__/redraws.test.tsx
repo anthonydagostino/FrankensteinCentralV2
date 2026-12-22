@@ -7,6 +7,7 @@ import { Card } from "../components/Card";
 import { loadChat } from "../lib/chat";
 import { useMinute } from "../lib/useNow";
 import { ChatPage } from "../pages/Chat";
+import { GlancePage } from "../pages/Glance";
 import { renderWithProviders, testClient } from "./helpers";
 
 const START = new Date("2026-10-20T14:00:20Z");
@@ -63,11 +64,26 @@ describe("timers", () => {
     });
     act(() => void vi.advanceTimersByTime(39_000));
     expect(renders).toBe(1);
-    act(() => void vi.advanceTimersByTime(1_000));
-    expect(result.current.toISOString()).toBe("2026-10-20T14:01:00.000Z");
+    act(() => void vi.advanceTimersByTime(1_050));
+    expect(result.current.toISOString()).toBe("2026-10-20T14:01:00.050Z");
     act(() => void vi.advanceTimersByTime(60_000));
-    expect(result.current.toISOString()).toBe("2026-10-20T14:02:00.000Z");
+    expect(result.current.toISOString()).toBe("2026-10-20T14:02:00.050Z");
     expect(renders).toBe(3);
+  });
+});
+
+describe("the wall", () => {
+  it("a train's minutes change at half past the minute, when the rounded value does", () => {
+    vi.useFakeTimers({ now: new Date("2026-10-20T14:00:20Z") });
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    const stop = { code: "A", name: "A" };
+    const train = { train_id: "1", departs: "2026-10-20T14:09:00Z", state: "on_time", delay_min: 0, destination: "B", via: null, direct: true, track: null };
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["transit"], envelope({ from: stop, to: stop, via: null, outbound: [train], inbound: [], messages: [] }));
+    renderWithProviders(<GlancePage />, qc);
+    expect(screen.getByText(/^in 9 min/)).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(10_100));
+    expect(screen.getByText(/^in 8 min/)).toBeTruthy();
   });
 });
 

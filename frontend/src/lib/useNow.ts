@@ -11,12 +11,18 @@ export function useNow(intervalMs = 1000): Date {
   return now;
 }
 
-/** A Date that refreshes as each clock minute begins, for screens that show no seconds. */
-export function useMinute(): Date {
+/**
+ * A Date that refreshes on the clock, each time a whole `periodMs` begins, so every screen changes at the same moment.
+ * It fires just past the mark: a rounded value sits exactly between two answers on the mark itself.
+ */
+export function useClock(periodMs: number): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setTimeout(() => setNow(new Date()), 60_000 - (Date.now() % 60_000));
+    const id = setTimeout(() => setNow(new Date()), periodMs - (Date.now() % periodMs) + 50);
     return () => clearTimeout(id);
-  }, [now]);
+  }, [now, periodMs]);
   return now;
 }
+
+/** For screens that show the time without seconds. */
+export const useMinute = (): Date => useClock(60_000);
