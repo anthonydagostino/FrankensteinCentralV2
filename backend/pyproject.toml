@@ -20,16 +20,6 @@ dependencies = [
   "bcrypt>=4.1",
 ]
 
-[project.optional-dependencies]
-dev = [
-  "pytest>=8.2",
-  "pytest-asyncio>=0.23",
-  "respx>=0.21",
-  "freezegun>=1.5",
-  "ruff>=0.6",
-  "mypy>=1.11",
-]
-
 [dependency-groups]
 dev = [
   "pytest>=8.2",
