@@ -166,6 +166,21 @@ def test_12d_hand_entry_beats_the_inference(run):
     assert (c["used"], c["remaining"], c["status"], c["manual_entry"]) == ("20.00", "15.00", "partial", "20.00")
 
 
+def test_12f_dunkin_app_orders_and_credit_wordings(run):
+    # the app posts as DD *MOBILE, the credit may name the card or the merchant in either order
+    rows = [
+        tx("2026-12-03", "purchase", "4.85", "DD *MOBILE APP 800-859-5339", account="4"),
+        tx("2026-12-06", "deposit", "4.85", "GOLD DD CREDIT", account="4"),
+        tx("2026-12-10", "purchase", "3.20", "DD/BR #351209 UNION NJ", account="4"),
+        tx("2026-12-12", "deposit", "2.15", "AMEX DUNKIN", account="4"),
+    ]
+    result = run(rows, date(2026, 12, 15))
+    c = cur(result, "gold_dunkin")
+    assert (c["used"], c["remaining"], c["status"]) == ("7.00", "0.00", "used")
+    assert [e["kind"] for e in evidence(result, "gold_dunkin")] == ["purchase", "statement_credit", "purchase", "statement_credit"]
+    assert all(e["confidence"] == "high" for e in evidence(result, "gold_dunkin", "statement_credit"))
+
+
 def test_13_saks_retired(run):
     result = run([], date(2026, 10, 20), year=2026)
     b = benefit(result, "plat_saks")

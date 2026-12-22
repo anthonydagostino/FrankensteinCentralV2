@@ -11,7 +11,7 @@ from typing import Any
 from ...config_loader import Benefit
 from ...util import money
 
-GENERIC_CREDIT_MARKERS = re.compile(r"\b(credit|stmt cr|statement credit|amex|american express|platinum)\b", re.I)
+GENERIC_CREDIT_MARKERS = re.compile(r"\b(credit|stmt cr|statement credit|amex|american express|platinum|gold)\b", re.I)
 PAYMENT_MARKERS = re.compile(r"(payment|thank you|autopay|epayment|online pmt|ach pmt|mobile pmt)", re.I)
 REVERSAL_MARKERS = re.compile(r"(reversal|adjustment|rev\b|clawback)", re.I)
 CLAWBACK_MARKERS = re.compile(r"(credit|reversal|adjustment|rev\b|clawback)", re.I)
