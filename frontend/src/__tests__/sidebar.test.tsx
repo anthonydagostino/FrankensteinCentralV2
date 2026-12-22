@@ -129,3 +129,48 @@ describe("Sidebar", () => {
     expect(screen.getByText("Life dashboard, mock data")).toBeTruthy();
   });
 });
+
+describe("Sidebar under a life mode", () => {
+  it("drops the sections the mode hides, so the rail matches the page", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const reactions = {
+      mode: "SICK",
+      tiles: ["attention", "brief", "calendar"],
+      hidden: [
+        "weather",
+        "subway",
+        "finance",
+        "recurring",
+        "cards",
+        "benefits",
+        "training",
+        "fitness",
+        "oura",
+        "withings",
+        "globe",
+        "plex",
+        "bucket",
+        "containers",
+        "vault",
+        "health",
+      ],
+      missing: [],
+      notification_level: "urgent",
+      brief_first: [],
+      brief_drop: [],
+      workout_hint: "paused",
+    };
+    qc.setQueryData(["mode"], env("mode", { mode: "SICK", source: "manual", reactions }));
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/"]}>
+          <PrivacyProvider initial={false}>
+            <Sidebar readOnly={false} />
+          </PrivacyProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Today–"]);
+  });
+});

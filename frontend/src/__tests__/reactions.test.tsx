@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeReaction } from "../api/types";
 import { Dashboard } from "../pages/Dashboard";
-import { arrange, missingText } from "../lib/reactions";
+import { arrange, missingText, sectionVisible } from "../lib/reactions";
 import { PrivacyProvider } from "../lib/privacy";
 
 const reaction = (extra: Partial<ModeReaction>): ModeReaction => ({
@@ -115,5 +115,14 @@ describe("Dashboard follows the mode's row", () => {
     document.body.innerHTML = "";
     mount(reaction({ mode: "OFFICE", tiles: ["subway", "calendar"] }));
     expect(tiles().slice(0, 4)).toEqual(["calendar", "brief", "subway", "weather"]);
+  });
+});
+
+describe("sectionVisible", () => {
+  it("keeps a section while any of its tiles is left and shows everything before the mode loads", () => {
+    expect(sectionVisible("money", undefined)).toBe(true);
+    expect(sectionVisible("money", reaction({ hidden: ["finance", "recurring", "cards"] }))).toBe(true);
+    expect(sectionVisible("money", reaction({ hidden: ["finance", "recurring", "cards", "benefits"] }))).toBe(false);
+    expect(sectionVisible("today", reaction({ hidden: ["brief", "calendar", "weather", "subway"] }))).toBe(true); // the strip remains
   });
 });
