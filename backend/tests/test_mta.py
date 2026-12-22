@@ -20,9 +20,11 @@ from app.integrations.mta import (
     decode_trip_updates,
     find_stations,
     parse_alerts,
+    platforms,
     resolve_stops,
 )
-from app.settings import Settings
+
+from .conftest import live_settings
 
 NOW = datetime(2026, 12, 8, 13, 0, tzinfo=UTC)
 T0 = int(NOW.timestamp())
@@ -82,7 +84,7 @@ SAMPLE = feed(
 
 
 def test_reader_decodes_routes_trips_and_stop_times():
-    updates = decode_trip_updates(SAMPLE)
+    updates = decode_trip_updates(SAMPLE, [""])  # every id contains the empty string, so nothing is skipped
     assert [u["route"] for u in updates] == ["1", "3", "2", "2", "1", "E"]
     assert updates[0]["trip"] == "a"
     assert updates[0]["stops"][1] == ("128N", T0 + 150, T0 + 160)
@@ -91,12 +93,15 @@ def test_reader_decodes_routes_trips_and_stop_times():
 
 def test_reader_rejects_truncated_input():
     with pytest.raises(ValueError):
-        decode_trip_updates(SAMPLE[:-3])
+        decode_trip_updates(SAMPLE[:-3], [""])
 
 
 def test_board_groups_by_platform_and_direction_label():
     watched = resolve_stops("128,A28")
-    board = arrivals_board(decode_trip_updates(SAMPLE), watched, NOW)
+    updates = decode_trip_updates(SAMPLE, platforms(watched))
+    assert [(u["trip"], [s[0] for s in u["stops"]]) for u in updates][:2] == [("a", ["128N"]), ("b", ["128N"])]
+    board = arrivals_board(updates, watched, NOW)
+    assert board == arrivals_board(decode_trip_updates(SAMPLE, [""]), watched, NOW)  # skipping changes no arrival
     penn = board[0]
     assert penn["name"] == "34 St-Penn Station" and penn["routes"] == ["1", "2", "3"]
     uptown, downtown = penn["directions"]
@@ -155,10 +160,7 @@ def test_alerts_filter_to_the_routes_watched_and_rank_disruptions_first():
     assert rows[2]["disruption"] is False and rows[2]["kind"] == "Planned - Stops Skipped"
 
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, mta_stops="128,A28")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(mta_stops="128,A28")
 
 
 def test_feeds_for_dedupes_by_line_group():

@@ -19,18 +19,7 @@ MAX_ACTIONS = 3
 MAX_NOTES = 5
 QUIET = "Nothing needs you right now."
 
-__all__ = ["World", "brief_as_text", "build_brief", "build_world", "day_part"]
-
-
-def day_part(now_local: datetime) -> str:
-    hour = now_local.hour
-    if hour < 5:
-        return "night"
-    if hour < 12:
-        return "morning"
-    if hour < 18:
-        return "afternoon"
-    return "evening"
+__all__ = ["World", "brief_as_text", "build_brief", "build_world"]
 
 
 def build_brief(

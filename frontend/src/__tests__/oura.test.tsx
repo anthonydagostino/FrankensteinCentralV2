@@ -1,11 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import type { Envelope, OuraData } from "../api/types";
-import { PrivacyProvider } from "../lib/privacy";
 import { hoursMinutes, ouraGlance, scoreLabel, scoreTone, stageShares, tempDelta, weekAverage } from "../lib/oura";
 import { OuraWidget } from "../widgets/Oura";
+import { renderWithProviders, testClient } from "./helpers";
 
 const NOW = "2026-11-30T12:00:00Z";
 
@@ -121,32 +119,12 @@ describe("oura helpers", () => {
   });
 });
 
-// jsdom has no ResizeObserver; Recharts ResponsiveContainer needs one to mount
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
-  }
-});
-
 describe("OuraWidget", () => {
   it("shows the scores, the night, the vitals, the flags and the battery warning", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = testClient();
     const env: Envelope<OuraData> = { module: "oura", status: "ok", configured: true, fetched_at: NOW, stale: false, error: null, data, setup_hint: null };
     qc.setQueryData(["oura"], env);
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <PrivacyProvider initial={false}>
-            <OuraWidget />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<OuraWidget />, qc);
     expect(screen.getByText("88")).toBeTruthy();
     expect(screen.getByText("82")).toBeTruthy();
     expect(screen.getByText("71")).toBeTruthy();
@@ -165,18 +143,10 @@ describe("OuraWidget", () => {
     expect(screen.getByText("All clear")).toBeTruthy();
   });
   it("says so when Oura has no nights yet instead of showing dashes", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = testClient();
     const empty: OuraData = { ...data, has_data: false, nights_in_window: 0, sleep: null, readiness: null, activity: null, series: [], workouts: [] };
     qc.setQueryData(["oura"], { module: "oura", status: "ok", configured: true, fetched_at: NOW, stale: false, error: null, data: empty, setup_hint: null });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <PrivacyProvider initial={false}>
-            <OuraWidget />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<OuraWidget />, qc);
     expect(screen.getByText(/has no nights for the last two weeks/)).toBeTruthy();
     expect(screen.queryByText("--")).toBeNull();
   });

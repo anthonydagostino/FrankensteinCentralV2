@@ -9,6 +9,7 @@ import { Chip, ProgressBar, SplitBar } from "../components/Bars";
 import { Card, ErrorState, SetupHint, Skeleton } from "../components/Card";
 import { Modal } from "../components/Modal";
 import { Money } from "../components/Money";
+import { Figure } from "../components/Stat";
 import { SectionLabel } from "../components/SectionLabel";
 import { PANEL_CLASS } from "../lib/ui";
 import { formatDateOnly, pct } from "../lib/format";
@@ -276,7 +277,7 @@ function Unclassified({ readOnly, cardLabels }: { readOnly: boolean; cardLabels:
   }, [copied]);
   const data = q.data?.data;
   return (
-    <Card title="Unclassified deposits" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Unclassified deposits" query={q}>
       {(d) => (
         <div className="space-y-4">
           <p className="text-xs text-ink-400">
@@ -444,30 +445,10 @@ function CardSection({ card, onOpen }: { card: BenefitsData["cards"][number]; on
           <div className="text-xs text-ink-400">{card.account ? `Firefly account: ${card.account.name}` : "No Firefly account matched"}</div>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
-          <div>
-            <div className="text-ink-400">Captured YTD</div>
-            <div className="text-base font-semibold text-accent">
-              <Money open value={card.captured_ytd} />
-            </div>
-          </div>
-          <div>
-            <div className="text-ink-400">Annual fee</div>
-            <div className="text-base font-semibold text-ink-200">
-              <Money open value={card.annual_fee} />
-            </div>
-          </div>
-          <div>
-            <div className="text-ink-400">Still available</div>
-            <div className="text-base font-semibold text-ink-200">
-              <Money open value={card.still_available} />
-            </div>
-          </div>
-          <div>
-            <div className="text-ink-400">Left on the table</div>
-            <div className="text-base font-semibold text-amber-300">
-              <Money open value={card.left_on_table_ytd} />
-            </div>
-          </div>
+          <Figure label="Captured YTD" className="text-base font-semibold text-accent" value={<Money open value={card.captured_ytd} />} />
+          <Figure label="Annual fee" className="text-base font-semibold text-ink-200" value={<Money open value={card.annual_fee} />} />
+          <Figure label="Still available" className="text-base font-semibold text-ink-200" value={<Money open value={card.still_available} />} />
+          <Figure label="Left on the table" className="text-base font-semibold text-amber-300" value={<Money open value={card.left_on_table_ytd} />} />
         </div>
       </div>
       <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-400">

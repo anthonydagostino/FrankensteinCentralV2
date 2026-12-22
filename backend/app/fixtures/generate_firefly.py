@@ -6,17 +6,16 @@ The mock() of the Firefly integration shifts every date by (today - anchor).
 
 from __future__ import annotations
 
-import json
 import random
 from collections import defaultdict
 from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-ANCHOR = date(2026, 10, 20)
+from app.fixtures.generate_lib import write_fixture
+from app.integrations.firefly import FIXTURE_ANCHOR as ANCHOR
+
 START = date(2025, 11, 1)
 
 ACCOUNTS = [
@@ -507,7 +506,4 @@ def build() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    (HERE / "firefly").mkdir(exist_ok=True)
-    data = build()
-    (HERE / "firefly" / "firefly.json").write_text(json.dumps(data, indent=1))
-    print(f"firefly fixture written: {len(data['transactions']['data'])} transaction groups")
+    write_fixture("firefly/firefly.json", build())

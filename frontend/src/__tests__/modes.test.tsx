@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeSettings } from "../api/types";
 import { ModeBadge } from "../components/ModeBadge";
 import { EXPIRY_OPTIONS, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
+import { renderWithProviders, testClient } from "./helpers";
 
 const settings: ModeSettings = {
   timezone: "America/New_York",
@@ -61,15 +60,9 @@ function mode(extra: Partial<ModeData> = {}): Envelope<ModeData> {
 }
 
 function mount(env: Envelope<ModeData>, readOnly = false) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["mode"], env);
-  render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <ModeBadge readOnly={readOnly} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  renderWithProviders(<ModeBadge readOnly={readOnly} />, qc);
   return qc;
 }
 

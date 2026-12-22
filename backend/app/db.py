@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import sqlite3
 import threading
 from collections.abc import Iterable
@@ -34,13 +35,6 @@ CREATE TABLE IF NOT EXISTS benefit_manual_usage (
   note TEXT,
   created_at TEXT NOT NULL,
   UNIQUE(benefit_id, period_key)
-);
-CREATE TABLE IF NOT EXISTS benefit_snapshots (
-  benefit_id TEXT NOT NULL,
-  period_key TEXT NOT NULL,
-  cap TEXT, used TEXT, pending TEXT, remaining TEXT,
-  computed_at TEXT NOT NULL,
-  PRIMARY KEY (benefit_id, period_key)
 );
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
@@ -139,6 +133,14 @@ class Database:
         """One value from the settings table, or `default`."""
         row = self.fetchone("SELECT value FROM settings WHERE key = ?", (key,))
         return row["value"] if row else default
+
+    def get_json[T](self, key: str, kind: type[T]) -> T | None:
+        """A setting stored as JSON, or None when it is missing, malformed, or not a `kind`."""
+        try:
+            value = json.loads(self.get_setting(key) or "null")
+        except ValueError:
+            return None
+        return value if isinstance(value, kind) else None
 
     def set_setting(self, key: str, value: str) -> None:
         """Upsert one settings row."""

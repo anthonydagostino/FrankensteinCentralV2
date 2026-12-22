@@ -1,5 +1,5 @@
 import { Bot, Send, Square, SquarePen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { useLlm } from "../api/hooks";
 import { ErrorState, SetupHint, Skeleton } from "../components/Card";
@@ -16,7 +16,8 @@ function readModel(): string | null {
   }
 }
 
-function Bubble({ message, waiting }: { message: ChatMessage; waiting: boolean }) {
+/** Memoized: while a reply streams in, only its own bubble is redrawn. */
+const Bubble = memo(function Bubble({ message, waiting }: { message: ChatMessage; waiting: boolean }) {
   const mine = message.role === "user";
   const s = message.stats;
   return (
@@ -42,7 +43,7 @@ function Bubble({ message, waiting }: { message: ChatMessage; waiting: boolean }
       </div>
     </div>
   );
-}
+});
 
 export function ChatPage() {
   const status = useLlm();
@@ -54,8 +55,24 @@ export function ChatPage() {
   const abort = useRef<AbortController | null>(null);
   const list = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => saveChat(messages), [messages]);
-  useEffect(() => () => abort.current?.abort(), []);
+  // Saved when a message is sent, when the reply ends, and when the page goes away, not on every streamed word.
+  // Leaving saves only a reply cut off part way: an idle tab must not put its old copy over what another tab wrote.
+  const unsaved = useRef<ChatMessage[] | null>(null);
+  useEffect(() => {
+    unsaved.current = streaming && messages.at(-1)?.content !== "" ? messages : null;
+    if (!unsaved.current) saveChat(messages);
+  }, [messages, streaming]);
+  useEffect(() => {
+    const save = () => {
+      if (unsaved.current) saveChat(unsaved.current);
+    };
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      save();
+      abort.current?.abort();
+    };
+  }, []);
   // Follow the reply as it streams, unless the reader scrolled up to read something earlier.
   useEffect(() => {
     const el = list.current;

@@ -29,6 +29,9 @@ class Override:
     expires_at: datetime | None  # None: until cleared
     until: str = "until_cleared"  # 4h | end_of_day | date | until_cleared, for the badge
 
+    def payload(self) -> dict[str, Any]:
+        return {"mode": self.mode, "set_at": iso(self.set_at), "expires_at": iso(self.expires_at), "until": self.until}
+
 
 @dataclass(frozen=True)
 class CalendarMode:

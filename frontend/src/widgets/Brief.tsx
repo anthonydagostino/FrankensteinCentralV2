@@ -80,9 +80,7 @@ export function BriefWidget({ location, readOnly }: { location?: string; readOnl
     <Card<BriefData>
       title="Brief"
       icon={<Sparkles size={16} />}
-      envelope={q.data}
-      error={q.error}
-      onRetry={() => void q.refetch()}
+      query={q}
       actions={
         !readOnly && q.data?.data?.push.configured ? (
           <button

@@ -5,6 +5,7 @@ import { usePlaceSearch, useTripMutations, useTrips } from "../api/hooks";
 import { getJson } from "../api/client";
 import type { PlaceHit, TripsData, Visit, VisitInput } from "../api/types";
 import { Card, Skeleton } from "../components/Card";
+import { IconButton } from "../components/IconButton";
 import { whenLine, whereLine } from "../lib/places";
 
 /**
@@ -139,9 +140,9 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
     <form onSubmit={submit} className="space-y-3 rounded-lg border border-ink-700 bg-ink-900/60 p-3" aria-label={initial ? "Edit place" : "Add a place"}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-ink-200">{initial ? "Edit this place" : "Add a place"}</p>
-        <button type="button" onClick={onCancel} className="h-10 w-10 rounded-lg text-ink-400 hover:bg-ink-800 hover:text-ink-200" aria-label="Cancel">
-          <X size={16} className="mx-auto" />
-        </button>
+        <IconButton label="Cancel" onClick={onCancel} className="text-ink-400 hover:bg-ink-800 hover:text-ink-200">
+          <X size={16} />
+        </IconButton>
       </div>
       {picked ? (
         <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink-200">
@@ -265,14 +266,9 @@ function Detail({ visit, readOnly, onClose, onEdit }: { visit: Visit; readOnly: 
             {[visit.region && visit.region !== visit.place ? visit.region : null, visit.country].filter(Boolean).join(", ")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-10 w-10 shrink-0 rounded-lg text-ink-400 hover:bg-ink-800 hover:text-ink-200"
-          aria-label="Close details"
-        >
-          <X size={16} className="mx-auto" />
-        </button>
+        <IconButton label="Close details" onClick={onClose} className="text-ink-400 hover:bg-ink-800 hover:text-ink-200">
+          <X size={16} />
+        </IconButton>
       </div>
       <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
         <div>
@@ -403,7 +399,7 @@ function Body({ data, readOnly }: { data: TripsData; readOnly: boolean }) {
 export function GlobeWidget({ readOnly }: { readOnly: boolean }) {
   const q = useTrips();
   return (
-    <Card title="Places" icon={<Globe2 size={16} />} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Places" icon={<Globe2 size={16} />} query={q}>
       {(d) => <Body data={d} readOnly={readOnly} />}
     </Card>
   );

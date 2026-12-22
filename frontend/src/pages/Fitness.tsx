@@ -1,28 +1,16 @@
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, NavLink, useParams } from "react-router-dom";
-import {
-  Area,
-  Bar,
-  BarChart,
-  ComposedChart,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  type DotProps,
-} from "recharts";
+import { Area, Bar, BarChart, ComposedChart, Legend, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis, type DotProps } from "recharts";
 import { useFitness, useFitnessSettings, useMuscleMap, useSaveFitnessSettings, useSaveMuscleEntry } from "../api/hooks";
 import type { FitnessData, FitnessSettings, FitnessZones, Muscle, MuscleMapEntry, StrengthPoint, VolumeMuscle } from "../api/types";
 import { Chip } from "../components/Bars";
 import { ErrorState, SetupHint, Skeleton } from "../components/Card";
+import { ChartBox } from "../components/ChartBox";
+import { Stat } from "../components/Stat";
 import { SectionLabel } from "../components/SectionLabel";
-import { PANEL_CLASS, TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
-import { formatDateOnly } from "../lib/format";
+import { AXIS, PANEL_CLASS, TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
+import { dateLabel, dateTick, formatDateOnly } from "../lib/format";
 import {
   bandLabel,
   bandTone,
@@ -48,11 +36,9 @@ import {
   type FitnessView,
 } from "../lib/fitness";
 
-const TICK = { fill: "#97a69c", fontSize: 10 } as const;
 const INPUT_CLASS = "mt-1 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200";
 const BUTTON_CLASS = "rounded bg-accent/20 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/30 disabled:opacity-50";
-const dateTick = (v: unknown) => formatDateOnly(String(v));
-const dateLabel = (v: unknown) => formatDateOnly(String(v), "EEE, MMM d");
+const weekLabel = (v: unknown) => `Week of ${formatDateOnly(String(v))}`;
 
 /** A chevron toggled block; `defaultOpen` picks the first state. */
 function Disclosure({ label, defaultOpen = false, children }: { label: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
@@ -93,19 +79,6 @@ function Explainer({ view }: { view: FitnessView }) {
   );
 }
 
-function Stat({ label, value, sub, children }: { label: string; value: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="rounded-lg bg-ink-800/40 p-2 text-xs">
-      <div className="text-ink-400">{label}</div>
-      <div className="tabular flex flex-wrap items-center gap-2 text-base font-semibold text-ink-200">
-        {value}
-        {children}
-      </div>
-      {sub && <div className="text-[10px] text-ink-500">{sub}</div>}
-    </div>
-  );
-}
-
 // ---- settings
 
 function NumberField({
@@ -129,38 +102,32 @@ function NumberField({
   );
 }
 
+/** Every number in the form: its place in the settings (a zone boundary sits one level down), label and step. */
+const SETTING_FIELDS: { key: Exclude<keyof FitnessSettings, "zones" | "units"> | keyof FitnessZones; zone?: true; label: string; step: number }[] = [
+  { key: "alpha", label: "Trend smoothing (alpha)", step: 0.01 },
+  { key: "band_low_pct", label: "Band low, % per month", step: 0.1 },
+  { key: "band_high_pct", label: "Band high, % per month", step: 0.1 },
+  { key: "target_sessions", label: "Target sessions per week", step: 1 },
+  { key: "below_minimum_max", zone: true, label: "Below minimum up to (sets)", step: 1 },
+  { key: "building_max", zone: true, label: "Building up to (sets)", step: 1 },
+  { key: "target_max", zone: true, label: "Target up to (sets)", step: 1 },
+  { key: "plateau_weeks", label: "Plateau window (weeks)", step: 1 },
+  { key: "flat_pct", label: "Flat threshold, %", step: 0.1 },
+];
+
 function SettingsForm({ initial, readOnly }: { initial: FitnessSettings; readOnly: boolean }) {
   const save = useSaveFitnessSettings();
-  const [form, setForm] = useState<Record<string, string>>({
-    alpha: String(initial.alpha),
-    band_low_pct: String(initial.band_low_pct),
-    band_high_pct: String(initial.band_high_pct),
-    target_sessions: String(initial.target_sessions),
-    below_minimum_max: String(initial.zones.below_minimum_max),
-    building_max: String(initial.zones.building_max),
-    target_max: String(initial.zones.target_max),
-    plateau_weeks: String(initial.plateau_weeks),
-    flat_pct: String(initial.flat_pct),
+  const [form, setForm] = useState<Record<string, string>>(() => {
+    const flat = { ...initial, ...initial.zones };
+    return Object.fromEntries(SETTING_FIELDS.map(({ key }) => [key, String(flat[key])]));
   });
-  const set = (key: string) => (v: string) => setForm((f) => ({ ...f, [key]: v }));
-  const num = (key: string) => Number(form[key]);
   const valid = Object.values(form).every((v) => v.trim() !== "" && !Number.isNaN(Number(v)));
-  const fields: [string, string, number][] = [
-    ["alpha", "Trend smoothing (alpha)", 0.01],
-    ["band_low_pct", "Band low, % per month", 0.1],
-    ["band_high_pct", "Band high, % per month", 0.1],
-    ["target_sessions", "Target sessions per week", 1],
-    ["below_minimum_max", "Below minimum up to (sets)", 1],
-    ["building_max", "Building up to (sets)", 1],
-    ["target_max", "Target up to (sets)", 1],
-    ["plateau_weeks", "Plateau window (weeks)", 1],
-    ["flat_pct", "Flat threshold, %", 0.1],
-  ];
+  const numbers = (zone: boolean) => Object.fromEntries(SETTING_FIELDS.filter((f) => !!f.zone === zone).map(({ key }) => [key, Number(form[key])]));
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        {fields.map(([key, label, step]) => (
-          <NumberField key={key} label={label} value={form[key]} step={step} onChange={set(key)} disabled={readOnly} />
+        {SETTING_FIELDS.map(({ key, label, step }) => (
+          <NumberField key={key} label={label} value={form[key]} step={step} onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} disabled={readOnly} />
         ))}
       </div>
       {save.error && <p className="text-xs text-red-300">{save.error.message}</p>}
@@ -169,17 +136,7 @@ function SettingsForm({ initial, readOnly }: { initial: FitnessSettings; readOnl
         type="button"
         disabled={readOnly || save.isPending || !valid}
         className={BUTTON_CLASS}
-        onClick={() =>
-          save.mutate({
-            alpha: num("alpha"),
-            band_low_pct: num("band_low_pct"),
-            band_high_pct: num("band_high_pct"),
-            target_sessions: num("target_sessions"),
-            zones: { below_minimum_max: num("below_minimum_max"), building_max: num("building_max"), target_max: num("target_max") },
-            plateau_weeks: num("plateau_weeks"),
-            flat_pct: num("flat_pct"),
-          })
-        }
+        onClick={() => save.mutate({ ...numbers(false), zones: numbers(true) as unknown as FitnessZones })}
       >
         Save
       </button>
@@ -229,11 +186,15 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
             <Stat label="Trend" value={w.trend ? `${w.trend.lb.toFixed(1)} lb` : "--"} sub={w.trend ? formatDateOnly(w.trend.date) : undefined} />
             <Stat
               label="Rate"
-              value={w.rate ? `${signed(w.rate.lb_per_week, 2)} lb/wk` : "--"}
+              value={
+                <>
+                  {w.rate ? `${signed(w.rate.lb_per_week, 2)} lb/wk` : "--"}
+                  {w.rate && <Chip tone={bandTone(w.rate.band)}>{bandLabel(w.rate.band)}</Chip>}
+                </>
+              }
+              className="flex flex-wrap items-center gap-2 text-ink-200"
               sub={w.rate ? `${signed(w.rate.pct_per_month, 2)} % per month` : undefined}
-            >
-              {w.rate && <Chip tone={bandTone(w.rate.band)}>{bandLabel(w.rate.band)}</Chip>}
-            </Stat>
+            />
             <Stat label="30 days" value={w.change_30d_lb !== null ? `${signed(w.change_30d_lb)} lb` : "--"} />
             <Stat label="90 days" value={w.change_90d_lb !== null ? `${signed(w.change_90d_lb)} lb` : "--"} />
           </div>
@@ -241,41 +202,39 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
         {chart.rows.length === 0 ? (
           <p className="text-sm text-ink-500">No weigh-ins yet</p>
         ) : (
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chart.rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <XAxis dataKey="date" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} minTickGap={32} />
-                <YAxis domain={[chart.min, chart.max]} tick={TICK} axisLine={false} tickLine={false} />
-                <Tooltip
-                  {...TOOLTIP_PROPS}
-                  labelFormatter={dateLabel}
-                  formatter={(v: number | [number, number], name: string) => [
-                    Array.isArray(v) ? `${v[0].toFixed(1)} to ${v[1].toFixed(1)} lb` : `${Number(v).toFixed(1)} lb`,
-                    name,
-                  ]}
-                />
-                <Area
-                  dataKey="band"
-                  name="Target band"
-                  stroke="none"
-                  fill="#4ade80"
-                  fillOpacity={0.12}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                  legendType="none"
-                />
-                <Line
-                  dataKey="raw"
-                  name="Weigh-in"
-                  stroke="none"
-                  dot={{ r: 2, fill: "#6b7a71", strokeWidth: 0 }}
-                  activeDot={{ r: 3 }}
-                  isAnimationActive={false}
-                />
-                <Line dataKey="trend" name="Trend" stroke="#60a5fa" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartBox className="h-64">
+            <ComposedChart data={chart.rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+              <XAxis dataKey="date" tickFormatter={dateTick} {...AXIS} minTickGap={32} />
+              <YAxis domain={[chart.min, chart.max]} {...AXIS} />
+              <Tooltip
+                {...TOOLTIP_PROPS}
+                labelFormatter={dateLabel}
+                formatter={(v: number | [number, number], name: string) => [
+                  Array.isArray(v) ? `${v[0].toFixed(1)} to ${v[1].toFixed(1)} lb` : `${Number(v).toFixed(1)} lb`,
+                  name,
+                ]}
+              />
+              <Area
+                dataKey="band"
+                name="Target band"
+                stroke="none"
+                fill="#4ade80"
+                fillOpacity={0.12}
+                connectNulls={false}
+                isAnimationActive={false}
+                legendType="none"
+              />
+              <Line
+                dataKey="raw"
+                name="Weigh-in"
+                stroke="none"
+                dot={{ r: 2, fill: "#6b7a71", strokeWidth: 0 }}
+                activeDot={{ r: 3 }}
+                isAnimationActive={false}
+              />
+              <Line dataKey="trend" name="Trend" stroke="#60a5fa" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+            </ComposedChart>
+          </ChartBox>
         )}
       </section>
 
@@ -292,19 +251,17 @@ function WeightView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
         {!bq ? (
           <p className="mt-2 text-sm text-ink-500">Not enough data yet</p>
         ) : (
-          <div className="mt-2 h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={bq.weeks} margin={{ top: 8, right: -16, bottom: 0, left: -16 }}>
-                <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="lb" domain={["dataMin - 1", "dataMax + 1"]} tick={TICK} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="idx" orientation="right" domain={["dataMin - 2", "dataMax + 2"]} tick={TICK} axisLine={false} tickLine={false} />
-                <Tooltip {...TOOLTIP_PROPS} labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`} formatter={(v: number) => Number(v).toFixed(1)} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line yAxisId="lb" dataKey="trend_lb" name="Trend weight (lb)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line yAxisId="idx" dataKey="strength_index" name="Strength index" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartBox className="mt-2 h-48">
+            <ComposedChart data={bq.weeks} margin={{ top: 8, right: -16, bottom: 0, left: -16 }}>
+              <XAxis dataKey="week_start" tickFormatter={dateTick} {...AXIS} />
+              <YAxis yAxisId="lb" domain={["dataMin - 1", "dataMax + 1"]} {...AXIS} />
+              <YAxis yAxisId="idx" orientation="right" domain={["dataMin - 2", "dataMax + 2"]} {...AXIS} />
+              <Tooltip {...TOOLTIP_PROPS} labelFormatter={weekLabel} formatter={(v: number) => Number(v).toFixed(1)} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Line yAxisId="lb" dataKey="trend_lb" name="Trend weight (lb)" stroke="#60a5fa" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line yAxisId="idx" dataKey="strength_index" name="Strength index" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
+            </ComposedChart>
+          </ChartBox>
         )}
       </section>
 
@@ -352,22 +309,20 @@ function ConsistencyView({ data }: { data: FitnessData }) {
             </div>
           ))}
         </div>
-        <div className="mt-4 h-40">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={c.weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-              <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={TICK} axisLine={false} tickLine={false} />
-              <Tooltip {...TOOLTIP_PROPS} cursor={TOOLTIP_CURSOR} labelFormatter={(v) => `Week of ${formatDateOnly(String(v))}`} />
-              <ReferenceLine
-                y={c.target}
-                stroke="#fbbf24"
-                strokeDasharray="4 4"
-                label={{ value: `target ${c.target}`, fill: "#fbbf24", fontSize: 10, position: "insideTopRight" }}
-              />
-              <Bar dataKey="sessions" name="Sessions" fill="#dfe3e8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartBox className="mt-4 h-40">
+          <BarChart data={c.weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+            <XAxis dataKey="week_start" tickFormatter={dateTick} {...AXIS} />
+            <YAxis allowDecimals={false} {...AXIS} />
+            <Tooltip {...TOOLTIP_PROPS} cursor={TOOLTIP_CURSOR} labelFormatter={weekLabel} />
+            <ReferenceLine
+              y={c.target}
+              stroke="#fbbf24"
+              strokeDasharray="4 4"
+              label={{ value: `target ${c.target}`, fill: "#fbbf24", fontSize: 10, position: "insideTopRight" }}
+            />
+            <Bar dataKey="sessions" name="Sessions" fill="#dfe3e8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ChartBox>
       </section>
       <section className={`${PANEL_CLASS} p-4`}>
         <SectionLabel>Days since last trained</SectionLabel>
@@ -537,21 +492,19 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
           </label>
         </div>
         {history ? (
-          <div className="mt-2 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-                <XAxis dataKey="week_start" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} />
-                <YAxis tick={TICK} axisLine={false} tickLine={false} />
-                <Tooltip {...TOOLTIP_PROPS} labelFormatter={(x) => `Week of ${formatDateOnly(String(x))}`} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <ReferenceLine y={v.zones.building_max} stroke="#4d5a52" strokeDasharray="4 4" />
-                <ReferenceLine y={v.zones.target_max} stroke="#4d5a52" strokeDasharray="4 4" />
-                {MUSCLES.map((m) => (
-                  <Line key={m} dataKey={m} name={m} stroke={MUSCLE_COLORS[m]} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartBox className="mt-2 h-64">
+            <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+              <XAxis dataKey="week_start" tickFormatter={dateTick} {...AXIS} />
+              <YAxis {...AXIS} />
+              <Tooltip {...TOOLTIP_PROPS} labelFormatter={weekLabel} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <ReferenceLine y={v.zones.building_max} stroke="#4d5a52" strokeDasharray="4 4" />
+              <ReferenceLine y={v.zones.target_max} stroke="#4d5a52" strokeDasharray="4 4" />
+              {MUSCLES.map((m) => (
+                <Line key={m} dataKey={m} name={m} stroke={MUSCLE_COLORS[m]} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              ))}
+            </LineChart>
+          </ChartBox>
         ) : (
           <>
             <ul className="mt-2">
@@ -672,20 +625,18 @@ function StrengthView({ data }: { data: FitnessData }) {
                 <span className="tabular text-ink-200">{ex.points.filter((p) => p.pr).length}</span> PR sessions
               </span>
             </div>
-            <div className="mt-2 h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={ex.points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                  <XAxis dataKey="date" tickFormatter={dateTick} tick={TICK} axisLine={false} tickLine={false} minTickGap={32} />
-                  <YAxis domain={["dataMin - 5", "dataMax + 5"]} tick={TICK} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    {...TOOLTIP_PROPS}
-                    labelFormatter={dateLabel}
-                    formatter={(v: number, _n, item) => [`${Number(v).toFixed(1)} lb${(item.payload as StrengthPoint).pr ? ", PR" : ""}`, "e1RM"]}
-                  />
-                  <Line dataKey="e1rm" stroke="#60a5fa" strokeWidth={2} dot={<PrDot />} activeDot={{ r: 5 }} isAnimationActive={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartBox className="mt-2 h-56">
+              <LineChart data={ex.points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+                <XAxis dataKey="date" tickFormatter={dateTick} {...AXIS} minTickGap={32} />
+                <YAxis domain={["dataMin - 5", "dataMax + 5"]} {...AXIS} />
+                <Tooltip
+                  {...TOOLTIP_PROPS}
+                  labelFormatter={dateLabel}
+                  formatter={(v: number, _n, item) => [`${Number(v).toFixed(1)} lb${(item.payload as StrengthPoint).pr ? ", PR" : ""}`, "e1RM"]}
+                />
+                <Line dataKey="e1rm" stroke="#60a5fa" strokeWidth={2} dot={<PrDot />} activeDot={{ r: 5 }} isAnimationActive={false} />
+              </LineChart>
+            </ChartBox>
             <div className="mt-3">
               <SectionLabel>Rep PRs</SectionLabel>
               {ex.rep_prs.length === 0 ? (
@@ -755,15 +706,13 @@ function StalledView({ data }: { data: FitnessData }) {
                 <div className="truncate text-sm text-ink-200">{it.name}</div>
                 <div className="text-[11px] text-ink-400">{it.sessions} sessions</div>
               </div>
-              <div className="h-10 w-32">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={it.sparkline} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-                    <YAxis hide domain={["dataMin - 2", "dataMax + 2"]} />
-                    <Tooltip {...TOOLTIP_PROPS} labelFormatter={dateLabel} formatter={(v: number) => [`${Number(v).toFixed(1)} lb`, "e1RM"]} />
-                    <Line dataKey="e1rm" stroke="#fbbf24" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+              <ChartBox className="h-10 w-32">
+                <LineChart data={it.sparkline} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+                  <YAxis hide domain={["dataMin - 2", "dataMax + 2"]} />
+                  <Tooltip {...TOOLTIP_PROPS} labelFormatter={dateLabel} formatter={(v: number) => [`${Number(v).toFixed(1)} lb`, "e1RM"]} />
+                  <Line dataKey="e1rm" stroke="#fbbf24" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ChartBox>
               <Chip tone={it.pct_change < 0 ? "bad" : "warn"} className="tabular w-16 justify-center">
                 {signed(it.pct_change)}%
               </Chip>

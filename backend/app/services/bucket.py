@@ -67,10 +67,7 @@ class BucketList:
 
     def seed_if_empty(self) -> None:
         """Insert every SEED title this database has not been offered yet, and remember that it was."""
-        try:
-            offered = set(json.loads(self.db.get_setting(SEEDED_KEY) or "[]"))
-        except ValueError:
-            offered = set()
+        offered = set(self.db.get_json(SEEDED_KEY, list) or [])
         fresh = [t for t in SEED if t not in offered]
         if not fresh:
             return

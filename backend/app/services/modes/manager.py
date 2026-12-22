@@ -82,11 +82,8 @@ class ModeManager:
 
     # ---- override
     def override(self) -> Override | None:
-        raw = self.db.get_setting(OVERRIDE_KEY)
-        if not raw:
-            return None
+        data = self.db.get_json(OVERRIDE_KEY, dict) or {}
         try:
-            data = json.loads(raw)
             set_at, expires_at = parse_iso(data.get("set_at")), parse_iso(data.get("expires_at"))
             mode = data.get("mode")
             if mode not in MODES or set_at is None:
@@ -101,8 +98,8 @@ class ModeManager:
             raise ValueError(f"unknown mode {mode!r}")
         now = self._clock()
         settings = self.settings()
-        expires_at = override_expiry(until, now, settings, day)
-        self.db.set_setting(OVERRIDE_KEY, json.dumps({"mode": mode, "set_at": iso(now), "expires_at": iso(expires_at), "until": until}))
+        chosen = Override(mode, now, override_expiry(until, now, settings, day), until)
+        self.db.set_setting(OVERRIDE_KEY, json.dumps(chosen.payload()))
         return self.evaluate("override")
 
     def clear_override(self) -> Decision:
@@ -111,14 +108,8 @@ class ModeManager:
 
     # ---- phone location: a token of its own, zone names only, never coordinates
     def _token_record(self) -> dict[str, Any] | None:
-        raw = self.db.get_setting(LOCATION_TOKEN_KEY)
-        if not raw:
-            return None
-        try:
-            data = json.loads(raw)
-        except ValueError:
-            return None
-        return data if isinstance(data, dict) and data.get("hash") else None
+        data = self.db.get_json(LOCATION_TOKEN_KEY, dict)
+        return data if data and data.get("hash") else None
 
     def location_token_set(self) -> bool:
         return self._token_record() is not None
@@ -243,19 +234,7 @@ class ModeManager:
     def history(self, days: int = 30) -> list[dict[str, Any]]:
         since = self._clock().astimezone(UTC) - timedelta(days=days)
         rows = self.db.fetchall("SELECT * FROM mode_history WHERE started_at >= ? ORDER BY id DESC", (iso(since),))
-        return [
-            {
-                "id": r["id"],
-                "mode": r["mode"],
-                "reason": r["reason"],
-                "source": r["source"],
-                "started_at": r["started_at"],
-                "expires_at": r["expires_at"],
-                "trigger": r["trigger"],
-                "details": json.loads(r["details"] or "{}"),
-            }
-            for r in rows
-        ]
+        return [{**dict(r), "details": json.loads(r["details"] or "{}")} for r in rows]
 
     def simulate(
         self,
@@ -280,14 +259,7 @@ class ModeManager:
         return {
             "at": iso(now),
             "inputs": {
-                "override": None
-                if inputs.override is None
-                else {
-                    "mode": inputs.override.mode,
-                    "set_at": iso(inputs.override.set_at),
-                    "expires_at": iso(inputs.override.expires_at),
-                    "until": inputs.override.until,
-                },
+                "override": inputs.override.payload() if inputs.override else None,
                 "calendar": [{"mode": c.mode, "title": c.title, "start": iso(c.start), "end": iso(c.end), "all_day": c.all_day} for c in inputs.calendar],
                 "calendar_stale": inputs.calendar_stale,
                 "locations": [{"zone": e.zone, "event": e.event, "at": iso(e.at)} for e in inputs.locations],
@@ -305,9 +277,7 @@ class ModeManager:
             "since": iso(self.since()),
             "evaluated_at": iso(self.evaluated_at),
             "trigger": self.last_trigger,
-            "override": None
-            if o is None or (o.expires_at is not None and o.expires_at <= now)
-            else {"mode": o.mode, "set_at": iso(o.set_at), "expires_at": iso(o.expires_at), "until": o.until},
+            "override": None if o is None or (o.expires_at is not None and o.expires_at <= now) else o.payload(),
             "suggestions": self._suggestions(now),
             "location": self.location_status(),
             "reactions": resolve(decision.mode, self.reactions()),

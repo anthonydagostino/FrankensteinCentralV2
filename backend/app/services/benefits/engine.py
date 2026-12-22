@@ -7,9 +7,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from ...config_loader import BenefitsCatalog, CardConfig
+from ...config_loader import Benefit, BenefitsCatalog, CardConfig
 from ...util import money
-from .catalog import Benefit, benefits_for_card, load_catalog
 from .classify import Classified, classify_card, classify_usage
 from .match import attribute
 from .periods import Period, cap_for, current_period, key_start, next_eligible, period_for, periods_in_year
@@ -173,7 +172,7 @@ class BenefitsEngine:
 
     def __init__(self, catalog: BenefitsCatalog, cards: list[CardConfig]):
         self.catalog = catalog
-        self.benefits = load_catalog(catalog)
+        self.benefits = catalog.benefits
         self.cards = cards
 
     def compute(
@@ -196,7 +195,7 @@ class BenefitsEngine:
         all_classified: dict[str, list[Classified]] = {}
         for card in self.cards:
             acct = card_accounts.get(card.id)
-            benefits = benefits_for_card(self.benefits, card.id)
+            benefits = [b for b in self.benefits if b.card == card.id]
             items: list[Classified] = []
             if acct:
                 account_id = str(acct["id"])

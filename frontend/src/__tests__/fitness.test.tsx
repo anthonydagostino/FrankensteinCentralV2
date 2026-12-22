@@ -1,7 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import type { Envelope, FitnessData, Muscle, VolumeZone } from "../api/types";
 import {
   chunkWeeks,
@@ -20,18 +19,7 @@ import {
 } from "../lib/fitness";
 import { FitnessPage } from "../pages/Fitness";
 import { FitnessWidget } from "../widgets/Fitness";
-
-// jsdom has no ResizeObserver; Recharts ResponsiveContainer needs one to mount
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
-  }
-});
+import { renderWithProviders, testClient } from "./helpers";
 
 // ---- fixture, built to the contract
 
@@ -184,28 +172,20 @@ function envelope(data: FitnessData | null): Envelope<FitnessData> {
 }
 
 function renderTile(data: FitnessData) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["fitness"], envelope(data));
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <FitnessWidget />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<FitnessWidget />, qc);
 }
 
 function renderPage(view: string, data: FitnessData | null = fixture(), readOnly = false) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["fitness"], envelope(data));
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/fitness/${view}`]}>
-        <Routes>
-          <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+    </Routes>,
+    qc,
+    { url: `/fitness/${view}` },
   );
 }
 
@@ -268,6 +248,22 @@ describe("FitnessPage", () => {
       expect(screen.getByText(VIEW_COPY[view].why)).toBeTruthy();
     });
   }
+  it("saves the whole settings form, with the zone boundaries nested", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if (!init?.method) return new Promise<Response>(() => {});
+      sent.push([init.method, JSON.parse(String(init.body))]);
+      return new Response("{}", { status: 200 });
+    });
+    renderPage("weight");
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.change(screen.getByLabelText("Building up to (sets)"), { target: { value: "11" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const { settings } = fixture();
+    const wanted = { ...settings, units: undefined, zones: { ...settings.zones, building_max: 11 } };
+    await vi.waitFor(() => expect(sent).toEqual([["PUT", wanted]]));
+    vi.unstubAllGlobals();
+  });
   it("collapses the explainer with the chevron", () => {
     renderPage("stalled");
     fireEvent.click(screen.getByRole("button", { name: /About stalled/ }));

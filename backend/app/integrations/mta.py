@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -140,11 +140,15 @@ def _event_time(buf: bytes) -> int | None:
     return None
 
 
-def decode_trip_updates(feed: bytes) -> list[dict[str, Any]]:
-    """Every TripUpdate in a FeedMessage as {route, trip, stops: [(stop_id, arrival, departure)]} with epoch seconds."""
+def decode_trip_updates(feed: bytes, wanted: Iterable[str]) -> list[dict[str, Any]]:
+    """TripUpdates in a FeedMessage as {route, trip, stops: [(stop_id, arrival, departure)]} with epoch seconds.
+
+    Only trips and stops whose raw bytes contain a wanted platform id are decoded: a feed covers whole lines, the
+    board a few platforms. A chance match in other bytes is harmless, because the board checks the decoded id."""
+    needles = [w.encode() for w in wanted]
     out: list[dict[str, Any]] = []
     for fnum, wtype, entity in wire_fields(feed):
-        if fnum != 2 or wtype != 2:  # FeedMessage.entity
+        if fnum != 2 or wtype != 2 or not any(n in entity for n in needles):  # FeedMessage.entity
             continue
         for f2, w2, update in wire_fields(entity):
             if f2 != 3 or w2 != 2:  # FeedEntity.trip_update
@@ -159,7 +163,7 @@ def decode_trip_updates(feed: bytes) -> list[dict[str, Any]]:
                             route = field.decode("utf-8", "replace")
                         elif f4 == 1 and w4 == 2:
                             trip = field.decode("utf-8", "replace")
-                elif f3 == 2 and w3 == 2:  # TripUpdate.stop_time_update
+                elif f3 == 2 and w3 == 2 and any(n in value for n in needles):  # TripUpdate.stop_time_update
                     stop_id: str | None = None
                     arrival: int | None = None
                     departure: int | None = None
@@ -178,6 +182,11 @@ def decode_trip_updates(feed: bytes) -> list[dict[str, Any]]:
 
 
 # ------------------------------------------------------------------------- shaping
+def platforms(watched: list[dict[str, Any]]) -> list[str]:
+    """Platform ids as the feeds name them: the station id plus N or S."""
+    return [f"{st['id']}{d}" for st in watched for d in ("N", "S")]
+
+
 def _route_label(route: str) -> str:
     """Feed route ids as the signs show them: GS is the 42 St shuttle (S), FS the Franklin Av shuttle, H the Rockaway shuttle."""
     return {"GS": "S", "FS": "S", "H": "S", "SR": "S", "SF": "S"}.get(route, route)
@@ -186,11 +195,10 @@ def _route_label(route: str) -> str:
 def arrivals_board(updates: list[dict[str, Any]], watched: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
     """Per watched station, the next trains in each direction within HORIZON_MIN, soonest first."""
     now_ts = now.timestamp()
-    wanted = {f"{st['id']}{d}": (st, d) for st in watched for d in ("N", "S")}
-    per_platform: dict[str, list[dict[str, Any]]] = {k: [] for k in wanted}
+    per_platform: dict[str, list[dict[str, Any]]] = {p: [] for p in platforms(watched)}
     for update in updates:
         for stop_id, arrival, departure in update["stops"]:
-            if stop_id not in wanted:
+            if stop_id not in per_platform:
                 continue
             when = arrival or departure
             if when is None:
@@ -316,8 +324,10 @@ class MTAIntegration(BaseIntegration):
         feeds = self.feeds_for(watched)
         now = utcnow()
         async with make_client(timeout=15.0) as client:
-            feed_results: list[bytes | BaseException] = await asyncio.gather(*(self._feed(client, slug) for slug in feeds), return_exceptions=True)
-            alerts_results = await asyncio.gather(self._alerts(client), return_exceptions=True)
+            feed_results, (alerts_result,) = await asyncio.gather(
+                asyncio.gather(*(self._feed(client, slug) for slug in feeds), return_exceptions=True),
+                asyncio.gather(self._alerts(client), return_exceptions=True),
+            )
         updates: list[dict[str, Any]] = []
         errors: list[str] = []
         for slug, result in zip(feeds, feed_results, strict=True):
@@ -325,10 +335,9 @@ class MTAIntegration(BaseIntegration):
                 errors.append(f"{'/'.join(feeds[slug])}: {result.__class__.__name__}")
                 continue
             try:
-                updates.extend(decode_trip_updates(result))
+                updates.extend(decode_trip_updates(result, platforms(watched)))
             except ValueError as exc:
                 errors.append(f"{'/'.join(feeds[slug])}: {exc}")
-        alerts_result = alerts_results[0]
         routes = {_route_label(r) for rs in feeds.values() for r in rs}
         alerts: list[dict[str, Any]] = []
         if isinstance(alerts_result, BaseException):

@@ -10,11 +10,10 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
+from ..stats import DAYS_PER_MONTH, RATE_WINDOW_DAYS, slope
 from .muscle_map import MUSCLES, MuscleMap
 
-DAYS_PER_MONTH = 30.4375
 MIN_WEIGH_IN_DAYS = 14
-RATE_WINDOW_DAYS = 28
 E1RM_MAX_REPS = 10
 MIN_SESSIONS_FOR_STALL = 4
 
@@ -55,28 +54,17 @@ def trend_points(weigh_ins: list[dict[str, Any]], alpha: float, end: date) -> li
     return out
 
 
-def _slope(xs: list[float], ys: list[float]) -> float:
-    """Least squares slope; 0 when there is nothing to fit."""
-    n = len(xs)
-    if n < 2:
-        return 0.0
-    mx = sum(xs) / n
-    my = sum(ys) / n
-    den = sum((x - mx) ** 2 for x in xs)
-    return sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / den if den else 0.0
-
-
 def rate_of_gain(points: list[TrendPoint], end: date, window_days: int = RATE_WINDOW_DAYS) -> dict[str, float] | None:
     """Regression slope of the trend over the last `window_days`, as lb per week and percent of bodyweight per month."""
     start = end - timedelta(days=window_days - 1)
     window = [(d, t) for d, _raw, t in points if start <= d <= end]
     if len(window) < 2:
         return None
-    slope = _slope([float((d - start).days) for d, _ in window], [t for _, t in window])
+    fit = slope([float((d - start).days) for d, _ in window], [t for _, t in window])
     current = window[-1][1]
     return {
-        "lb_per_week": slope * 7,
-        "pct_per_month": (slope * DAYS_PER_MONTH / current * 100) if current else 0.0,
+        "lb_per_week": fit * 7,
+        "pct_per_month": (fit * DAYS_PER_MONTH / current * 100) if current else 0.0,
     }
 
 
@@ -282,11 +270,11 @@ def stall(points: list[tuple[date, float]], today: date, weeks: int, flat_pct: f
         return None
     xs = [float((d - window[0][0]).days) for d, _ in window]
     ys = [e for _, e in window]
-    slope = _slope(xs, ys)
+    fit = slope(xs, ys)
     mean_x = sum(xs) / len(xs)
     mean_y = sum(ys) / len(ys)
-    fit_start = mean_y + slope * (xs[0] - mean_x)
-    fit_end = mean_y + slope * (xs[-1] - mean_x)
+    fit_start = mean_y + fit * (xs[0] - mean_x)
+    fit_end = mean_y + fit * (xs[-1] - mean_x)
     pct = (fit_end - fit_start) / fit_start * 100 if fit_start else 0.0
     return {"pct_change": pct, "sessions": len(window), "points": window, "stalled": pct < flat_pct}
 

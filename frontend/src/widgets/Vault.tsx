@@ -1,11 +1,12 @@
-import { ExternalLink, KeyRound, Shield, ShieldOff } from "lucide-react";
+import { KeyRound, Shield, ShieldOff } from "lucide-react";
 import { useVault } from "../api/hooks";
 import { Card } from "../components/Card";
+import { OpenLink } from "../components/OpenLink";
 
 export function VaultWidget() {
   const q = useVault();
   return (
-    <Card title="Vaultwarden" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Vaultwarden" query={q}>
       {(d, env) => {
         const online = d.online && env.status !== "error";
         const backup = d.backup;
@@ -29,14 +30,9 @@ export function VaultWidget() {
               {backup && !backup.available && <div className="text-xs text-amber-300">{backup.error}</div>}
               <div className="mt-2 flex items-center gap-2">
                 {d.public_url && (
-                  <a
-                    href={d.public_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md bg-accent/15 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/25"
-                  >
-                    <KeyRound size={14} /> Open Vault <ExternalLink size={12} />
-                  </a>
+                  <OpenLink href={d.public_url} target="_blank">
+                    <KeyRound size={14} /> Open Vault
+                  </OpenLink>
                 )}
                 {d.admin_url && (
                   <a href={d.admin_url} target="_blank" rel="noreferrer" className="text-xs text-ink-400 hover:text-ink-200">

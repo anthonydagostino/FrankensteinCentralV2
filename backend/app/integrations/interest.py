@@ -25,8 +25,8 @@ import httpx
 
 from ..settings import Settings
 from ..util import money
-from .base import bearer_headers, make_client, request
-from .firefly import FIREFLY_ACCEPT
+from .base import make_client
+from .firefly import FireflyClient, firefly_client
 
 SEARCH_URLS = (
     "https://html.duckduckgo.com/html/",
@@ -120,75 +120,53 @@ def external_id(account_id: str, year: int, month: int) -> str:
     return f"fc-interest-{account_id}-{year:04d}-{month:02d}"
 
 
-class FireflyInterest:
-    """The Firefly side: find the account, read its balances, post the deposit."""
-
-    def __init__(self, settings: Settings, client: httpx.AsyncClient):
-        self.base = settings.firefly_url.rstrip("/") + "/api/v1"
-        self.client = client
-
-    async def _get(self, path: str, **params: Any) -> dict[str, Any]:
-        resp = await request(self.client, "GET", self.base + path, params=params or None, service="Firefly")
-        resp.raise_for_status()
-        data: dict[str, Any] = resp.json()
-        return data
-
-    async def account_id(self, name: str) -> str:
-        data = await self._get("/accounts", type="asset", limit=200)
-        for acct in data.get("data", []):
-            if (acct.get("attributes", {}).get("name") or "").strip().lower() == name.strip().lower():
-                return str(acct["id"])
-        raise LookupError(f"no Firefly asset account named {name!r}")
-
-    async def balance_on(self, account_id: str, day: date) -> Decimal:
-        """Closing balance at the end of `day`."""
-        data = await self._get(f"/accounts/{account_id}", date=day.isoformat())
-        return Decimal(str(data["data"]["attributes"]["current_balance"]))
-
-    async def splits(self, account_id: str, start: date, end: date) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = []
-        page = 1
-        while True:
-            data = await self._get(f"/accounts/{account_id}/transactions", start=start.isoformat(), end=end.isoformat(), limit=100, page=page)
-            for group in data.get("data", []):
-                out.extend(group.get("attributes", {}).get("transactions", []) or [])
-            pages = int(data.get("meta", {}).get("pagination", {}).get("total_pages", 1) or 1)
-            if page >= pages:
-                return out
-            page += 1
-
-    async def post_deposit(self, account_id: str, revenue_name: str, day: date, amount: Decimal, ext_id: str, notes: str) -> str:
-        split = {
-            "type": "deposit",
-            "date": day.isoformat(),
-            "amount": f"{amount:.2f}",
-            "description": f"Interest for {day:%B %Y}",
-            "source_name": revenue_name,
-            "destination_id": account_id,
-            "category_name": "Interest",
-            "external_id": ext_id,
-            "notes": notes,
-        }
-        body = {"apply_rules": False, "fire_webhooks": False, "error_if_duplicate_hash": True, "transactions": [split]}
-        # one attempt only: a retry after a timeout that Firefly did commit would be refused as a duplicate
-        resp = await request(self.client, "POST", self.base + "/transactions", json=body, retries=0, service="Firefly")
-        resp.raise_for_status()
-        return str(resp.json()["data"]["id"])
+async def account_id_of(ff: FireflyClient, name: str) -> str:
+    for acct in await ff.paged("/accounts", type="asset"):
+        if (acct.get("attributes", {}).get("name") or "").strip().lower() == name.strip().lower():
+            return str(acct["id"])
+    raise LookupError(f"no Firefly asset account named {name!r}")
 
 
-async def find_posted(ff: FireflyInterest, account_id: str, year: int, month: int) -> bool:
+async def balance_on(ff: FireflyClient, account_id: str, day: date) -> Decimal:
+    """Closing balance at the end of `day`."""
+    data = await ff.get(f"/accounts/{account_id}", date=day.isoformat())
+    return Decimal(str(data["data"]["attributes"]["current_balance"]))
+
+
+async def splits_of(ff: FireflyClient, account_id: str, start: date, end: date) -> list[dict[str, Any]]:
+    groups = await ff.paged(f"/accounts/{account_id}/transactions", start=start.isoformat(), end=end.isoformat())
+    return [split for group in groups for split in group.get("attributes", {}).get("transactions", []) or []]
+
+
+async def post_deposit(ff: FireflyClient, account_id: str, revenue_name: str, day: date, amount: Decimal, ext_id: str, notes: str) -> str:
+    split = {
+        "type": "deposit",
+        "date": day.isoformat(),
+        "amount": f"{amount:.2f}",
+        "description": f"Interest for {day:%B %Y}",
+        "source_name": revenue_name,
+        "destination_id": account_id,
+        "category_name": "Interest",
+        "external_id": ext_id,
+        "notes": notes,
+    }
+    body = {"apply_rules": False, "fire_webhooks": False, "error_if_duplicate_hash": True, "transactions": [split]}
+    # one attempt only: a retry after a timeout that Firefly did commit would be refused as a duplicate
+    return str((await ff.send("POST", "/transactions", body, retries=0)).json()["data"]["id"])
+
+
+async def find_posted(ff: FireflyClient, account_id: str, year: int, month: int) -> bool:
     """True when the month's interest deposit is already in Firefly, wherever in the month it is dated."""
     first = date(year, month, 1)
     last = date(year, month, calendar.monthrange(year, month)[1])
     ext = external_id(account_id, year, month)
-    return any((s.get("external_id") or "") == ext for s in await ff.splits(account_id, first, last))
+    return any((s.get("external_id") or "") == ext for s in await splits_of(ff, account_id, first, last))
 
 
 async def month_posted(settings: Settings, year: int, month: int) -> bool:
     """Whether the month's interest is already posted, without looking up a rate."""
-    async with make_client(timeout=30.0, headers=bearer_headers(settings.firefly_token, FIREFLY_ACCEPT)) as client:
-        ff = FireflyInterest(settings, client)
-        return await find_posted(ff, await ff.account_id(settings.interest_account), year, month)
+    async with firefly_client(settings, timeout=30.0) as ff:
+        return await find_posted(ff, await account_id_of(ff, settings.interest_account), year, month)
 
 
 def balance_changes(splits: list[dict[str, Any]], account_id: str, skip_external: str) -> dict[date, Decimal]:
@@ -213,22 +191,21 @@ async def post_month(
     first = date(year, month, 1)
     last = date(year, month, calendar.monthrange(year, month)[1])
     start = max(first, since) if since else first
-    async with make_client(timeout=30.0, headers=bearer_headers(settings.firefly_token, FIREFLY_ACCEPT)) as client:
-        ff = FireflyInterest(settings, client)
-        acct = await ff.account_id(settings.interest_account)
+    async with firefly_client(settings, timeout=30.0) as ff:
+        acct = await account_id_of(ff, settings.interest_account)
         ext = external_id(acct, year, month)
         record: dict[str, Any] = {"month": f"{year:04d}-{month:02d}", "account": settings.interest_account, "apy": f"{apy:.2f}", "apy_source": apy_source}
         if await find_posted(ff, acct, year, month):
             return {**record, "posted": False, "skipped": "already posted"}
-        splits = await ff.splits(acct, start, last)
-        opening = await ff.balance_on(acct, start - timedelta(days=1))
+        splits = await splits_of(ff, acct, start, last)
+        opening = await balance_on(ff, acct, start - timedelta(days=1))
         amount = month_interest(opening, balance_changes(splits, acct, ext), start, last, apy)
         record.update(amount=f"{amount:.2f}", days=(last - start).days + 1, opening=f"{opening:.2f}")
         if amount <= 0 or dry_run:
             return {**record, "posted": False, "skipped": "dry run" if dry_run else "nothing earned"}
         notes = f"Computed by FrankensteinCentral: {apy:.2f}% APY ({apy_source}), daily compounding on daily balances {start} to {last}."
         try:
-            record["group_id"] = await ff.post_deposit(acct, settings.interest_revenue, posting_day(year, month), amount, ext, notes)
+            record["group_id"] = await post_deposit(ff, acct, settings.interest_revenue, posting_day(year, month), amount, ext, notes)
         except Exception:
             # the request may have failed after Firefly saved it (a timeout, a proxy error): look before reporting failure
             if await find_posted(ff, acct, year, month):

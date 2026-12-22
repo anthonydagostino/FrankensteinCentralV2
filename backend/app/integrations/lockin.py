@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 
 from ..util import iso, today_local, utcnow
-from .base import BaseIntegration, Degraded, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
+from .base import BaseIntegration, Degraded, attempt, bearer_headers, error_text, load_fixture, make_client, request, shift_date, together
 
 log = logging.getLogger("frankenstein.lockin")
 
@@ -160,22 +160,19 @@ class LockInIntegration(BaseIntegration):
 
     async def fetch(self) -> dict[str, Any]:
         today = today_local()
-        version = None
-        errors: list[str] = []
+        errors: dict[str, str] = {}
         async with make_client(headers=bearer_headers(self.settings.lockin_token)) as client:
-            try:
-                version = (await self._get(client, "/api/health")).get("version")
-            except Exception as exc:
-                errors.append(f"health: {describe_error(exc, 'Lock-In')}")
-            summary = await self._get(client, "/api/summary")
-            export = None
-            try:
-                export = await self._get(client, "/api/export")
-            except Exception as exc:
-                errors.append(f"export: {describe_error(exc, 'Lock-In')}")
+            health, summary, export = await together(
+                [
+                    attempt("health", self._get(client, "/api/health"), errors, {}, "Lock-In"),
+                    self._get(client, "/api/summary"),
+                    attempt("export", self._get(client, "/api/export"), errors, None, "Lock-In"),
+                ]
+            )
+        version = health.get("version") if isinstance(health, dict) else None
         data = build_training(summary, export, today, utcnow(), self.settings.lockin_public_url, version)
         if errors:
-            raise Degraded(data, "; ".join(errors))
+            raise Degraded(data, error_text(errors, ("health", "export")))
         return data
 
     def mock(self) -> dict[str, Any]:

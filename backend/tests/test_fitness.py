@@ -5,13 +5,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
 from app.services.fitness import calc
 from app.services.fitness.build import build_fitness
 from app.services.fitness.muscle_map import MUSCLES, load_map, seed_map, validate_entry
 from app.services.fitness.settings import FitnessSettings, load_settings, merge_settings
+
+from .conftest import api_client
 
 TODAY = date(2026, 10, 25)  # a Sunday
 S = FitnessSettings()
@@ -199,20 +199,7 @@ def test_muscle_map_seed_covers_the_program_and_overrides_validate():
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    import asyncio
-
-    from app.main import build_state
-    from app.settings import get_settings
-
-    state = build_state(get_settings(), db_path=str(tmp_path_factory.mktemp("db") / "fitness.db"))
-    app.state.fc = state
-    asyncio.run(state.scheduler.refresh_once(state.integrations["lockin"]))
-    from app import auth as authlib
-
-    authlib._attempts.clear()  # earlier modules' logins count against the per-IP rate limit
-    c = TestClient(app)
-    assert c.post("/api/auth/login", json={"password": "x"}).status_code == 200
-    return c
+    return api_client(tmp_path_factory, load=("lockin",), login=True)
 
 
 def test_fitness_route_is_an_envelope_over_the_lockin_export(client):

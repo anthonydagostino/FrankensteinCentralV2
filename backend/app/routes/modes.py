@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ..auth import require_read, require_write
+from ..cache import make_envelope
 from ..deps import get_state
 from ..services.modes.engine import MODES, CalendarMode, Event, LocationEvent, Mode, Override, override_expiry
 from ..services.modes.reactions import DEFAULTS, KNOWN_TILES, validate_table
@@ -20,8 +21,7 @@ router = APIRouter(prefix="/api/mode", tags=["mode"])
 
 
 def envelope(state: AppState) -> dict[str, Any]:
-    data = state.modes.status()
-    return {"module": "mode", "status": "ok", "configured": True, "fetched_at": iso(utcnow()), "stale": False, "error": None, "data": data}
+    return make_envelope("mode", state.modes.status(), fetched_at=iso(utcnow()))
 
 
 class OverrideBody(BaseModel):

@@ -8,14 +8,10 @@ import { Modal } from "./Modal";
 import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
 import { formatDate } from "../lib/format";
 import { missingText } from "../lib/reactions";
+import { CHIP_TONES } from "../lib/ui";
 
-const TONE_CLASS: Record<string, string> = {
-  neutral: "border-ink-600 bg-ink-800/70 text-ink-200",
-  good: "border-accent/40 bg-accent/10 text-accent",
-  warn: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  info: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  bad: "border-red-500/40 bg-red-500/10 text-red-300",
-};
+/** The chip colors, with a lighter neutral: in the header the badge is a control, not a note. */
+const TONE_CLASS = { ...CHIP_TONES, neutral: "border-ink-600 bg-ink-800/70 text-ink-200" };
 
 /**
  * The life mode in the header: "Office: arrived at 8:52 AM". A tap opens the override sheet (expand the same

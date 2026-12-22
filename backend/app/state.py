@@ -68,6 +68,18 @@ async def sleep_until(due: datetime) -> None:
         await asyncio.sleep(wait)
 
 
+async def daily_at(name: str, clock: str, enabled: Callable[[], bool], run: Callable[[], Coroutine[Any, Any, Any]]) -> None:
+    """Run every day at a local time for as long as `enabled` says so. A bad time string logs once and exits."""
+    parsed = parse_clock(clock)
+    if parsed is None:
+        log.error("%s must look like 07:00 (got %r); it is off", name, clock)
+        return
+    while True:
+        await sleep_until(next_daily(local_now(), *parsed))
+        if enabled():
+            await run()
+
+
 MEMO_SLOTS = 16  # benefits per year plus finance, recurring, cards: cleared wholesale if a client asks for many years
 
 log = logging.getLogger("frankenstein.state")
@@ -111,11 +123,7 @@ class AppState:
 
     def sync_status(self) -> dict[str, Any]:
         """The last automatic import attempt, for the status page and the finance widget."""
-        try:
-            last = json.loads(self.db.get_setting(SYNC_LAST_KEY) or "null")
-        except ValueError:
-            last = None
-        return {"configured": self.sync_configured(), "at": self.settings.firefly_sync_at or None, "last": last if isinstance(last, dict) else None}
+        return {"configured": self.sync_configured(), "at": self.settings.firefly_sync_at or None, "last": self.db.get_json(SYNC_LAST_KEY, dict)}
 
     async def run_sync(self, reason: str = "schedule") -> dict[str, Any]:
         """One import attempt, recorded whatever the outcome; the Firefly refresh follows 90 seconds later."""
@@ -137,15 +145,8 @@ class AppState:
         return record
 
     async def sync_loop(self) -> None:
-        """Sleep until the next FIREFLY_SYNC_AT in local time, import, repeat. A bad time string logs once and exits."""
-        parsed = parse_clock(self.settings.firefly_sync_at)
-        if parsed is None:
-            log.error("FIREFLY_SYNC_AT must look like 06:10 (got %r); the daily import is off", self.settings.firefly_sync_at)
-            return
-        while True:
-            await sleep_until(next_daily(local_now(), *parsed))
-            if self.sync_configured():
-                await self.run_sync()
+        """Import once a day at FIREFLY_SYNC_AT."""
+        await daily_at("FIREFLY_SYNC_AT", self.settings.firefly_sync_at, self.sync_configured, self.run_sync)
 
     # ---- monthly savings interest (the day before the last day of each month)
     def interest_configured(self) -> bool:
@@ -215,11 +216,8 @@ class AppState:
                 await self.interest_until_done(year, month, reason="schedule")
 
     def interest_status(self) -> dict[str, Any]:
-        try:
-            last = json.loads(self.db.get_setting(INTEREST_LAST_KEY) or "null")
-        except ValueError:
-            last = None
-        return {"configured": self.interest_configured(), "account": self.settings.interest_account or None, "last": last if isinstance(last, dict) else None}
+        account = self.settings.interest_account or None
+        return {"configured": self.interest_configured(), "account": account, "last": self.db.get_json(INTEREST_LAST_KEY, dict)}
 
     def spawn(self, coro: Coroutine[Any, Any, Any]) -> None:
         """Run a coroutine in the background without losing the task reference."""
@@ -227,10 +225,10 @@ class AppState:
         self.background_tasks.add(task)
         task.add_done_callback(self.background_tasks.discard)
 
-    def derived_envelope(self, module: str, builder: Callable[[], Any]) -> dict[str, Any]:
-        """Envelope for a view computed from the Firefly cache: same status and freshness as Firefly,
+    def derived_envelope(self, module: str, builder: Callable[[], Any], source: str = "firefly") -> dict[str, Any]:
+        """Envelope for a view computed from a cached module: same status and freshness as its source,
         the module name of the view, and a clear error (never a 500) if the derivation itself fails."""
-        env = self.cache.envelope("firefly")
+        env = self.cache.envelope(source)
         env["module"] = module
         if env["data"] is not None:
             try:
@@ -403,38 +401,27 @@ class AppState:
             ]
         }
 
+    @staticmethod
+    def _safe(label: str, builder: Callable[[], dict[str, Any] | None]) -> dict[str, Any] | None:
+        """A view for the strip or the brief, or None if it fails: one broken view must not take the others down."""
+        try:
+            return builder()
+        except Exception as exc:
+            log.warning("%s view failed: %s", label, exc)
+            return None
+
     def attention(self, location: str | None = None) -> list[dict[str, Any]]:
         """Items for the attention strip, built only from cached data so it never calls out."""
-        benefits = None
-        finance = None
-        try:
-            benefits = self.benefits_public()
-        except Exception as exc:  # never break the strip
-            log.warning("benefits for attention failed: %s", exc)
-        try:
-            finance = self.finance_summary()
-        except Exception as exc:
-            log.warning("finance for attention failed: %s", exc)
-        recurring = None
-        try:
-            recurring = self.recurring()
-        except Exception as exc:
-            log.warning("recurring for attention failed: %s", exc)
+        benefits = self._safe("benefits", self.benefits_public)
+        finance = self._safe("finance", self.finance_summary)
+        recurring = self._safe("recurring", self.recurring)
         items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 
     def brief(self, location: str | None = None) -> dict[str, Any]:
         """The daily brief, built from cached data only."""
-        benefits = None
-        finance = None
-        try:
-            benefits = self.benefits_public()
-        except Exception as exc:
-            log.warning("benefits for brief failed: %s", exc)
-        try:
-            finance = self.finance_summary()
-        except Exception as exc:
-            log.warning("finance for brief failed: %s", exc)
+        benefits = self._safe("benefits", self.benefits_public)
+        finance = self._safe("finance", self.finance_summary)
         now = utcnow()
         return build_brief(
             self.cache, finance, benefits, self.attention(location), now, location, self.settings.brief_commute_min, reactions=self.modes.reaction()
@@ -445,12 +432,7 @@ class AppState:
         return bool(self.settings.ntfy_topic and self.settings.ntfy_url and self.settings.brief_at)
 
     def brief_push_status(self) -> dict[str, Any]:
-        last = self.db.get_setting(BRIEF_LAST_KEY)
-        try:
-            parsed = json.loads(last) if last else None
-        except ValueError:
-            parsed = None
-        return {"configured": self.brief_push_configured(), "at": self.settings.brief_at or None, "last": parsed if isinstance(parsed, dict) else None}
+        return {"configured": self.brief_push_configured(), "at": self.settings.brief_at or None, "last": self.db.get_json(BRIEF_LAST_KEY, dict)}
 
     async def send_brief(self, reason: str = "schedule") -> dict[str, Any]:
         """Build the brief and push it to the phone; the attempt is recorded whatever happens."""
@@ -478,37 +460,8 @@ class AppState:
         return record
 
     async def brief_loop(self) -> None:
-        """Sleep until the next BRIEF_AT in local time, push, repeat. A bad time string logs once and exits."""
-        parsed = parse_clock(self.settings.brief_at)
-        if parsed is None:
-            log.error("BRIEF_AT must look like 07:00 (got %r); the morning push is off", self.settings.brief_at)
-            return
-        while True:
-            await sleep_until(next_daily(local_now(), *parsed))
-            if self.brief_push_configured():
-                await self.send_brief()
-
-    def snapshot_benefits(self) -> None:
-        """Upsert one row per benefit per period for history."""
-        try:
-            result = self.benefits()
-        except Exception as exc:
-            log.warning("benefit snapshot failed: %s", exc)
-            return
-        if not result:
-            return
-        now = iso(utcnow())
-        rows = [
-            (b["id"], r["period_key"], r["cap"], r["used"], r["pending"], r["remaining"], now)
-            for card in result.get("cards", [])
-            for b in card.get("benefits", [])
-            for r in ([b["current"]] if b.get("current") else []) + list(b.get("history") or [])
-        ]
-        self.db.executemany(
-            "INSERT INTO benefit_snapshots(benefit_id, period_key, cap, used, pending, remaining, computed_at) VALUES(?,?,?,?,?,?,?) "
-            "ON CONFLICT(benefit_id, period_key) DO UPDATE SET cap=excluded.cap, used=excluded.used, pending=excluded.pending, remaining=excluded.remaining, computed_at=excluded.computed_at",
-            rows,
-        )
+        """Push the brief once a day at BRIEF_AT."""
+        await daily_at("BRIEF_AT", self.settings.brief_at, self.brief_push_configured, self.send_brief)
 
     def plex_client_id(self) -> str:
         """Stable X-Plex-Client-Identifier, generated once and kept in the settings table."""

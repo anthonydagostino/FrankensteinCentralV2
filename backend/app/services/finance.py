@@ -14,10 +14,6 @@ from ..util import money, money_str
 ZERO = Decimal("0.00")
 
 
-def _d(value: Any) -> Decimal:
-    return money(value)
-
-
 def firefly_links(vanity: str) -> dict[str, Any]:
     """Deep link templates into the Firefly UI for the configured vanity URL (empty when none is set)."""
     base = vanity.rstrip("/") if vanity else ""
@@ -44,7 +40,7 @@ def is_card_account(acct: dict[str, Any]) -> bool:
 
 def owed_amount(acct: dict[str, Any]) -> Decimal:
     """Positive balance owed on a card: negative asset balances or the absolute liability balance."""
-    bal = _d(acct.get("balance"))
+    bal = money(acct.get("balance"))
     if acct.get("type") == "asset":
         return max(ZERO, -bal)
     return abs(bal)
@@ -70,7 +66,7 @@ def group_accounts(accounts: list[dict[str, Any]], links: dict[str, Any]) -> dic
         elif a["type"] == "asset":
             assets.append(row)
         else:
-            row["owed"] = money_str(abs(_d(a["balance"])))
+            row["owed"] = money_str(abs(money(a["balance"])))
             liabilities.append(row)
     return {"assets": assets, "credit_cards": cards, "liabilities": liabilities}
 
@@ -81,7 +77,7 @@ def net_worth_fallback(accounts: list[dict[str, Any]]) -> Decimal:
     for a in accounts:
         if a.get("include_net_worth") is False:
             continue
-        bal = _d(a.get("balance"))
+        bal = money(a.get("balance"))
         if a["type"] == "asset":
             total += bal
         else:
@@ -97,7 +93,7 @@ def spend_between(transactions: list[dict[str, Any]], start: date, end: date) ->
             continue
         d = date.fromisoformat(t["date"][:10])
         if start <= d <= end:
-            total += _d(t["amount"])
+            total += money(t["amount"])
     return total
 
 
@@ -110,7 +106,7 @@ def daily_spend(transactions: list[dict[str, Any]], today: date, days: int = 30)
             continue
         d = date.fromisoformat(t["date"][:10])
         if start <= d <= today:
-            buckets[d] += _d(t["amount"])
+            buckets[d] += money(t["amount"])
     return [{"date": (start + timedelta(days=i)).isoformat(), "amount": money_str(buckets.get(start + timedelta(days=i), ZERO))} for i in range(days)]
 
 
@@ -124,13 +120,13 @@ def top_categories(data: dict[str, Any], transactions: list[dict[str, Any]], mon
                 continue
             d = date.fromisoformat(t["date"][:10])
             if month_start <= d <= today:
-                totals[t.get("category_name") or "(no category)"] += _d(t["amount"])
+                totals[t.get("category_name") or "(no category)"] += money(t["amount"])
         cats = [{"name": k, "amount": money_str(v)} for k, v in totals.items()]
-    cats = sorted(cats, key=lambda c: _d(c["amount"]), reverse=True)
-    total = sum((_d(c["amount"]) for c in cats), ZERO)
+    cats = sorted(cats, key=lambda c: money(c["amount"]), reverse=True)
+    total = sum((money(c["amount"]) for c in cats), ZERO)
     out = []
     for c in cats[:limit]:
-        amt = _d(c["amount"])
+        amt = money(c["amount"])
         out.append({"name": c["name"], "amount": money_str(amt), "share": float(round(amt / total, 4)) if total > 0 else 0.0})
     return out
 
@@ -139,8 +135,8 @@ def budgets_view(data: dict[str, Any]) -> list[dict[str, Any]]:
     """Budgets with spent percentage and an ok/warn/over level for the bar colors."""
     out = []
     for b in data.get("budgets") or []:
-        limit = _d(b.get("limit"))
-        spent = _d(b.get("spent"))
+        limit = money(b.get("limit"))
+        spent = money(b.get("spent"))
         pct = float(round(spent / limit * 100, 1)) if limit > 0 else None
         level = "ok"
         if pct is not None:
@@ -247,7 +243,7 @@ def build_summary(data: dict[str, Any], config: DashboardConfig, vanity_url: str
     same_day_last_month = min(last_month_start + timedelta(days=today.day - 1), last_month_end)
 
     summary = data.get("summary") or {}
-    net_worth = _d(summary.get("net_worth")) if summary.get("net_worth") is not None else net_worth_fallback(accounts)
+    net_worth = money(summary.get("net_worth")) if summary.get("net_worth") is not None else net_worth_fallback(accounts)
     mtd = spend_between(transactions, month_start, today)
     last = spend_between(transactions, last_month_start, same_day_last_month)
     if last > 0:

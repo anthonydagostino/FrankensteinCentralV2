@@ -65,21 +65,8 @@ DEMO = [
 ]
 
 
-def _row(r: Any) -> dict[str, Any]:
-    return {
-        "id": int(r["id"]),
-        "place": r["place"],
-        "region": r["region"],
-        "country": r["country"],
-        "country_code": r["country_code"],
-        "lat": float(r["lat"]),
-        "lon": float(r["lon"]),
-        "started": r["started"],
-        "ended": r["ended"],
-        "companions": r["companions"],
-        "notes": r["notes"],
-        "created_at": r["created_at"],
-    }
+# what a visit holds besides its id and creation time; the insert and the update are built from this
+COLUMNS = ("place", "region", "country", "country_code", "lat", "lon", "started", "ended", "companions", "notes")
 
 
 def _text(value: Any, field: str, limit: int = MAX_TEXT, required: bool = False) -> str:
@@ -143,7 +130,7 @@ class Trips:
 
     def all(self) -> list[dict[str, Any]]:
         rows = self.db.fetchall("SELECT * FROM visits ORDER BY COALESCE(started, created_at) DESC, id DESC")
-        return [_row(r) for r in rows]
+        return [dict(r) for r in rows]
 
     def summary(self) -> dict[str, Any]:
         visits = self.all()
@@ -154,36 +141,19 @@ class Trips:
         rows = self.db.fetchall("SELECT * FROM visits WHERE id = ?", (visit_id,))
         if not rows:
             raise KeyError(visit_id)
-        return _row(rows[0])
+        return dict(rows[0])
 
     def add(self, body: dict[str, Any]) -> dict[str, Any]:
         v = clean_visit(body)
-        cur = self.db.execute(
-            "INSERT INTO visits (place, region, country, country_code, lat, lon, started, ended, companions, notes, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                v["place"],
-                v["region"],
-                v["country"],
-                v["country_code"],
-                v["lat"],
-                v["lon"],
-                v["started"],
-                v["ended"],
-                v["companions"],
-                v["notes"],
-                iso(utcnow()),
-            ),
-        )
+        names, marks = ", ".join(COLUMNS), ", ".join("?" * len(COLUMNS))
+        cur = self.db.execute(f"INSERT INTO visits ({names}, created_at) VALUES ({marks}, ?)", (*(v[c] for c in COLUMNS), iso(utcnow())))  # noqa: S608 - our own names
         return self.get(int(cur.lastrowid or 0))
 
     def update(self, visit_id: int, body: dict[str, Any]) -> dict[str, Any]:
         current = self.get(visit_id)
         v = clean_visit({**current, **{k: val for k, val in body.items() if val is not None}})
-        self.db.execute(
-            "UPDATE visits SET place = ?, region = ?, country = ?, country_code = ?, lat = ?, lon = ?, started = ?, ended = ?, companions = ?, notes = ? WHERE id = ?",
-            (v["place"], v["region"], v["country"], v["country_code"], v["lat"], v["lon"], v["started"], v["ended"], v["companions"], v["notes"], visit_id),
-        )
+        assignments = ", ".join(f"{c} = ?" for c in COLUMNS)
+        self.db.execute(f"UPDATE visits SET {assignments} WHERE id = ?", (*(v[c] for c in COLUMNS), visit_id))  # noqa: S608 - our own names
         return self.get(visit_id)
 
     def delete(self, visit_id: int) -> None:

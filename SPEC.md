@@ -165,7 +165,6 @@ frankenstein-central/
         probes.py         (generic HTTP health probes)
       services/
         benefits/
-          catalog.py      (load benefits.yaml into models)
           periods.py      (period math: monthly, quarterly, semiannual, annual, special)
           classify.py     (transaction classification)
           match.py        (credit to purchase matching)
@@ -193,49 +192,9 @@ frankenstein-central/
 
 ## 5. Configuration
 
-### 5.1 `.env.example` (create exactly this, with comments)
+### 5.1 `.env.example`
 
-```
-# Core
-APP_PORT=8000
-TZ=America/New_York
-MOCK_MODE=true
-SECRET_KEY=change-me-to-a-long-random-string
-DASHBOARD_PASSWORD_HASH=           # bcrypt hash; README explains how to generate
-KIOSK_TOKEN=                       # long random string; enables /kiosk?token=...
-SESSION_DAYS=30
-
-# Weather
-NWS_USER_AGENT=(FrankensteinCentral, your-email@example.com)
-
-# Google Calendar (one or more secret iCal URLs, defined in config/dashboard.yaml by env var name)
-GCAL_ICS_PRIMARY=
-GCAL_ICS_SECOND=
-
-# Firefly III
-FIREFLY_URL=http://firefly:8080     # base URL reachable FROM INSIDE this container
-FIREFLY_VANITY_URL=                 # URL Anthony uses in his browser, for "open in Firefly" links
-FIREFLY_TOKEN=                      # Personal Access Token
-FIREFLY_WRITEBACK_TAGS=false        # if true, tag classified Amex credits in Firefly
-FIREFLY_IMPORTER_URL=               # optional: data importer base URL for "Sync now"
-FIREFLY_IMPORTER_SECRET=            # optional: AUTO_IMPORT_SECRET of the importer
-FIREFLY_IMPORTER_DIR=/import        # optional: import directory configured on the importer
-
-# Plex
-PLEX_URL=http://plex-host:32400
-PLEX_TOKEN=
-PLEX_PUBLIC_URL=https://app.plex.tv/desktop
-
-# Vaultwarden
-VAULTWARDEN_URL=http://vaultwarden:80
-VAULTWARDEN_PUBLIC_URL=             # URL Anthony opens in the browser
-VAULTWARDEN_BACKUP_DIR=             # optional, read-only mount; enables "last backup age"
-
-# Docker
-DOCKER_HOST=tcp://socket-proxy:2375
-DOCKER_ALLOW_RESTART=false          # requires socket proxy POST=1 and ALLOW_RESTARTS=1
-PORTAINER_URL=
-```
+The file itself is the list: [`.env.example`](.env.example), with a comment on every variable. It is kept current there, not copied here.
 
 Settings rules:
 * An integration is "configured" only when its required variables are non-empty. Unconfigured integrations return `status: "disabled"` and the UI shows a setup hint card (which variables to set), not an error.
@@ -244,63 +203,7 @@ Settings rules:
 
 ### 5.2 `config/dashboard.yaml`
 
-```yaml
-owner_name: Anthony
-timezone: America/New_York
-
-weather:
-  locations:
-    - name: Toms River
-      lat: 39.9537
-      lon: -74.1979
-      default: true
-  units: imperial            # imperial or metric
-
-calendar:
-  lookahead_days: 30
-  feeds:
-    - name: Personal
-      env: GCAL_ICS_PRIMARY
-      color: "#4ade80"
-    - name: Second
-      env: GCAL_ICS_SECOND
-      color: "#60a5fa"
-
-finance:
-  currency: USD
-  hide_amounts_by_default: false     # privacy blur default on the main dashboard
-  kiosk_hide_amounts: true           # amounts blurred on kiosk unless toggled
-  stale_after_hours: 48              # warn when newest imported transaction is older
-  net_worth_include_types: [asset, liabilities]
-
-cards:
-  - id: amex_platinum
-    label: Amex Platinum
-    firefly_account_match: "(?i)platinum"   # regex on Firefly account name
-    firefly_account_id: null                # set to pin an exact account id
-    annual_fee: 895
-  - id: amex_gold
-    label: Amex Gold
-    firefly_account_match: "(?i)gold"
-    firefly_account_id: null
-    annual_fee: 325
-
-links:                     # quick launch tiles
-  - { name: Firefly III, env_url: FIREFLY_VANITY_URL, icon: wallet }
-  - { name: Plex, env_url: PLEX_PUBLIC_URL, icon: tv }
-  - { name: Vaultwarden, env_url: VAULTWARDEN_PUBLIC_URL, icon: key-round }
-  - { name: Portainer, env_url: PORTAINER_URL, icon: container }
-
-probes:                    # generic HTTP checks shown in the service health row
-  - { name: Firefly III, url_env: FIREFLY_URL, path: /api/v1/about, auth: firefly, expect: 200 }
-  - { name: Vaultwarden, url_env: VAULTWARDEN_URL, path: /alive, expect: 200 }
-  - { name: Plex, url_env: PLEX_URL, path: /identity, expect: 200 }
-
-ui:
-  theme: dark
-  accent: "#4ade80"        # "Frankenstein green"
-  kiosk_rotate_seconds: 0  # 0 means no page rotation
-```
+The file itself is the reference: [`config/dashboard.yaml`](config/dashboard.yaml), with the owner, weather locations, calendar feeds, finance and card settings, the links, the health probes and the display options.
 
 Validate both YAML files at startup with Pydantic models and fail fast with a readable error that names the bad key.
 
@@ -326,7 +229,6 @@ The scheduler runs each configured integration on its interval, stores the resul
 | `cache(key TEXT PK, payload TEXT, fetched_at TEXT, status TEXT, error TEXT)` | Last good data per module so restarts are instant |
 | `benefit_overrides(id, firefly_journal_id UNIQUE, classification, benefit_id, period_key, note, created_at)` | Manual corrections from the UI |
 | `benefit_manual_usage(id, benefit_id, period_key, amount, note, created_at)` | Usage for benefits that never touch the card (Uber Cash) |
-| `benefit_snapshots(benefit_id, period_key, cap, used, pending, remaining, computed_at)` | History; one row per benefit per period, upserted |
 | `settings(key PK, value)` | UI preferences (privacy blur, selected location) |
 
 ### 6.3 Routes
@@ -788,46 +690,11 @@ Settings page `/settings`: resolved card accounts (with pin dropdown), weather l
 
 ### 10.2 `docker-compose.yml`
 
-```yaml
-services:
-  frankenstein:
-    build: .
-    container_name: frankenstein-central
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DOCKER_HOST: tcp://socket-proxy:2375
-    volumes:
-      - ./config:/app/config:ro
-      - ./data:/app/data
-      # - /path/to/vaultwarden/backups:/backups/vaultwarden:ro
-    ports:
-      - "8088:8000"          # README: change to "<tailscale-ip>:8088:8000" to bind to Tailscale only
-    networks:
-      - frankenstein
-      - socket
-    depends_on:
-      - socket-proxy
+The file itself is the reference: [`docker-compose.yml`](docker-compose.yml). What it must keep:
 
-  socket-proxy:
-    image: tecnativa/docker-socket-proxy:latest
-    container_name: frankenstein-socket-proxy
-    restart: unless-stopped
-    environment:
-      CONTAINERS: 1
-      INFO: 1
-      POST: 0
-      # ALLOW_RESTARTS: 1   # only with DOCKER_ALLOW_RESTART=true and POST: 1
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - socket
-
-networks:
-  frankenstein: {}
-  socket:
-    internal: true
-```
+* The dashboard reaches Docker only through `tecnativa/docker-socket-proxy`, pinned to a release, on an `internal` network of their own, with `POST: 0` unless container restarts are turned on.
+* `config/` is mounted read-only and `data/` holds the SQLite database.
+* Ports are bound to the LAN address and to localhost, never to every interface.
 
 README must also explain the option of joining Firefly's existing Docker network (declare it as `external: true` and add it to the `frankenstein` service) so `FIREFLY_URL=http://<firefly-container-name>:8080` works.
 

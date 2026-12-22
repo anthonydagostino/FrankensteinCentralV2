@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from ..auth import has_session, require_read, require_write
+from ..cache import make_envelope
 from ..deps import get_state
 from ..state import AppState
 from ..util import iso, utcnow
@@ -17,16 +18,7 @@ router = APIRouter(prefix="/api/bucket", tags=["bucket"], dependencies=[Depends(
 
 
 def envelope(data: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "module": "bucket",
-        "status": "ok",
-        "configured": True,
-        "fetched_at": iso(utcnow()),
-        "stale": False,
-        "error": None,
-        "data": data,
-        "setup_hint": None,
-    }
+    return make_envelope("bucket", data, fetched_at=iso(utcnow()))
 
 
 class AddBody(BaseModel):

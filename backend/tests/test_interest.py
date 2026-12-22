@@ -19,15 +19,13 @@ from app.integrations.interest import (
     posting_day,
     resolve_apy,
 )
-from app.settings import Settings
+
+from .conftest import live_settings
 
 FF = "http://firefly:8080/api/v1"
 
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, firefly_url="http://firefly:8080", firefly_token="tok-tok-tok", interest_account="Marcus")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(firefly_url="http://firefly:8080", firefly_token="tok-tok-tok", interest_account="Marcus")
 
 
 def test_posting_day_is_the_day_before_month_end():

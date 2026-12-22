@@ -22,10 +22,11 @@ COPY backend/run.py /app/backend/run.py
 COPY config /app/config
 COPY VERSION /app/VERSION
 COPY --from=frontend /build/dist /app/static
-RUN mkdir -p /app/data && chown -R frank:frank /app
+# compiled here, because the app may not write bytecode at run time
+RUN python -m compileall -q /app/backend/app && mkdir -p /app/data && chown -R frank:frank /app
 USER frank
 WORKDIR /app/backend
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
 CMD ["python", "run.py"]

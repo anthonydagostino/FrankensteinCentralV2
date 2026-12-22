@@ -6,12 +6,22 @@ import type { OuraData } from "../api/types";
 import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { formatDateOnly, formatTime } from "../lib/format";
-import { HEALTH_TONE, VERDICT_TONE, healthTitle, hoursMinutes, scoreLabel, scoreTone, stageShares, tempDelta, weekAverage } from "../lib/oura";
+import {
+  HEALTH_TONE,
+  SCORE_TEXT,
+  STAGE_BG,
+  VERDICT_TONE,
+  healthTitle,
+  hoursMinutes,
+  scoreLabel,
+  scoreTone,
+  stageShares,
+  tempDelta,
+  weekAverage,
+} from "../lib/oura";
 import { TOOLTIP_PROPS } from "../lib/ui";
 
-const TONE_TEXT = { good: "text-accent", ok: "text-ink-200", warn: "text-amber-300" } as const;
 const TONE_BAR = { good: "bg-accent", ok: "bg-sky-400", warn: "bg-amber-400" } as const;
-const STAGE_BG = { deep: "bg-indigo-400", rem: "bg-sky-400", light: "bg-ink-500", awake: "bg-amber-300/70" } as const;
 
 function Score({ label, score, icon }: { label: string; score: number | null | undefined; icon: React.ReactNode }) {
   const tone = scoreTone(score);
@@ -20,7 +30,7 @@ function Score({ label, score, icon }: { label: string; score: number | null | u
       <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-ink-400">
         {icon} {label}
       </div>
-      <div className={`tabular mt-1 text-3xl font-semibold ${tone ? TONE_TEXT[tone] : "text-ink-500"}`}>{score ?? "--"}</div>
+      <div className={`tabular mt-1 text-3xl font-semibold ${tone ? SCORE_TEXT[tone] : "text-ink-500"}`}>{score ?? "--"}</div>
       <ProgressBar value={score ?? 0} max={100} className="mt-2" color={tone ? TONE_BAR[tone] : "bg-ink-600"} height="h-1.5" />
       <div className="mt-1 text-[11px] text-ink-400">{scoreLabel(score)}</div>
     </div>
@@ -217,7 +227,7 @@ function Body({ data }: { data: OuraData }) {
 export function OuraWidget() {
   const q = useOura();
   return (
-    <Card title="Oura" icon={<Moon size={16} />} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Oura" icon={<Moon size={16} />} query={q}>
       {(d) => <Body data={d} />}
     </Card>
   );

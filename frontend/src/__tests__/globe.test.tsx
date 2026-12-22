@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, TripsData, Visit } from "../api/types";
 import { whenLine, whereLine } from "../lib/places";
 import { GlobeWidget } from "../widgets/Globe";
+import { renderWithProviders, testClient } from "./helpers";
 
 // jsdom has no WebGL: the three.js scene is swapped for a stub that lists the pins it was handed
 vi.mock("../widgets/GlobeScene", () => ({
@@ -49,13 +49,9 @@ const data: TripsData = { visits, places: 2, countries: ["Spain", "United States
 const envelope: Envelope<TripsData> = { module: "trips", status: "ok", configured: true, fetched_at: NOW, stale: false, error: null, data, setup_hint: null };
 
 function mount(readOnly = false) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["trips"], envelope);
-  render(
-    <QueryClientProvider client={qc}>
-      <GlobeWidget readOnly={readOnly} />
-    </QueryClientProvider>,
-  );
+  renderWithProviders(<GlobeWidget readOnly={readOnly} />, qc);
 }
 
 describe("Places globe", () => {

@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import copy
 import os
-import tempfile
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth as authlib
-from app.main import app, build_state
+from app.main import app
 from app.services.body import baselines, health_signals, training_verdict
-from app.settings import get_settings
 
 
 def payload(**over):
@@ -125,21 +122,6 @@ def test_health_clear_watch_alert_and_stale():
     assert contrib["signals"][0]["key"] == "temperature_contributor"
     assert health_signals(payload(synced_today=False))["status"] == "stale"
     assert health_signals(None)["status"] == "unknown"
-
-
-@pytest.fixture(scope="module")
-def client():
-    state = build_state(get_settings(), db_path=tempfile.mkdtemp() + "/body.db")
-    app.state.fc = state
-    authlib._attempts.clear()
-    import asyncio
-
-    async def load():
-        for integration in state.integrations.values():
-            await state.scheduler.refresh_once(integration)
-
-    asyncio.run(load())
-    yield TestClient(app)
 
 
 def test_envelope_carries_the_readings_and_the_verdict_route_takes_the_kiosk_token(client):

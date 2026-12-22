@@ -1,14 +1,14 @@
 """Generate the Open-Meteo and NWS fixtures (anchored on 2026-10-20). Run: python -m app.fixtures.generate_weather"""
 
-import json
 import math
 import random
 from datetime import date, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-ANCHOR = date(2026, 10, 20)
+from app.fixtures.generate_lib import write_fixture
+from app.integrations.weather import FIXTURE_ANCHOR
+
+ANCHOR = date.fromisoformat(FIXTURE_ANCHOR)
 
 
 def build_open_meteo() -> dict[str, Any]:
@@ -104,7 +104,5 @@ def build_nws() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    (HERE / "weather").mkdir(exist_ok=True)
-    (HERE / "weather" / "open_meteo.json").write_text(json.dumps(build_open_meteo(), indent=1))
-    (HERE / "weather" / "nws_alerts.json").write_text(json.dumps(build_nws(), indent=1))
-    print("weather fixtures written")
+    write_fixture("weather/open_meteo.json", build_open_meteo())
+    write_fixture("weather/nws_alerts.json", build_nws())

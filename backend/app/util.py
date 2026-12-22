@@ -6,7 +6,7 @@ import html
 import json
 import re
 from datetime import UTC, date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -66,6 +66,14 @@ def money(value: Any) -> Decimal:
         return Decimal("0.00")
     d = value if isinstance(value, Decimal) else Decimal(str(value))
     return d.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+
+def money_or_none(value: Any) -> Decimal | None:
+    """`money`, but None for a missing or malformed value."""
+    try:
+        return None if value is None or value == "" else money(value)
+    except InvalidOperation:
+        return None
 
 
 def money_str(value: Any) -> str:

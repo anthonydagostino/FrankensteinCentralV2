@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -13,22 +15,20 @@ import httpx
 
 from ..config_loader import DashboardConfig
 from ..settings import Settings
-from ..util import iso, money, today_local, utcnow
-from .base import BaseIntegration, Degraded, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
+from ..util import iso, money_or_none, today_local, utcnow
+from .base import BaseIntegration, Degraded, attempt, bearer_headers, error_text, load_fixture, make_client, request, shift_date, together
 
 log = logging.getLogger("frankenstein.firefly")
 
 FIREFLY_ACCEPT = "application/vnd.api+json, application/json"
 MAX_PAGES = 200  # 100 rows each: a cap of 20,000 rows per listing before the refresh is marked degraded
+MAX_REQUESTS = 4  # at the same time: a home server answers each one with a database query
 FIXTURE_ANCHOR = date(2026, 10, 20)
 
 
 def _dec(value: Any) -> Decimal:
     """Money that tolerates a null or malformed Firefly amount (one bad split must not fail the refresh)."""
-    try:
-        return money(value)
-    except Exception:
-        return Decimal("0.00")
+    return money_or_none(value) or Decimal("0.00")
 
 
 def _money_str(value: Any) -> str:
@@ -193,6 +193,45 @@ class Truncated(Exception):
         self.items = items
 
 
+class FireflyClient:
+    """The Firefly API with the dashboard's token: single reads, whole listings, and writes."""
+
+    def __init__(self, settings: Settings, client: httpx.AsyncClient) -> None:
+        self.base = settings.firefly_url.rstrip("/") + "/api/v1"
+        self.client = client
+        self._gate = asyncio.Semaphore(MAX_REQUESTS)
+
+    async def get(self, path: str, **params: Any) -> dict[str, Any]:
+        async with self._gate:
+            resp = await request(self.client, "GET", self.base + path, params=params or None, service="Firefly")
+        resp.raise_for_status()
+        payload: dict[str, Any] = resp.json()
+        return payload
+
+    async def paged(self, path: str, **params: Any) -> list[dict[str, Any]]:
+        """Every page of a listing: the first says how many there are, the rest come together.
+        Raises Truncated (with the rows so far) past MAX_PAGES."""
+        first = await self.get(path, page=1, limit=100, **params)
+        total = int(((first.get("meta") or {}).get("pagination") or {}).get("total_pages") or 1)
+        rest = await together((self.get(path, page=n, limit=100, **params) for n in range(2, min(total, MAX_PAGES) + 1)), limit=MAX_REQUESTS)
+        items = [row for payload in (first, *rest) for row in payload.get("data") or []]
+        if total > MAX_PAGES:
+            raise Truncated(items, f"{path} truncated at {MAX_PAGES} pages")
+        return items
+
+    async def send(self, method: str, path: str, body: dict[str, Any], retries: int = 2) -> httpx.Response:
+        """A write. The reply is handed back unread: once Firefly has accepted it, a body we cannot parse is no failure."""
+        resp = await request(self.client, method, self.base + path, json=body, retries=retries, service="Firefly")
+        resp.raise_for_status()
+        return resp
+
+
+@asynccontextmanager
+async def firefly_client(settings: Settings, timeout: float = 20.0) -> AsyncIterator[FireflyClient]:
+    async with make_client(timeout=timeout, headers=bearer_headers(settings.firefly_token, FIREFLY_ACCEPT)) as client:
+        yield FireflyClient(settings, client)
+
+
 class FireflyIntegration(BaseIntegration):
     name = "firefly"
     interval_seconds = 10 * 60
@@ -202,105 +241,77 @@ class FireflyIntegration(BaseIntegration):
         super().__init__(settings, config)
         self._logged_version: str | None = None
 
-    def _base(self) -> str:
-        return self.settings.firefly_url.rstrip("/") + "/api/v1"
-
-    async def _get(self, client: httpx.AsyncClient, path: str, **params: Any) -> dict[str, Any]:
-        resp = await request(client, "GET", f"{self._base()}{path}", params=params, service="Firefly")
-        resp.raise_for_status()
-        payload: dict[str, Any] = resp.json()
-        return payload
-
-    async def _paged(self, client: httpx.AsyncClient, path: str, **params: Any) -> list[dict[str, Any]]:
-        """Every page of a listing. Raises Truncated (with the rows so far) past MAX_PAGES."""
-        items: list[dict[str, Any]] = []
-        page = 1
-        while True:
-            payload = await self._get(client, path, page=page, limit=100, **params)
-            items.extend(payload.get("data", []) or [])
-            total_pages = int(((payload.get("meta") or {}).get("pagination") or {}).get("total_pages") or 1)
-            if page >= total_pages:
-                break
-            page += 1
-            if page > MAX_PAGES:
-                raise Truncated(items, f"{path} truncated at {MAX_PAGES} pages")
-        return items
-
     async def fetch(self) -> dict[str, Any]:
         today = today_local()
         start = window_start(today)
         month_start = today.replace(day=1)
         month_end = (month_start + timedelta(days=40)).replace(day=1) - timedelta(days=1)
-        errors: list[str] = []
-        async with make_client(timeout=20.0, headers=bearer_headers(self.settings.firefly_token, FIREFLY_ACCEPT)) as client:
-            about = await self._get(client, "/about")
-            version = (about.get("data") or {}).get("version")
+        month = {"start": month_start.isoformat(), "end": month_end.isoformat()}
+        errors: dict[str, str] = {}
+        async with firefly_client(self.settings) as ff:
+            version = ((await ff.get("/about")).get("data") or {}).get("version")
             if version != self._logged_version:
                 log.info("Firefly III version %s", version)
                 self._logged_version = version
 
-            assets = await self._paged(client, "/accounts", type="asset")
-            liabilities = await self._paged(client, "/accounts", type="liabilities")
-            accounts = normalize_accounts(assets + liabilities)
+            async def transactions() -> list[dict[str, Any]]:
+                try:
+                    groups = await ff.paged("/transactions", start=start.isoformat(), end=today.isoformat(), type="all")
+                except Truncated as exc:
+                    groups = exc.items
+                    errors["transactions"] = str(exc)
+                return flatten_transactions(groups)
 
-            try:
-                groups = await self._paged(client, "/transactions", start=start.isoformat(), end=today.isoformat(), type="all")
-            except Truncated as exc:
-                groups = exc.items
-                errors.append(f"transactions: {exc}")
-            transactions = flatten_transactions(groups)
+            async def summary() -> dict[str, str | None]:
+                return normalize_summary(await ff.get("/summary/basic", **month))
 
-            summary: dict[str, str | None] = {}
-            categories: list[dict[str, Any]] = []
-            merchants: list[dict[str, Any]] = []
-            budgets: list[dict[str, Any]] = []
-            bills: list[dict[str, Any]] = []
-            try:
-                summary = normalize_summary(await self._get(client, "/summary/basic", start=month_start.isoformat(), end=month_end.isoformat()))
-            except Exception as exc:
-                errors.append(f"summary: {describe_error(exc, 'Firefly')}")
-            try:
-                categories = normalize_insight(await self._get(client, "/insight/expense/category", start=month_start.isoformat(), end=month_end.isoformat()))
-            except Exception as exc:
-                errors.append(f"categories: {describe_error(exc, 'Firefly')}")
-            try:
-                merchants = normalize_insight(await self._get(client, "/insight/expense/expense", start=month_start.isoformat(), end=month_end.isoformat()))
-            except Exception as exc:
-                errors.append(f"merchants: {describe_error(exc, 'Firefly')}")
-            try:
-                raw_budgets = await self._paged(client, "/budgets")
+            async def insight(kind: str) -> list[dict[str, Any]]:
+                return normalize_insight(await ff.get(f"/insight/expense/{kind}", **month))
 
-                async def limits_for(bid: str) -> list[dict[str, Any]]:
-                    try:
-                        payload = await self._get(client, f"/budgets/{bid}/limits", start=month_start.isoformat(), end=month_end.isoformat())
-                        return payload.get("data") or []
-                    except Exception:
-                        return []
+            async def limits_for(bid: str) -> list[dict[str, Any]]:
+                try:
+                    return (await ff.get(f"/budgets/{bid}/limits", **month)).get("data") or []
+                except Exception:
+                    return []
 
-                ids = [str(b.get("id")) for b in raw_budgets]
-                limits = dict(zip(ids, await asyncio.gather(*(limits_for(bid) for bid in ids)), strict=True))
-                budgets = normalize_budgets(raw_budgets, limits)
-            except Exception as exc:
-                errors.append(f"budgets: {describe_error(exc, 'Firefly')}")
-            try:
-                bills = normalize_bills(await self._paged(client, "/bills", start=today.isoformat(), end=(today + timedelta(days=14)).isoformat()))
-            except Exception as exc:
-                errors.append(f"bills: {describe_error(exc, 'Firefly')}")
+            async def budgets() -> list[dict[str, Any]]:
+                raw = await ff.paged("/budgets")
+                ids = [str(b.get("id")) for b in raw]
+                return normalize_budgets(raw, dict(zip(ids, await together(limits_for(bid) for bid in ids), strict=True)))
 
+            async def bills() -> list[dict[str, Any]]:
+                return normalize_bills(await ff.paged("/bills", start=today.isoformat(), end=(today + timedelta(days=14)).isoformat()))
+
+            # accounts and transactions must load; the rest is optional and noted when it fails. FireflyClient limits
+            # how many requests run at once, so everything can be started here.
+            optional: list[tuple[str, Any, Any]] = [
+                ("summary", summary(), {}),
+                ("categories", insight("category"), []),
+                ("merchants", insight("expense"), []),
+                ("budgets", budgets(), []),
+                ("bills", bills(), []),
+            ]
+            assets, liabilities, rows, *parts = await together(
+                [
+                    ff.paged("/accounts", type="asset"),
+                    ff.paged("/accounts", type="liabilities"),
+                    transactions(),
+                    *(attempt(label, call, errors, default, "Firefly") for label, call, default in optional),
+                ],
+                limit=3 + len(optional),
+            )
+
+        labels = [label for label, _, _ in optional]
         data = {
             "about": {"version": version},
-            "accounts": accounts,
-            "summary": summary,
-            "transactions": transactions,
+            "accounts": normalize_accounts(assets + liabilities),
+            "transactions": rows,
             "window": {"start": start.isoformat(), "end": today.isoformat()},
-            "categories": categories,
-            "merchants": merchants,
-            "budgets": budgets,
-            "bills": bills,
+            **dict(zip(labels, parts, strict=True)),
             "fetched_date": today.isoformat(),
         }
         if errors:
-            raise Degraded(data, "; ".join(errors))
+            raise Degraded(data, error_text(errors, ["transactions", *labels]))
         return data
 
     # ------------------------------------------------------------------
@@ -373,11 +384,8 @@ async def trigger_importer(settings: Settings) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 async def add_tags_to_group(settings: Settings, group_id: str, journal_id: int, new_tags: list[str]) -> bool:
     """PUT the full split array back with extra tags on the given journal. Never drops splits or tags."""
-    base = settings.firefly_url.rstrip("/") + "/api/v1"
-    async with make_client(timeout=20.0, headers=bearer_headers(settings.firefly_token, FIREFLY_ACCEPT)) as client:
-        resp = await request(client, "GET", f"{base}/transactions/{group_id}", service="Firefly")
-        resp.raise_for_status()
-        group = resp.json().get("data", {})
+    async with firefly_client(settings) as ff:
+        group = (await ff.get(f"/transactions/{group_id}")).get("data", {})
         attrs = group.get("attributes", {}) or {}
         splits = []
         changed = False
@@ -405,6 +413,5 @@ async def add_tags_to_group(settings: Settings, group_id: str, journal_id: int, 
         if not changed:
             return False
         body = {"apply_rules": False, "fire_webhooks": False, "group_title": attrs.get("group_title"), "transactions": splits}
-        resp = await request(client, "PUT", f"{base}/transactions/{group_id}", json=body, service="Firefly")
-        resp.raise_for_status()
+        await ff.send("PUT", f"/transactions/{group_id}", body)
         return True

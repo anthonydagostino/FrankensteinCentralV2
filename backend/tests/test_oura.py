@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 from datetime import date, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
@@ -13,23 +12,22 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from app import auth as authlib
 from app.config_loader import get_dashboard_config
 from app.db import Database
 from app.integrations.base import Degraded, TokenRejected, load_fixture
-from app.integrations.oura import API, TOKEN_URL, NotConnected, OuraAuth, OuraIntegration, build_oura, pkce_pair
-from app.main import app, build_state
-from app.settings import Settings, get_settings
+from app.integrations.oauth import NotConnected
+from app.integrations.oura import API, TOKEN_URL, OuraAuth, OuraIntegration, build_oura, pkce_pair
+from app.main import app
+from app.settings import Settings
 from app.util import NY
+
+from .conftest import live_settings
 
 TODAY = date(2026, 11, 30)
 NOW = datetime(2026, 11, 30, 12, 0, tzinfo=NY)
 
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, oura_client_id="cid", oura_client_secret="csecret-csecret")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(oura_client_id="cid", oura_client_secret="csecret-csecret")
 
 
 def token_body(n: int, expires_in: int = 86400) -> dict:
@@ -331,19 +329,6 @@ def test_not_configured_until_connected(tmp_path):
 
 
 # ------------------------------------------------------------------ routes
-@pytest.fixture(scope="module")
-def client():
-    state = build_state(get_settings(), db_path=tempfile.mkdtemp() + "/oura.db")
-    app.state.fc = state
-    authlib._attempts.clear()
-    import asyncio
-
-    async def load():
-        for integration in state.integrations.values():
-            await state.scheduler.refresh_once(integration)
-
-    asyncio.run(load())
-    yield TestClient(app)
 
 
 def test_envelope_and_auth_status_routes(client):

@@ -1,9 +1,10 @@
 import { ChevronDown, Droplets, MapPin, Wind } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, ComposedChart, Line, Tooltip, XAxis, YAxis } from "recharts";
 import { useSaveSettings, useWeather } from "../api/hooks";
 import type { WeatherAlert, WeatherData, WeatherForecast } from "../api/types";
 import { Card } from "../components/Card";
+import { ChartBox } from "../components/ChartBox";
 import { Chip } from "../components/Bars";
 import { SEVERITY_CLASS, TOOLTIP_PROPS } from "../lib/ui";
 import { formatDateOnly, formatHour } from "../lib/format";
@@ -45,32 +46,32 @@ function AlertBanner({ alert }: { alert: WeatherAlert }) {
   );
 }
 
-export function WeatherBody({ data, kiosk }: { data: WeatherData; kiosk?: boolean }) {
+export function WeatherBody({ data }: { data: WeatherData }) {
   return (
     <div className="space-y-3">
       {data.alerts.map((a, i) => (
         <AlertBanner key={a.id ?? `${a.event}-${i}`} alert={a} />
       ))}
       {data.alerts_error && <p className="text-[11px] text-amber-300">Alerts unavailable: {data.alerts_error}</p>}
-      {hasForecast(data) ? <Forecast data={data} kiosk={kiosk} /> : <p className="text-sm text-ink-400">No forecast for {data.location} right now</p>}
+      {hasForecast(data) ? <Forecast data={data} /> : <p className="text-sm text-ink-400">No forecast for {data.location} right now</p>}
     </div>
   );
 }
 
-function Forecast({ data, kiosk }: { data: WeatherData & WeatherForecast; kiosk?: boolean }) {
+function Forecast({ data }: { data: WeatherData & WeatherForecast }) {
   const unitT = data.units === "metric" ? "°C" : "°F";
   const unitW = data.units === "metric" ? "km/h" : "mph";
   const hours = useMemo(() => data.next_12h.map((h) => ({ ...h, label: formatHour(h.time) })), [data.next_12h]);
   return (
     <>
       <div className="flex items-center gap-4">
-        <DynamicIcon name={data.current.icon} size={kiosk ? 72 : 52} className="text-accent" />
+        <DynamicIcon name={data.current.icon} size={52} className="text-accent" />
         <div>
-          <div className={`tabular ${kiosk ? "text-6xl" : "text-4xl"} font-semibold leading-none text-ink-200`}>
+          <div className="tabular text-4xl font-semibold leading-none text-ink-200">
             {data.current.temp ?? "--"}
             <span className="text-xl text-ink-400">{unitT}</span>
           </div>
-          <div className={`${kiosk ? "text-lg" : "text-sm"} text-ink-300`}>{data.current.label}</div>
+          <div className="text-sm text-ink-300">{data.current.label}</div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-400">
             <span>
               Feels like {data.current.feels_like ?? "--"}
@@ -94,26 +95,24 @@ function Forecast({ data, kiosk }: { data: WeatherData & WeatherForecast; kiosk?
           {data.aqi !== null && data.aqi >= 101 && <Chip tone="bad">AQI {data.aqi}</Chip>}
         </div>
       </div>
-      <div className="h-28 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-            <XAxis dataKey="label" tick={{ fill: "#97a69c", fontSize: 10 }} axisLine={false} tickLine={false} interval={1} />
-            <YAxis yAxisId="t" domain={["dataMin - 5", "dataMax + 5"]} tick={{ fill: "#6b7a71", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis yAxisId="p" orientation="right" domain={[0, 100]} hide />
-            <Tooltip
-              {...TOOLTIP_PROPS}
-              formatter={(v: number, name: string) => [name === "pop" ? `${v}%` : `${v}${unitT}`, name === "pop" ? "Rain chance" : "Temp"]}
-            />
-            <Bar yAxisId="p" dataKey="pop" fill="#60a5fa" opacity={0.45} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-            <Line yAxisId="t" type="monotone" dataKey="temp" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartBox className="h-28 w-full">
+        <ComposedChart data={hours} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+          <XAxis dataKey="label" tick={{ fill: "#97a69c", fontSize: 10 }} axisLine={false} tickLine={false} interval={1} />
+          <YAxis yAxisId="t" domain={["dataMin - 5", "dataMax + 5"]} tick={{ fill: "#6b7a71", fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis yAxisId="p" orientation="right" domain={[0, 100]} hide />
+          <Tooltip
+            {...TOOLTIP_PROPS}
+            formatter={(v: number, name: string) => [name === "pop" ? `${v}%` : `${v}${unitT}`, name === "pop" ? "Rain chance" : "Temp"]}
+          />
+          <Bar yAxisId="p" dataKey="pop" fill="#60a5fa" opacity={0.45} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          <Line yAxisId="t" type="monotone" dataKey="temp" stroke="#dfe3e8" strokeWidth={2} dot={false} isAnimationActive={false} />
+        </ComposedChart>
+      </ChartBox>
       <div className="grid grid-cols-7 gap-1 text-center">
         {data.daily.map((d, i) => (
           <div key={d.date} className="rounded-lg bg-ink-800/60 px-1 py-2">
             <div className="text-[11px] text-ink-400">{i === 0 ? "Today" : formatDateOnly(d.date, "EEE")}</div>
-            <DynamicIcon name={d.icon} size={kiosk ? 26 : 20} className="mx-auto my-1 text-ink-200" />
+            <DynamicIcon name={d.icon} size={20} className="mx-auto my-1 text-ink-200" />
             <div className="tabular text-xs text-ink-200">
               {d.hi ?? "--"}
               <span className="text-ink-400"> / {d.lo ?? "--"}</span>
@@ -126,12 +125,12 @@ function Forecast({ data, kiosk }: { data: WeatherData & WeatherForecast; kiosk?
   );
 }
 
-export function WeatherWidget({ kiosk, location }: { kiosk?: boolean; location?: string }) {
+export function WeatherWidget({ location }: { location?: string }) {
   const q = useWeather(location);
   const save = useSaveSettings();
   const data = q.data?.data ?? null;
   const picker =
-    data && data.available.length > 1 && !kiosk ? (
+    data && data.available.length > 1 ? (
       <label className="inline-flex items-center gap-1 text-xs text-ink-400">
         <MapPin size={12} />
         <select
@@ -152,8 +151,8 @@ export function WeatherWidget({ kiosk, location }: { kiosk?: boolean; location?:
       </span>
     ) : null;
   return (
-    <Card title="Weather" envelope={q.data} error={q.error} onRetry={() => q.refetch()} actions={picker} kiosk={kiosk}>
-      {(d) => <WeatherBody data={d} kiosk={kiosk} />}
+    <Card title="Weather" query={q} actions={picker}>
+      {(d) => <WeatherBody data={d} />}
     </Card>
   );
 }

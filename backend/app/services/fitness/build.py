@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
+from ..stats import rounded
 from . import calc
 from .muscle_map import MUSCLES, MuscleMap
 from .settings import FitnessSettings
@@ -14,10 +15,6 @@ HEATMAP_WEEKS = 12
 VOLUME_WEEKS = 8
 BULK_WEEKS = 8
 RECENT_PRS = 25
-
-
-def _r(value: float | None, digits: int = 1) -> float | None:
-    return None if value is None else round(value, digits)
 
 
 def build_fitness(export: dict[str, Any], today: date, settings: FitnessSettings, muscle_map: MuscleMap) -> dict[str, Any]:
@@ -51,24 +48,24 @@ def _weight(weigh_ins: list[dict[str, Any]], today: date, s: FitnessSettings) ->
     out: dict[str, Any] = {
         "status": "collecting" if collecting else "ok",
         "days_of_data": days,
-        "trend": {"date": points[-1][0].isoformat(), "lb": _r(current)} if points else None,
+        "trend": {"date": points[-1][0].isoformat(), "lb": rounded(current)} if points else None,
         "rate": None,
         "change_30d_lb": None,
         "change_90d_lb": None,
-        "series": [{"date": d.isoformat(), "raw": raw, "trend": _r(t, 2)} for d, raw, t in points[-SERIES_DAYS:]],
+        "series": [{"date": d.isoformat(), "raw": raw, "trend": rounded(t, 2)} for d, raw, t in points[-SERIES_DAYS:]],
         "corridor": [] if collecting else calc.corridor(points, today, s.band_low_pct, s.band_high_pct),
     }
     if rate:
         out["rate"] = {
-            "lb_per_week": _r(rate["lb_per_week"], 2),
-            "pct_per_month": _r(rate["pct_per_month"], 2),
+            "lb_per_week": rounded(rate["lb_per_week"], 2),
+            "pct_per_month": rounded(rate["pct_per_month"], 2),
             "band": calc.band_status(rate["pct_per_month"], s.band_low_pct, s.band_high_pct),
         }
     if current is not None:
         for key, back in (("change_30d_lb", 30), ("change_90d_lb", 90)):
             then = calc.trend_at(points, today - timedelta(days=back))
             if then is not None and points[0][0] <= today - timedelta(days=back):
-                out[key] = _r(current - then)
+                out[key] = rounded(current - then)
     return out
 
 
@@ -101,15 +98,15 @@ def _volume(rows: list[calc.SetRow], muscle_map: MuscleMap, monday: date, s: Fit
         muscles.append(
             {
                 "muscle": m,
-                "sets": _r(total),
+                "sets": rounded(total),
                 "zone": calc.zone(total, s.zones),
-                "exercises": [{"exercise_key": k, "name": muscle_map[k]["name"], "sets": _r(v)} for k, v in contributors],
+                "exercises": [{"exercise_key": k, "name": muscle_map[k]["name"], "sets": rounded(v)} for k, v in contributors],
             }
         )
     weeks = []
     for i in range(VOLUME_WEEKS - 1, -1, -1):
         start = monday - timedelta(weeks=i)
-        weeks.append({"week_start": start.isoformat(), "sets": {k: _r(v) for k, v in calc.weekly_sets(rows, muscle_map, start)["muscles"].items()}})
+        weeks.append({"week_start": start.isoformat(), "sets": {k: rounded(v) for k, v in calc.weekly_sets(rows, muscle_map, start)["muscles"].items()}})
     # unmapped exercises over the whole history, so a new exercise shows up the week it is first logged
     unmapped: dict[str, int] = {}
     for r in rows:
@@ -140,9 +137,9 @@ def _strength(rows: list[calc.SetRow], e1rms: dict[str, list[tuple[date, float]]
             {
                 "exercise_key": exercise,
                 "name": names.get(exercise, exercise),
-                "best_e1rm": _r(max(e for _, e in points)),
+                "best_e1rm": rounded(max(e for _, e in points)),
                 "sessions": len(points),
-                "points": [{"date": d.isoformat(), "e1rm": _r(e), "pr": d in pr_days} for d, e in points],
+                "points": [{"date": d.isoformat(), "e1rm": rounded(e), "pr": d in pr_days} for d, e in points],
                 "rep_prs": calc.best_reps_per_weight(rows, exercise),
             }
         )
@@ -156,7 +153,7 @@ def _strength(rows: list[calc.SetRow], e1rms: dict[str, list[tuple[date, float]]
                     "kind": "e1rm",
                     "weight": top.weight if top else None,
                     "reps": top.reps if top else None,
-                    "e1rm": _r(e),
+                    "e1rm": rounded(e),
                 }
             )
     first_day: dict[str, date] = {ex: pts[0][0] for ex, pts in e1rms.items()}
@@ -172,7 +169,7 @@ def _strength(rows: list[calc.SetRow], e1rms: dict[str, list[tuple[date, float]]
                     "kind": "rep",
                     "weight": r.weight,
                     "reps": r.reps,
-                    "e1rm": _r(calc.epley(r.weight, r.reps)),
+                    "e1rm": rounded(calc.epley(r.weight, r.reps)),
                 }
             )
     recent.sort(key=lambda p: (p["date"], p["kind"]), reverse=True)
@@ -190,9 +187,9 @@ def _stalled(e1rms: dict[str, list[tuple[date, float]]], names: dict[str, str], 
                 {
                     "exercise_key": exercise,
                     "name": names.get(exercise, exercise),
-                    "pct_change": _r(result["pct_change"]),
+                    "pct_change": rounded(result["pct_change"]),
                     "sessions": result["sessions"],
-                    "sparkline": [{"date": d.isoformat(), "e1rm": _r(e)} for d, e in result["points"]],
+                    "sparkline": [{"date": d.isoformat(), "e1rm": rounded(e)} for d, e in result["points"]],
                 }
             )
     items.sort(key=lambda i: i["pct_change"])
@@ -209,7 +206,7 @@ def _bulk_quality(weigh_ins: list[dict[str, Any]], e1rms: dict[str, list[tuple[d
     weeks = []
     for entry in index:
         m = date.fromisoformat(entry["week_start"])
-        weeks.append({**entry, "trend_lb": _r(calc.trend_at(points, min(m + timedelta(days=6), today)))})
+        weeks.append({**entry, "trend_lb": rounded(calc.trend_at(points, min(m + timedelta(days=6), today)))})
     first = next((w["trend_lb"] for w in weeks if w["trend_lb"] is not None), None)
     last = next((w["trend_lb"] for w in reversed(weeks) if w["trend_lb"] is not None), None)
     if first is None or last is None or not first:
@@ -220,7 +217,7 @@ def _bulk_quality(weigh_ins: list[dict[str, Any]], e1rms: dict[str, list[tuple[d
     return {
         "state": state,
         "label": calc.BULK_STATES[state],
-        "weight_change_pct": _r(weight_change),
-        "strength_change_pct": _r(strength_change),
+        "weight_change_pct": rounded(weight_change),
+        "strength_change_pct": rounded(strength_change),
         "weeks": weeks,
     }

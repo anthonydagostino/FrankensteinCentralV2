@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import random
-from datetime import date, datetime, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-ANCHOR = date(2026, 11, 30)
+from app.fixtures.generate_lib import write_fixture
+from app.integrations.oura import FIXTURE_ANCHOR as ANCHOR
+
 DAYS = 16
 
 
@@ -213,9 +212,7 @@ def main() -> None:
     )
     out["daily_cardiovascular_age"].append({"id": "cv-1", "day": (ANCHOR - timedelta(days=1)).isoformat(), "vascular_age": 23, "pulse_wave_velocity": 6.1})
     out["ring_battery_level"].append({"timestamp": f"{ANCHOR.isoformat()}T07:40:00Z", "timestamp_unix": 0, "charging": False, "in_charger": False, "level": 62})
-    (HERE / "oura").mkdir(exist_ok=True)
-    (HERE / "oura" / "oura.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
-    print("wrote", HERE / "oura" / "oura.json", {k: len(v) for k, v in out.items()})
+    write_fixture("oura/oura.json", out)
 
 
 if __name__ == "__main__":

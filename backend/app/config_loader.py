@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from .util import compile_pattern, money
 
 
 class ConfigError(RuntimeError):
@@ -111,24 +114,36 @@ Period = Literal["monthly", "quarterly", "semiannual", "annual", "multi_year"]
 Tracking = Literal["matched", "credits_only", "manual", "inferred"]
 
 
-class BenefitConfig(StrictModel):
+Amount = Annotated[Decimal, AfterValidator(money)]
+
+
+def _pattern(value: Any) -> re.Pattern[str]:
+    if not isinstance(value, str):
+        raise ValueError("Input should be a valid string")
+    return compile_pattern(value)
+
+
+Patterns = list[Annotated[re.Pattern[str], BeforeValidator(_pattern)]]  # an invalid regex matches literally
+
+
+class Benefit(StrictModel):
     id: str
     card: str
     name: str
-    cap: Decimal
+    cap: Amount
     period: Period
-    period_caps: dict[str, Decimal] = {}
+    period_caps: dict[str, Amount] = {}
     period_years: float = 4.0  # multi_year only
     tracking: Tracking = "matched"
     enrollment_required: bool = True
     active_from: date | None = None
     active_until: date | None = None
-    purchase_patterns: list[str] = []
-    purchase_exclude_patterns: list[str] = []
-    credit_patterns: list[str] = []
+    purchase_patterns: Patterns = []
+    purchase_exclude_patterns: Patterns = []
+    credit_patterns: Patterns = []
     # inferred benefits: a charge at the merchant on any account during the period counts the benefit as used
-    usage_patterns: list[str] = []
-    usage_exclude_patterns: list[str] = []
+    usage_patterns: Patterns = []
+    usage_exclude_patterns: Patterns = []
     notes: str = ""
 
     @field_validator("period_caps", mode="before")
@@ -138,10 +153,28 @@ class BenefitConfig(StrictModel):
             return {str(k): v for k, v in value.items()}
         return value
 
+    def is_active_on(self, d: date) -> bool:
+        if self.active_from and d < self.active_from:
+            return False
+        return not (self.active_until and d > self.active_until)
+
+    def matches_merchant(self, text: str) -> bool:
+        return any(p.search(text) for p in self.purchase_patterns)
+
+    def matches_exclude(self, text: str) -> bool:
+        return any(p.search(text) for p in self.purchase_exclude_patterns)
+
+    def matches_credit(self, text: str) -> bool:
+        return any(p.search(text) for p in self.credit_patterns)
+
+    def matches_usage(self, text: str) -> bool:
+        """A charge that shows the benefit was spent in the merchant's app (Uber Cash on a ride), on any account."""
+        return any(p.search(text) for p in self.usage_patterns) and not any(p.search(text) for p in self.usage_exclude_patterns)
+
 
 class BenefitsCatalog(StrictModel):
     last_verified: date
-    benefits: list[BenefitConfig]
+    benefits: list[Benefit]
 
     @model_validator(mode="after")
     def _unique_ids(self) -> BenefitsCatalog:

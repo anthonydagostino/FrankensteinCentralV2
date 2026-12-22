@@ -10,16 +10,16 @@ import { usePrivacy } from "../lib/privacyContext";
 // benefit credits are the card's terms, not a balance, so they stay readable with privacy on
 const MONEY_SOURCES = new Set(["recurring", "finance"]);
 
-function Item({ item, large }: { item: AttentionItem; large?: boolean }) {
+function Item({ item }: { item: AttentionItem }) {
   const { blurred } = usePrivacy();
   const blur = blurred && MONEY_SOURCES.has(item.source) ? "privacy-blur" : "";
   const hue = attentionClass(item);
   const inner = (
     <>
-      <DynamicIcon name={item.icon} size={large ? 20 : 16} className={`shrink-0 ${hue.icon}`} />
+      <DynamicIcon name={item.icon} size={16} className={`shrink-0 ${hue.icon}`} />
       <span className="min-w-0">
-        <span className={`block truncate font-medium text-ink-100 ${large ? "text-base" : "text-sm"} ${blur}`}>{item.title}</span>
-        {item.detail && <span className={`block truncate text-ink-300 ${large ? "text-sm" : "text-[11px]"} ${blur}`}>{item.detail}</span>}
+        <span className={`block truncate font-medium text-ink-100 text-sm ${blur}`}>{item.title}</span>
+        {item.detail && <span className={`block truncate text-ink-300 text-[11px] ${blur}`}>{item.detail}</span>}
       </span>
     </>
   );
@@ -41,7 +41,7 @@ function Item({ item, large }: { item: AttentionItem; large?: boolean }) {
   return <div className={cls}>{inner}</div>;
 }
 
-export function AttentionStrip({ location, large }: { location?: string; large?: boolean }) {
+export function AttentionStrip({ location }: { location?: string }) {
   const q = useAttention(location);
   const items = q.data?.data?.items ?? [];
   if (q.isLoading) {
@@ -49,10 +49,8 @@ export function AttentionStrip({ location, large }: { location?: string; large?:
   }
   if (items.length === 0) {
     return (
-      <div
-        className={`inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 ${large ? "text-base" : "text-sm"} text-accent`}
-      >
-        <CheckCircle2 size={large ? 18 : 15} /> All clear
+      <div className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-sm text-accent">
+        <CheckCircle2 size={15} /> All clear
       </div>
     );
   }
@@ -60,7 +58,7 @@ export function AttentionStrip({ location, large }: { location?: string; large?:
     <ul className="flex flex-wrap gap-2" aria-label="Attention">
       {items.map((item) => (
         <li key={`${item.source}:${item.title}`} className="min-w-0 max-w-full">
-          <Item item={item} large={large} />
+          <Item item={item} />
         </li>
       ))}
     </ul>

@@ -76,7 +76,7 @@ function CardTile({ c }: { c: CardData }) {
 export function CardsWidget() {
   const q = useCards();
   return (
-    <Card title="Amex cards" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Amex cards" query={q}>
       {(d) => (
         <div className="space-y-3">
           {d.cards.map((c) => (

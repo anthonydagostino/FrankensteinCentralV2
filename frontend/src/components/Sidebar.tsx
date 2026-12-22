@@ -89,31 +89,17 @@ function SectionItem({ section, reading, active, rail }: { section: (typeof SECT
   );
 }
 
-/** The phone and tablet rail: the same five entries in a row under the top bar. */
-export function SectionRail({ location }: { location?: string }) {
+/** One entry per section the life mode leaves on the page (lib/reactions.ts); a hidden section has nothing to jump to.
+ * `rail` is the phone and tablet form: the same entries in a row under the top bar. */
+export function SectionNav({ location, rail }: { location?: string; rail?: boolean }) {
   const readings = useReadings(location);
   const reaction = useMode().data?.data?.reactions;
   const active = useActiveSection(true);
   useSectionShortcuts(true);
   return (
-    <nav aria-label="Sections" className="scrollbar-thin -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Sections" className={rail ? "scrollbar-thin -mx-1 flex gap-1 overflow-x-auto px-1 pb-1" : "space-y-0.5"}>
       {SECTIONS.filter((s) => sectionVisible(s.key, reaction)).map((s) => (
-        <SectionItem key={s.key} section={s} reading={readings[s.key]} active={active === s.key} rail />
-      ))}
-    </nav>
-  );
-}
-
-/** The sections the life mode leaves on the page (lib/reactions.ts); a hidden section has no entry to jump to. */
-function SectionList({ location }: { location?: string }) {
-  const readings = useReadings(location);
-  const reaction = useMode().data?.data?.reactions;
-  const active = useActiveSection(true);
-  useSectionShortcuts(true);
-  return (
-    <nav aria-label="Sections" className="space-y-0.5">
-      {SECTIONS.filter((s) => sectionVisible(s.key, reaction)).map((s) => (
-        <SectionItem key={s.key} section={s} reading={readings[s.key]} active={active === s.key} />
+        <SectionItem key={s.key} section={s} reading={readings[s.key]} active={active === s.key} rail={rail} />
       ))}
     </nav>
   );
@@ -147,7 +133,7 @@ export function Sidebar({ config, readOnly }: { config?: PublicConfig; readOnly:
       {onDashboard ? (
         <div className="mt-6">
           <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-ink-500">This page</div>
-          <SectionList location={config?.selected_location} />
+          <SectionNav location={config?.selected_location} />
         </div>
       ) : (
         <div className="mt-6">

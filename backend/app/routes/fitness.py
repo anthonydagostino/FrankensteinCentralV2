@@ -23,23 +23,10 @@ class MuscleEntryBody(BaseModel):
     secondary: list[str] = []
 
 
-def _derived_from_lockin(state: AppState) -> dict[str, Any]:
-    """The lockin envelope with the fitness payload as data: same status, freshness and errors as its source."""
-    env = state.cache.envelope("lockin")
-    env["module"] = "fitness"
-    if env["data"] is not None:
-        try:
-            env["data"] = state.fitness()
-        except Exception as exc:
-            env["status"] = "error"
-            env["error"] = f"Could not compute fitness: {exc.__class__.__name__}"
-            env["data"] = None
-    return env
-
-
 @router.get("", dependencies=[Depends(require_read)])
 async def fitness(state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return _derived_from_lockin(state)
+    """The lockin envelope with the fitness payload as data: same status, freshness and errors as its source."""
+    return state.derived_envelope("fitness", state.fitness, source="lockin")
 
 
 @router.get("/settings", dependencies=[Depends(require_read)])

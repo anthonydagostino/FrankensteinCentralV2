@@ -473,7 +473,8 @@ export interface OuraData {
   verdict?: OuraVerdict;
   health?: OuraHealth;
 }
-export interface OuraAuthStatus {
+/** The sign-in state of an OAuth integration (Oura, Withings). */
+export interface AuthStatus {
   configured: boolean;
   connected: boolean;
   connected_at: string | null;
@@ -483,7 +484,6 @@ export interface OuraAuthStatus {
 }
 
 // ---- withings
-export type WithingsAuthStatus = OuraAuthStatus;
 export interface WithingsPoint {
   date: string;
   at: string | null;

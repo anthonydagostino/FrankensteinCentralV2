@@ -24,6 +24,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..auth import require_write
+from ..cache import make_envelope
+from ..integrations.base import tls_context
 from ..settings import Settings, get_settings
 from ..util import iso, utcnow
 
@@ -60,16 +62,8 @@ def base_url(settings: Settings) -> str:
 
 
 def envelope(status: str, configured: bool, data: dict[str, Any] | None, error: str | None = None) -> dict[str, Any]:
-    return {
-        "module": "llm",
-        "status": status,
-        "configured": configured,
-        "fetched_at": iso(utcnow()),
-        "stale": False,
-        "error": error,
-        "data": data,
-        "setup_hint": None if configured else ["OLLAMA_URL", "OLLAMA_MODEL"],
-    }
+    hint = None if configured else ["OLLAMA_URL", "OLLAMA_MODEL"]
+    return make_envelope("llm", data, status=status, configured=configured, fetched_at=iso(utcnow()), error=error, setup_hint=hint)
 
 
 def describe(exc: Exception) -> str:
@@ -83,7 +77,7 @@ def describe(exc: Exception) -> str:
 
 
 async def installed_models(settings: Settings) -> list[str]:
-    async with httpx.AsyncClient(timeout=STATUS_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=STATUS_TIMEOUT, verify=tls_context()) as client:
         resp = await client.get(f"{base_url(settings)}/api/tags")
         resp.raise_for_status()
         payload = resp.json()
@@ -135,7 +129,7 @@ async def ollama_stream(settings: Settings, model: str, body: ChatBody) -> Async
     request = {"model": model, "messages": [m.model_dump() for m in body.messages], "stream": True}
     try:
         async with (
-            httpx.AsyncClient(timeout=CHAT_TIMEOUT) as client,
+            httpx.AsyncClient(timeout=CHAT_TIMEOUT, verify=tls_context()) as client,
             client.stream("POST", f"{base_url(settings)}/api/chat", json=request) as resp,
         ):
             if resp.status_code >= 400:

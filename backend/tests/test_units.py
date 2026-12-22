@@ -3,8 +3,14 @@ from __future__ import annotations
 import logging
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
+
+import pytest
+import yaml
 
 from app.cache import Cache
+from app.config_loader import Benefit, ConfigError, load_benefits_catalog
+from app.db import Database
 from app.integrations.base import load_fixture
 from app.integrations.calendar_ics import build_output, parse_feed
 from app.integrations.docker_proxy import build_container, parse_health, proxy_base
@@ -13,7 +19,6 @@ from app.integrations.weather import parse_alerts, parse_forecast
 from app.integrations.wmo import describe
 from app.logsetup import RedactingFilter
 from app.services.attention import build_attention
-from app.services.benefits.catalog import Benefit
 from app.services.benefits.classify import suggest_pattern
 from app.services.benefits.periods import cap_for, period_for, periods_in_year
 from app.services.finance import spend_between
@@ -237,6 +242,20 @@ def test_cache_keeps_last_good_data_on_error_and_marks_stale():
     assert cache.envelope("weather")["stale"] is True
 
 
+def test_failed_refresh_keeps_the_stored_payload_and_writes_only_the_error(tmp_path):
+    db = Database(tmp_path / "t.db")
+    cache = Cache(db)
+    cache.set_ok("weather", {"temp": 1}, source="live")
+    before = dict(db.fetchall("SELECT * FROM cache")[0])
+    cache.set_error("weather", "down")
+    after = dict(db.fetchall("SELECT * FROM cache")[0])
+    assert after == {**before, "status": "error", "error": "down"}
+    cache.set_error("plex", "never worked")  # no data yet: the failure still gets a row
+    restored = Cache(db)
+    assert restored.get("weather").data == {"temp": 1} and restored.get("weather").error == "down"
+    assert restored.get("plex").data is None and restored.get("plex").error == "never worked"
+
+
 # -- redaction ----------------------------------------------------------------------
 def test_log_redaction():
     flt = RedactingFilter(["supersecrettoken123"])
@@ -308,8 +327,6 @@ def test_suggest_pattern():
 
 
 def test_cache_drops_data_from_other_mode(tmp_path):
-    from app.db import Database
-
     db = Database(tmp_path / "c.db")
     cache = Cache(db)
     cache.configure("docker", 15, True, source="mock")
@@ -321,3 +338,13 @@ def test_cache_drops_data_from_other_mode(tmp_path):
     same = Cache(Database(tmp_path / "c.db"))
     same.configure("docker", 15, True, source="mock")
     assert same.data("docker") == {"x": 1}
+
+
+def test_a_benefit_pattern_that_is_not_text_names_its_key(tmp_path):
+    path = tmp_path / "benefits.yaml"
+    text = (Path(__file__).resolve().parents[2] / "config" / "benefits.yaml").read_text(encoding="utf-8")
+    raw = yaml.safe_load(text)
+    raw["benefits"][0]["purchase_patterns"] = [1234]
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ConfigError, match=r"benefits\.0\.purchase_patterns\.0.*valid string"):
+        load_benefits_catalog(path)

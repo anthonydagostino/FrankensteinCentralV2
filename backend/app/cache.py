@@ -32,6 +32,30 @@ class Entry:
     source: str | None = None  # "mock" or "live"
 
 
+def make_envelope(
+    module: str,
+    data: Any,
+    *,
+    status: str = "ok",
+    configured: bool = True,
+    fetched_at: str | None = None,
+    stale: bool = False,
+    error: str | None = None,
+    setup_hint: list[str] | None = None,
+) -> dict[str, Any]:
+    """The shape every module route answers with. The keyword defaults suit a view that is computed on the spot."""
+    return {
+        "module": module,
+        "status": status,
+        "configured": configured,
+        "fetched_at": fetched_at,
+        "stale": stale,
+        "error": error,
+        "data": data,
+        "setup_hint": setup_hint,
+    }
+
+
 class Cache:
     def __init__(self, db: Database | None = None):
         self.db = db
@@ -69,6 +93,16 @@ class Cache:
                 "ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, fetched_at=excluded.fetched_at, status=excluded.status, error=excluded.error, source=excluded.source",
                 (entry.module, payload if payload is not None else dumps(entry.data), iso(entry.fetched_at), entry.status, entry.error, entry.source),
             )
+        except Exception as exc:  # never let persistence break a refresh
+            log.warning("could not persist cache for %s: %s", entry.module, exc)
+
+    def _persist_error(self, entry: Entry) -> None:
+        """Mirror a failure. The last good payload is in SQLite already, so it is not written again."""
+        if self.db is None or entry.data is None:
+            self._persist(entry)
+            return
+        try:
+            self.db.execute("UPDATE cache SET status = ?, error = ? WHERE key = ?", (entry.status, entry.error, entry.module))
         except Exception as exc:  # never let persistence break a refresh
             log.warning("could not persist cache for %s: %s", entry.module, exc)
 
@@ -128,7 +162,7 @@ class Cache:
         e.status = "error"
         e.error = redact_text(error)[:300]
         e.attempts_failed += 1
-        self._persist(e)
+        self._persist_error(e)
 
     def set_disabled(self, module: str, hint: list[str]) -> None:
         """Mark a module as not configured; its data is dropped and the hint tells the user which env vars to set."""
@@ -165,26 +199,18 @@ class Cache:
         """The standard response envelope for a module, built from the cached entry."""
         e = self._entries.get(module)
         if e is None:
-            return {
-                "module": module,
-                "status": "error",
-                "configured": True,
-                "fetched_at": None,
-                "stale": False,
-                "error": "First refresh has not completed yet",
-                "data": None,
-            }
+            return make_envelope(module, None, status="error", error="First refresh has not completed yet")
         # On error the last good data is still served; the error text tells the UI why it is old.
-        return {
-            "module": module,
-            "status": e.status,
-            "configured": e.configured,
-            "fetched_at": iso(e.fetched_at),
-            "stale": self.is_stale(module),
-            "error": e.error,
-            "data": e.data,
-            "setup_hint": e.hint if e.status == "disabled" else None,
-        }
+        return make_envelope(
+            module,
+            e.data,
+            status=e.status,
+            configured=e.configured,
+            fetched_at=iso(e.fetched_at),
+            stale=self.is_stale(module),
+            error=e.error,
+            setup_hint=e.hint if e.status == "disabled" else None,
+        )
 
     def modules(self) -> list[str]:
         """Names of every configured module."""

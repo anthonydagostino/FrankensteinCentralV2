@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -12,8 +12,9 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
-from starlette.types import Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import auth as authlib
 from .cache import Cache
@@ -85,7 +86,6 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         state.integrations[integration.name] = integration
         state.scheduler.register(integration)
     state.scheduler.on_success("firefly", state.invalidate_benefits)
-    state.scheduler.on_success("firefly", state.snapshot_benefits)
     state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
     return state
 
@@ -130,20 +130,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="FrankensteinCentral", docs_url=None, redoc_url=None, lifespan=lifespan)
-app.include_router(health_routes.router)
-app.include_router(auth_routes.router)
-app.include_router(module_routes.router)
-app.include_router(finance_routes.router)
-app.include_router(benefits_routes.router)
-app.include_router(bucket_routes.router)
-app.include_router(trips_routes.router)
-app.include_router(brief_routes.router)
-app.include_router(oura_routes.router)
-app.include_router(withings_routes.router)
-app.include_router(fitness_routes.router)
-app.include_router(llm_routes.router)
-app.include_router(mode_routes.router)
-app.include_router(location_routes.router)
+for _routes in (
+    health_routes,
+    auth_routes,
+    module_routes,
+    finance_routes,
+    benefits_routes,
+    bucket_routes,
+    trips_routes,
+    brief_routes,
+    oura_routes,
+    withings_routes,
+    fitness_routes,
+    llm_routes,
+    mode_routes,
+    location_routes,
+):
+    app.include_router(_routes.router)
 
 
 @app.exception_handler(Exception)
@@ -152,16 +155,28 @@ async def unhandled(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse({"detail": f"Internal error: {exc.__class__.__name__}"}, status_code=500)
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-    """Conservative headers for a same-origin app: no framing, no MIME sniffing, API responses never cached."""
-    response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "same-origin")
-    if request.url.path.startswith("/api/") and "Cache-Control" not in response.headers:
-        response.headers["Cache-Control"] = "no-store"
-    return response
+class SecurityHeaders:
+    """Conservative headers for a same-origin app: no framing, no MIME sniffing, API responses never cached.
+    Plain ASGI rather than `@app.middleware`, which would wrap every response, the chat stream included, in a task."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("X-Frame-Options", "DENY")
+                headers.setdefault("Referrer-Policy", "same-origin")
+                if scope["path"].startswith("/api/"):
+                    headers.setdefault("Cache-Control", "no-store")
+            await send(message)
+
+        await self.app(scope, receive, with_headers if scope["type"] == "http" else send)
+
+
+app.add_middleware(SecurityHeaders)
 
 
 # The chat streams word by word and compression would hold words back; images and fonts are compressed already.

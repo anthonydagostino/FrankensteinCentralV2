@@ -1,30 +1,13 @@
 from __future__ import annotations
 
-import asyncio
 import os
 
-import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app, build_state
+from app.main import app
 from app.services.attention import build_attention
 from app.settings import get_settings
 from app.util import utcnow
-
-
-@pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    settings = get_settings()
-    state = build_state(settings, db_path=str(tmp_path_factory.mktemp("db") / "test.db"))
-    app.state.fc = state
-
-    async def load():
-        for integration in state.integrations.values():
-            await state.scheduler.refresh_once(integration)
-
-    asyncio.run(load())
-    # no context manager: the lifespan must not run, so the test never touches the real data/ database
-    yield TestClient(app)
 
 
 def test_health_is_public(client):
@@ -124,7 +107,6 @@ def test_glance_accepts_the_kiosk_token_too(client):
 
 
 def test_rotating_kiosk_token_revokes_issued_cookies(client, monkeypatch):
-    from app.settings import get_settings
 
     kiosk = TestClient(app)
     kiosk.get("/kiosk?token=" + os.environ["KIOSK_TOKEN"], follow_redirects=False)

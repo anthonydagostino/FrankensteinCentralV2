@@ -13,11 +13,10 @@ from datetime import date, timedelta
 from typing import Any
 
 from .fitness.settings import FitnessSettings
+from .stats import DAYS_PER_MONTH, RATE_WINDOW_DAYS, rounded, slope
 
-RATE_WINDOW_DAYS = 28
 RATE_MIN_POINTS = 6
 RATE_MIN_SPAN_DAYS = 10
-DAYS_PER_MONTH = 30.4375
 COMPOSITION_DAYS = 30
 NO_WEIGH_IN_DAYS = 3
 RAPID_WEEK_PCT = 1.5  # trend moved this much in seven days: mostly water, not fat
@@ -29,20 +28,6 @@ HR_MIN_SAMPLES = 5
 VISCERAL_WATCH = 10.0  # Withings' own index: 1-9 normal, 10-14 elevated, 15+ high
 VISCERAL_HIGH = 15.0
 FLAT_WEEKS = 3
-
-
-def _slope(xs: list[float], ys: list[float]) -> float:
-    n = len(xs)
-    if n < 2:
-        return 0.0
-    mx = sum(xs) / n
-    my = sum(ys) / n
-    den = sum((x - mx) ** 2 for x in xs)
-    return sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / den if den else 0.0
-
-
-def _r(value: float | None, digits: int = 1) -> float | None:
-    return None if value is None else round(value, digits)
 
 
 def _signed(value: float, digits: int = 1) -> str:
@@ -69,14 +54,14 @@ def pace(series: list[dict[str, Any]], today: date) -> dict[str, Any] | None:
     window = [p for p in _valid(series) if p.get("trend_lb") is not None and _day(p) >= start]
     if len(window) < RATE_MIN_POINTS or (_day(window[-1]) - _day(window[0])).days < RATE_MIN_SPAN_DAYS:
         return None
-    slope = _slope([float((_day(p) - start).days) for p in window], [float(p["trend_lb"]) for p in window])
+    fit = slope([float((_day(p) - start).days) for p in window], [float(p["trend_lb"]) for p in window])
     current = float(window[-1]["trend_lb"])
-    per_week = slope * 7
-    pct_month = slope * DAYS_PER_MONTH / current * 100 if current else 0.0
+    per_week = fit * 7
+    pct_month = fit * DAYS_PER_MONTH / current * 100 if current else 0.0
     direction = "flat" if abs(per_week) < 0.15 else "losing" if per_week < 0 else "gaining"
     return {
-        "lb_per_week": _r(per_week, 2),
-        "pct_per_month": _r(pct_month, 2),
+        "lb_per_week": rounded(per_week, 2),
+        "pct_per_month": rounded(pct_month, 2),
         "direction": direction,
         "window_days": RATE_WINDOW_DAYS,
         "points": len(window),
@@ -124,7 +109,7 @@ def projection(latest: dict[str, Any] | None, rate: dict[str, Any] | None, targe
             goal = None
         if goal and goal > today:
             out["goal_date"] = goal.isoformat()
-            out["goal_lb"] = _r(current + per_day * (goal - today).days)
+            out["goal_lb"] = rounded(current + per_day * (goal - today).days)
     if rate["direction"] != "flat":
         step = 5.0
         milestone = (int(current // step) * step) if per_day < 0 else (int(current // step) + 1) * step
@@ -180,9 +165,9 @@ def composition(series: list[dict[str, Any]]) -> dict[str, Any] | None:
         "window_days": COMPOSITION_DAYS,
         "from": start["date"],
         "to": end["date"],
-        "weight_change_lb": _r(weight),
-        "fat_change_lb": _r(fat),
-        "lean_change_lb": _r(lean),
+        "weight_change_lb": rounded(weight),
+        "fat_change_lb": rounded(fat),
+        "lean_change_lb": rounded(lean),
         "quality": quality,
         "summary": summary,
     }
@@ -333,8 +318,8 @@ def consistency(data: dict[str, Any], today: date) -> dict[str, Any]:
     total = sum(periods.values()) or 0
     morning_share = periods.get("morning", 0) / total if total else None
     return {
-        "days_per_week": _r(len(recent) / 4, 1),
-        "morning_share": _r(morning_share * 100, 0) if morning_share is not None else None,
+        "days_per_week": rounded(len(recent) / 4, 1),
+        "morning_share": rounded(morning_share * 100, 0) if morning_share is not None else None,
         "daily_swing_lb": data.get("daily_swing_lb"),
     }
 

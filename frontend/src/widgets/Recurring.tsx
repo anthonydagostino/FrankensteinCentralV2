@@ -151,7 +151,7 @@ export function RecurringBody({ data, readOnly }: { data: RecurringData; readOnl
 export function RecurringWidget({ readOnly }: { readOnly: boolean }) {
   const q = useRecurring();
   return (
-    <Card title="Recurring charges" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+    <Card title="Recurring charges" query={q}>
       {(d) => <RecurringBody data={d} readOnly={readOnly} />}
     </Card>
   );

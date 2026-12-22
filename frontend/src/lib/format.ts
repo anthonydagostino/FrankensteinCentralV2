@@ -99,3 +99,7 @@ export function greeting(now: Date, name: string): string {
   const part = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
   return `Good ${part}, ${name}`;
 }
+
+/** A chart's date axis ("Oct 20") and its tooltip heading ("Tue, Oct 20"). */
+export const dateTick = (v: unknown): string => formatDateOnly(String(v));
+export const dateLabel = (v: unknown): string => formatDateOnly(String(v), "EEE, MMM d");
