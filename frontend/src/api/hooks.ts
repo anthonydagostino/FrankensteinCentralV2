@@ -41,6 +41,7 @@ import type {
   ModeData,
   OverrideUntil,
   ModeName,
+  LocationTokenReply,
 } from "./types";
 
 const MIN = 60_000;
@@ -247,6 +248,22 @@ export function useModeOverride() {
     },
   });
   return { set, clear };
+}
+
+export function useLocationToken() {
+  const qc = useQueryClient();
+  const create = useMutation({
+    mutationFn: () => sendJson<LocationTokenReply>("/api/mode/location-token", "POST"),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["mode"] }),
+  });
+  const revoke = useMutation({
+    mutationFn: () => sendJson<Envelope<ModeData>>("/api/mode/location-token", "DELETE"),
+    onSuccess: (env) => {
+      qc.setQueryData(["mode"], env);
+      create.reset();
+    },
+  });
+  return { create, revoke };
 }
 
 export function useLogin() {

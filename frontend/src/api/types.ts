@@ -1036,6 +1036,18 @@ export interface ModeSuggestion {
   mode: ModeName;
   through: string;
 }
+export interface ModeLocationStatus {
+  token_set: boolean;
+  token_since: string | null;
+  last_event: { zone: string; event: "arrive" | "leave"; at: string } | null;
+  retention_days: number;
+  zones: string[];
+}
+export interface LocationTokenReply {
+  token: string;
+  since: string;
+  path: string;
+}
 export interface ModeData {
   mode: ModeName;
   reason: string;
@@ -1048,6 +1060,7 @@ export interface ModeData {
   trigger: string;
   override: ModeOverride | null;
   suggestions: ModeSuggestion[];
+  location: ModeLocationStatus;
   modes: ModeName[];
   manual_only: ModeName[];
   settings: ModeSettings;

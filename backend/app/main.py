@@ -37,6 +37,7 @@ from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
 from .routes import llm as llm_routes
+from .routes import location as location_routes
 from .routes import modes as mode_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
@@ -139,6 +140,7 @@ app.include_router(withings_routes.router)
 app.include_router(fitness_routes.router)
 app.include_router(llm_routes.router)
 app.include_router(mode_routes.router)
+app.include_router(location_routes.router)
 
 
 @app.exception_handler(Exception)

@@ -52,6 +52,19 @@ async def clear_override(state: AppState = Depends(get_state)) -> dict[str, Any]
     return envelope(state)
 
 
+@router.post("/location-token", dependencies=[Depends(require_write)])
+async def create_location_token(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Make or rotate the token the phone sends. The token is in this response only; the server keeps its hash."""
+    token, since = state.modes.create_location_token()
+    return {"token": token, "since": iso(since), "path": "/api/location"}
+
+
+@router.delete("/location-token", dependencies=[Depends(require_write)])
+async def revoke_location_token(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    state.modes.revoke_location_token()
+    return envelope(state)
+
+
 @router.get("/settings", dependencies=[Depends(require_read)])
 async def get_settings(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return state.modes.settings().payload()
