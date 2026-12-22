@@ -152,6 +152,13 @@ def test_12c_uber_one_membership_is_not_an_uber_ride(run):
     assert cur(result, "plat_uber_one")["used"] == "9.99"
 
 
+def test_12e_a_name_that_contains_uber_is_not_uber(run):
+    rows = [tx("2026-12-09", "withdrawal", "48.00", "SCHUBERT'S BAKERY", account="4"), tx("2026-12-10", "withdrawal", "12.00", "UBER EATS", account="4")]
+    result = run(rows, date(2026, 12, 15))
+    ev = evidence(result, "plat_uber_cash", "usage")
+    assert [e["description"] for e in ev] == ["UBER EATS"]
+
+
 def test_12d_hand_entry_beats_the_inference(run):
     rows = [tx("2026-12-09", "withdrawal", "23.40", "UBER *TRIP HELP.UBER.COM", account="4")]
     manual = {"plat_uber_cash": {"2026-M12": Decimal("20.00")}}

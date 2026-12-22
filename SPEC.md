@@ -538,7 +538,7 @@ Anthony's example, which is the core case: he spends $X at lululemon on the Plat
 * Returning a credited purchase can **claw back** the statement credit (appears as a negative or reversing transaction).
 * Benefits require one-time enrollment in the Amex account; if eligible purchases never produce credits, likely causes are missing enrollment or an ineligible purchase.
 * lululemon specifics: eligible at U.S. lululemon stores and lululemon.com/app; outlets and some channels are excluded. As of early October 2026, lululemon **gift card** purchases reportedly stopped triggering the credit. The engine should treat lululemon gift card purchases (description containing "gift card" or "GC") as ineligible.
-* Some credits are not visible on the card at all: **Uber Cash** is deposited into the Uber account, not the card statement. These are `manual` benefits with a checkbox or amount entry in the UI.
+* Some credits are not visible on the card at all: **Uber Cash** is deposited into the Uber account, not the card statement. These are `inferred` benefits: a charge at the merchant on any account during the period marks them used, and the checkbox or amount entry in the UI overrides.
 * For some benefits the purchase merchant name is unpredictable (Resy restaurants show the restaurant's own name, airline incidentals show the airline, hotel credits show Amex Travel). For these, track by **credits only** (`tracking: credits_only`).
 
 #### 8.5.3 The catalog file: `config/benefits.yaml`
@@ -552,7 +552,7 @@ Each benefit:
   cap: 75.00
   period: quarterly          # monthly | quarterly | semiannual | annual | multi_year
   period_caps: {}            # optional per-period overrides, e.g. {"12": 35.00} for December Uber Cash
-  tracking: matched          # matched | credits_only | manual
+  tracking: matched          # matched | credits_only | manual | inferred (usage_patterns on any account mark it used)
   enrollment_required: true
   active_from: 2025-09-18    # inclusive; omit for always
   active_until: null         # inclusive; set when Amex retires a benefit

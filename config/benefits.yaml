@@ -75,7 +75,7 @@ benefits:
     tracking: inferred
     enrollment_required: true
     usage_patterns:
-      - "uber"
+      - "\\buber\\b"
     usage_exclude_patterns:
       - "uber ?one"
     notes: "$15 per month, $35 in December. Lands in the Uber app and comes off the next ride or Uber Eats order, so a charge from Uber on any card that month counts it as used. Mark it by hand to record a different amount."
@@ -242,7 +242,7 @@ benefits:
     tracking: inferred
     enrollment_required: true
     usage_patterns:
-      - "uber"
+      - "\\buber\\b"
     usage_exclude_patterns:
       - "uber ?one"
     notes: "$10 per month. Lands in the Uber app with the Platinum's cash, so the same Uber charge counts both."

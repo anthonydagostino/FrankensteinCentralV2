@@ -156,7 +156,11 @@ def classify_card(
         clawback = bool(CLAWBACK_MARKERS.search(text))
         reversal = bool(REVERSAL_MARKERS.search(text))
         matched = next(
-            (b for b in benefits if b.tracking != "manual" and ((clawback and b.matches_credit(text)) or (reversal and b.matches_merchant(text)))),
+            (
+                b
+                for b in benefits
+                if b.tracking not in ("manual", "inferred") and ((clawback and b.matches_credit(text)) or (reversal and b.matches_merchant(text)))
+            ),
             None,
         )
         if matched:
@@ -214,7 +218,7 @@ def classify_card(
         decided = False
         # rule 2: explicit credit patterns, or generic credit markers plus the merchant
         for b in benefits:
-            if b.tracking == "manual":
+            if b.tracking in ("manual", "inferred"):
                 continue
             if b.matches_credit(text) or (GENERIC_CREDIT_MARKERS.search(desc) and b.matches_merchant(text)):
                 c.kind = "statement_credit"
