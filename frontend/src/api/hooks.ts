@@ -39,6 +39,10 @@ import type {
   WithingsData,
   LlmData,
   ModeData,
+  ModeHistory,
+  ModeSettings,
+  SimulateBody,
+  SimulateResult,
   OverrideUntil,
   ModeName,
   LocationTokenReply,
@@ -356,3 +360,18 @@ export function useTripMutations() {
   });
   return { add, update, remove };
 }
+
+export const useModeHistory = (days = 30) =>
+  useQuery<ModeHistory>({ queryKey: ["mode-history", days], queryFn: () => getJson<ModeHistory>(`/api/mode/history?days=${days}`) });
+export const useModeSettings = () => useQuery<ModeSettings>({ queryKey: ["mode-settings"], queryFn: () => getJson<ModeSettings>("/api/mode/settings") });
+export function useSaveModeSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<ModeSettings>) => sendJson<ModeSettings>("/api/mode/settings", "PUT", body),
+    onSuccess: (data) => {
+      qc.setQueryData(["mode-settings"], data);
+      for (const queryKey of [["mode"], ["mode-history"], ["attention"], ["brief"]]) void qc.invalidateQueries({ queryKey });
+    },
+  });
+}
+export const useSimulateMode = () => useMutation({ mutationFn: (body: SimulateBody) => sendJson<SimulateResult>("/api/mode/simulate", "POST", body) });

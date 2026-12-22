@@ -1060,6 +1060,57 @@ export interface ModeReaction {
   brief_drop: string[];
   workout_hint: WorkoutHint;
 }
+export interface ModeHistoryRow {
+  id: number;
+  mode: ModeName;
+  reason: string;
+  source: ModeSource;
+  started_at: string;
+  expires_at: string | null;
+  trigger: string;
+  details: Record<string, unknown>;
+}
+export interface ModeHistory {
+  days: number;
+  items: ModeHistoryRow[];
+}
+export interface SimLocation {
+  zone: string;
+  event: "arrive" | "leave";
+  at: string;
+}
+export interface SimCalendar {
+  mode: ModeName;
+  title: string;
+  start: string;
+  end: string;
+  all_day: boolean;
+}
+export interface SimulateBody {
+  at?: string;
+  override?: { mode: ModeName; until?: OverrideUntil; date?: string; set_at?: string };
+  no_override?: boolean;
+  calendar?: SimCalendar[];
+  calendar_stale?: boolean;
+  locations?: SimLocation[];
+}
+export interface SimTraceStep {
+  step: "override" | "calendar" | "location" | "schedule" | "default";
+  mode: ModeName | null;
+  reason: string | null;
+  won: boolean;
+}
+export interface SimulateResult {
+  at: string;
+  inputs: { override: ModeOverride | null; calendar: SimCalendar[]; calendar_stale: boolean; locations: SimLocation[] };
+  mode: ModeName;
+  reason: string;
+  source: ModeSource;
+  expires_at: string | null;
+  next_change_at: string | null;
+  details: Record<string, unknown>;
+  trace: SimTraceStep[];
+}
 export interface ModeData {
   mode: ModeName;
   reason: string;

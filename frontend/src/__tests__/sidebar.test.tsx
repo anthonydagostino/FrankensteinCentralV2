@@ -104,6 +104,7 @@ describe("Sidebar", () => {
     );
     const pages = screen.getByRole("navigation", { name: "Pages" }).textContent ?? "";
     expect(pages).toContain("Benefits");
+    expect(pages).toContain("Modes");
     expect(pages).not.toContain("Settings");
     expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
     expect(screen.getByText("Dashboard")).toBeTruthy();
