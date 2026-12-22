@@ -1,4 +1,4 @@
-import { useOuraAuth, useOuraDisconnect, usePublicConfig, useSaveSettings, useSettings, useStatus, useWithingsAuth, useWithingsDisconnect } from "../api/hooks";
+import { useDisconnect, useProviderAuth, usePublicConfig, useSaveSettings, useSettings, useStatus, type Provider } from "../api/hooks";
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "../components/Bars";
 import { StatusDot } from "../components/Card";
@@ -7,19 +7,66 @@ import { PANEL_CLASS } from "../lib/ui";
 import { formatDateOnly, relativeTime } from "../lib/format";
 import { usePrivacy } from "../lib/privacyContext";
 
+/** Connect or disconnect one service. `steps` and `device` are the words that differ between them. */
+function ProviderSection(props: { provider: Provider; label: string; title: string; device: string; steps: string }) {
+  const { provider, label } = props;
+  const auth = useProviderAuth(provider).data;
+  const disconnect = useDisconnect(provider);
+  const result = useSearchParams()[0].get(provider);
+  const env = provider.toUpperCase();
+  return (
+    <section className={`${PANEL_CLASS} p-4`} aria-label={label}>
+      <h2 className="text-base font-semibold text-ink-200">{props.title}</h2>
+      {auth?.mocked ? (
+        <p className="mt-2 text-sm text-ink-400">
+          Mock data. Set {env}_CLIENT_ID and {env}_CLIENT_SECRET and turn MOCK_{env} off to connect {props.device}.
+        </p>
+      ) : !auth?.configured ? (
+        <p className="mt-2 text-sm text-ink-400">
+          {props.steps}{" "}
+          <code className="rounded bg-ink-900 px-1.5 py-0.5 font-mono text-xs text-accent">{auth?.redirect_uri ?? `/api/${provider}/callback`}</code>, then set{" "}
+          {env}_CLIENT_ID and {env}_CLIENT_SECRET in .env and restart.
+        </p>
+      ) : (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          {auth.connected ? (
+            <>
+              <Chip tone="good">connected</Chip>
+              <span className="text-ink-400">since {relativeTime(auth.connected_at)}</span>
+              <button
+                type="button"
+                onClick={() => disconnect.mutate()}
+                className="inline-flex h-10 items-center rounded-lg border border-ink-700 px-3 text-sm text-ink-300 hover:border-red-400/50 hover:text-red-200"
+              >
+                Disconnect
+              </button>
+            </>
+          ) : (
+            <>
+              <Chip>not connected</Chip>
+              <a
+                href={`/api/${provider}/auth/start`}
+                className="inline-flex h-10 items-center rounded-lg bg-accent/20 px-4 text-sm font-medium text-accent hover:bg-accent/30"
+              >
+                Connect {label}
+              </a>
+              <span className="text-ink-400">You will sign in at {label} once; the dashboard keeps the token and refreshes it itself.</span>
+            </>
+          )}
+          {result === "connected" && <Chip tone="good">{label} connected</Chip>}
+          {result === "denied" && <Chip tone="warn">{label} sign-in was canceled</Chip>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const settings = useSettings();
   const status = useStatus();
   const config = usePublicConfig();
   const save = useSaveSettings();
   const { blurred, setBlurred } = usePrivacy();
-  const ouraAuth = useOuraAuth();
-  const ouraDisconnect = useOuraDisconnect();
-  const withingsAuth = useWithingsAuth();
-  const withingsDisconnect = useWithingsDisconnect();
-  const [params] = useSearchParams();
-  const ouraResult = params.get("oura");
-  const withingsResult = params.get("withings");
   const s = settings.data;
   const cfg = config.data;
   return (
@@ -103,93 +150,20 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className={`${PANEL_CLASS} p-4`} aria-label="Oura">
-        <h2 className="text-base font-semibold text-ink-200">Oura ring</h2>
-        {ouraAuth.data?.mocked ? (
-          <p className="mt-2 text-sm text-ink-400">Mock data. Set OURA_CLIENT_ID and OURA_CLIENT_SECRET and turn MOCK_OURA off to connect a real ring.</p>
-        ) : !ouraAuth.data?.configured ? (
-          <p className="mt-2 text-sm text-ink-400">
-            Create an application at cloud.ouraring.com (My Applications) with the redirect URI{" "}
-            <code className="rounded bg-ink-900 px-1.5 py-0.5 font-mono text-xs text-accent">{ouraAuth.data?.redirect_uri ?? "/api/oura/callback"}</code>, then
-            set OURA_CLIENT_ID and OURA_CLIENT_SECRET in .env and restart.
-          </p>
-        ) : (
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            {ouraAuth.data.connected ? (
-              <>
-                <Chip tone="good">connected</Chip>
-                <span className="text-ink-400">since {relativeTime(ouraAuth.data.connected_at)}</span>
-                <button
-                  type="button"
-                  onClick={() => ouraDisconnect.mutate()}
-                  className="inline-flex h-10 items-center rounded-lg border border-ink-700 px-3 text-sm text-ink-300 hover:border-red-400/50 hover:text-red-200"
-                >
-                  Disconnect
-                </button>
-              </>
-            ) : (
-              <>
-                <Chip>not connected</Chip>
-                <a
-                  href="/api/oura/auth/start"
-                  className="inline-flex h-10 items-center rounded-lg bg-accent/20 px-4 text-sm font-medium text-accent hover:bg-accent/30"
-                >
-                  Connect Oura
-                </a>
-                <span className="text-ink-400">You will sign in at Oura once; the dashboard keeps the token and refreshes it itself.</span>
-              </>
-            )}
-            {ouraResult === "connected" && <Chip tone="good">Oura connected</Chip>}
-            {ouraResult === "denied" && <Chip tone="warn">Oura sign-in was cancelled</Chip>}
-          </div>
-        )}
-      </section>
-
-      <section className={`${PANEL_CLASS} p-4`} aria-label="Withings">
-        <h2 className="text-base font-semibold text-ink-200">Withings scale</h2>
-        {withingsAuth.data?.mocked ? (
-          <p className="mt-2 text-sm text-ink-400">
-            Mock data. Set WITHINGS_CLIENT_ID and WITHINGS_CLIENT_SECRET and turn MOCK_WITHINGS off to connect the real scale.
-          </p>
-        ) : !withingsAuth.data?.configured ? (
-          <p className="mt-2 text-sm text-ink-400">
-            Create a Public API application at developer.withings.com with the callback URL{" "}
-            <code className="rounded bg-ink-900 px-1.5 py-0.5 font-mono text-xs text-accent">
-              {withingsAuth.data?.redirect_uri ?? "/api/withings/callback"}
-            </code>
-            , then set WITHINGS_CLIENT_ID and WITHINGS_CLIENT_SECRET in .env and restart.
-          </p>
-        ) : (
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            {withingsAuth.data.connected ? (
-              <>
-                <Chip tone="good">connected</Chip>
-                <span className="text-ink-400">since {relativeTime(withingsAuth.data.connected_at)}</span>
-                <button
-                  type="button"
-                  onClick={() => withingsDisconnect.mutate()}
-                  className="inline-flex h-10 items-center rounded-lg border border-ink-700 px-3 text-sm text-ink-300 hover:border-red-400/50 hover:text-red-200"
-                >
-                  Disconnect
-                </button>
-              </>
-            ) : (
-              <>
-                <Chip>not connected</Chip>
-                <a
-                  href="/api/withings/auth/start"
-                  className="inline-flex h-10 items-center rounded-lg bg-accent/20 px-4 text-sm font-medium text-accent hover:bg-accent/30"
-                >
-                  Connect Withings
-                </a>
-                <span className="text-ink-400">You will sign in at Withings once; the dashboard keeps the token and refreshes it itself.</span>
-              </>
-            )}
-            {withingsResult === "connected" && <Chip tone="good">Withings connected</Chip>}
-            {withingsResult === "denied" && <Chip tone="warn">Withings sign-in was cancelled</Chip>}
-          </div>
-        )}
-      </section>
+      <ProviderSection
+        provider="oura"
+        label="Oura"
+        title="Oura ring"
+        device="a real ring"
+        steps="Create an application at cloud.ouraring.com (My Applications) with the redirect URI"
+      />
+      <ProviderSection
+        provider="withings"
+        label="Withings"
+        title="Withings scale"
+        device="the real scale"
+        steps="Create a Public API application at developer.withings.com with the callback URL"
+      />
 
       <LocationPanel />
 

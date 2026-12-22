@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { getJson, sendJson } from "./client";
 import type {
   AttentionData,
+  AuthStatus,
   BenefitsData,
   BenefitsSummary,
   BriefData,
@@ -17,7 +18,6 @@ import type {
   Me,
   MuscleMap,
   MuscleMapInput,
-  OuraAuthStatus,
   OuraData,
   PlaceHit,
   PlexData,
@@ -36,7 +36,6 @@ import type {
   Visit,
   VisitInput,
   WeatherData,
-  WithingsAuthStatus,
   WithingsData,
   LlmData,
   ModeData,
@@ -51,19 +50,33 @@ import type {
 
 const MIN = 60_000;
 
-/** Query keys of every view derived from the Firefly cache; invalidated together after a sync or override. */
-const FIREFLY_KEYS = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["attention"]] as const;
+type Keys = readonly QueryKey[];
 
-function invalidateFirefly(qc: ReturnType<typeof useQueryClient>) {
-  for (const queryKey of FIREFLY_KEYS) void qc.invalidateQueries({ queryKey });
+/** Query keys of every view derived from the Firefly cache; refreshed together after a sync or override. */
+const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["attention"]];
+/** Query keys refreshed after a fitness settings or muscle map change. */
+const FITNESS_KEYS: Keys = [["fitness"], ["fitness-settings"], ["muscle-map"]];
+
+const refresh = (qc: QueryClient, keys: Keys) => keys.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+
+/**
+ * A mutation that sends one request and then refetches `keys`. A fixed `url` gets the variables as its JSON body;
+ * a `url` built from the variables (an id) gets no body.
+ */
+function useSend<V = void, R = { ok: boolean }>(method: "POST" | "PUT" | "DELETE", url: string | ((variables: V) => string), keys: Keys) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: V) => (typeof url === "string" ? sendJson<R>(url, method, variables) : sendJson<R>(url(variables), method)),
+    onSuccess: () => refresh(qc, keys),
+  });
 }
 
-/** Polls one module envelope. Named use* because it wraps useQuery. */
 const WARMUP_INTERVAL = 5_000;
 
 /** Right after the backend starts, a module answers with an error envelope and no fetched_at until its first refresh lands. */
 export const awaitingFirstRefresh = (env: Envelope<unknown> | undefined): boolean => !!env && env.status === "error" && env.fetched_at === null;
 
+/** Polls one module envelope. */
 function useEnvelope<T>(key: unknown[], url: string, interval: number, enabled = true) {
   return useQuery<Envelope<T>>({
     queryKey: key,
@@ -119,13 +132,13 @@ export const usePlaceSearch = (q: string) =>
     staleTime: 10 * MIN,
   });
 export const useOura = () => useEnvelope<OuraData>(["oura"], "/api/oura", 10 * MIN);
-export const useOuraAuth = () =>
-  useQuery<OuraAuthStatus>({ queryKey: ["oura-auth"], queryFn: () => getJson<OuraAuthStatus>("/api/oura/auth/status"), staleTime: 30_000 });
 export const useWithings = () => useEnvelope<WithingsData>(["withings"], "/api/withings", 10 * MIN);
-export const useWithingsAuth = () =>
-  useQuery<WithingsAuthStatus>({
-    queryKey: ["withings-auth"],
-    queryFn: () => getJson<WithingsAuthStatus>("/api/withings/auth/status"),
+/** The services with a sign-in in Settings. */
+export type Provider = "oura" | "withings";
+export const useProviderAuth = (provider: Provider) =>
+  useQuery<AuthStatus>({
+    queryKey: [`${provider}-auth`],
+    queryFn: () => getJson<AuthStatus>(`/api/${provider}/auth/status`),
     staleTime: 30_000,
   });
 export const useTransit = () => useEnvelope<TransitData>(["transit"], "/api/transit", MIN);
@@ -142,87 +155,37 @@ export function useSaveSettings() {
   return useMutation({
     mutationFn: (values: Record<string, string | null>) => sendJson<{ ok: boolean }>("/api/settings", "POST", { values }),
     onSuccess: (_, values) => {
-      void qc.invalidateQueries({ queryKey: ["settings"] });
-      void qc.invalidateQueries({ queryKey: ["config"] });
       // only a pinned card account changes the money views; the rest can change the weather, the brief and what needs attention
-      if (Object.keys(values).some((key) => key.startsWith("card_account:"))) invalidateFirefly(qc);
-      else for (const queryKey of [["weather"], ["attention"], ["brief"]]) void qc.invalidateQueries({ queryKey });
+      const money = Object.keys(values).some((key) => key.startsWith("card_account:"));
+      refresh(qc, [["settings"], ["config"], ...(money ? FIREFLY_KEYS : [["weather"], ["attention"], ["brief"]])]);
     },
   });
 }
 
-export function useSaveOverride() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { journal_id: number; classification: string; benefit_id?: string | null; period_key?: string | null; note?: string | null }) =>
-      sendJson<{ ok: boolean }>("/api/benefits/overrides", "POST", body),
-    onSuccess: () => invalidateFirefly(qc),
-  });
-}
-
-export function useDeleteOverride() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/benefits/overrides/${id}`, "DELETE"),
-    onSuccess: () => invalidateFirefly(qc),
-  });
-}
-
-export function useManualUsage() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { benefit_id: string; period_key: string; amount?: string | null; used: boolean; note?: string | null }) =>
-      sendJson<{ ok: boolean }>("/api/benefits/manual", "POST", body),
-    onSuccess: () => invalidateFirefly(qc),
-  });
-}
-
-/** Query keys refreshed after a fitness settings or muscle map change. */
-function invalidateFitness(qc: ReturnType<typeof useQueryClient>) {
-  for (const queryKey of [["fitness"], ["fitness-settings"], ["muscle-map"]]) void qc.invalidateQueries({ queryKey });
-}
-
-export function useSaveFitnessSettings() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Partial<FitnessSettings>) => sendJson<FitnessSettings>("/api/fitness/settings", "PUT", body),
-    onSuccess: () => invalidateFitness(qc),
-  });
-}
-
-export function useSaveMuscleEntry() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: MuscleMapInput) => sendJson<MuscleMap>("/api/fitness/muscle-map", "PUT", body),
-    onSuccess: () => invalidateFitness(qc),
-  });
-}
-
-export function useRestartContainer() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => sendJson<{ ok: boolean }>(`/api/containers/${id}/restart`, "POST"),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["containers"] }),
-  });
-}
-
-export function useRecurringIgnore() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { key: string; ignore: boolean }) => sendJson<{ ok: boolean }>("/api/finance/recurring/ignore", "POST", body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["recurring"] });
-      void qc.invalidateQueries({ queryKey: ["attention"] });
-    },
-  });
-}
+export const useSaveOverride = () =>
+  useSend<{ journal_id: number; classification: string; benefit_id?: string | null; period_key?: string | null; note?: string | null }>(
+    "POST",
+    "/api/benefits/overrides",
+    FIREFLY_KEYS,
+  );
+export const useDeleteOverride = () => useSend<number>("DELETE", (id) => `/api/benefits/overrides/${id}`, FIREFLY_KEYS);
+export const useManualUsage = () =>
+  useSend<{ benefit_id: string; period_key: string; amount?: string | null; used: boolean; note?: string | null }>(
+    "POST",
+    "/api/benefits/manual",
+    FIREFLY_KEYS,
+  );
+export const useSaveFitnessSettings = () => useSend<Partial<FitnessSettings>, FitnessSettings>("PUT", "/api/fitness/settings", FITNESS_KEYS);
+export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT", "/api/fitness/muscle-map", FITNESS_KEYS);
+export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
+export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
 
 export function useFinanceSync() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => sendJson<{ ok: boolean; refresh_in_seconds?: number }>("/api/finance/sync", "POST"),
     // the backend re-reads Firefly 90 s after the importer is triggered; refresh every Firefly view just after
-    onSuccess: (result) => setTimeout(() => invalidateFirefly(qc), ((result.refresh_in_seconds ?? 90) + 5) * 1000),
+    onSuccess: (result) => setTimeout(() => refresh(qc, FIREFLY_KEYS), ((result.refresh_in_seconds ?? 90) + 5) * 1000),
   });
 }
 
@@ -230,7 +193,7 @@ export function useBriefSend() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => sendJson<{ ok: boolean; error: string | null }>("/api/brief/send", "POST"),
-    onSettled: () => void qc.invalidateQueries({ queryKey: ["brief"] }),
+    onSettled: () => refresh(qc, [["brief"]]),
   });
 }
 
@@ -239,32 +202,21 @@ export const useMode = () =>
 
 export function useModeOverride() {
   const qc = useQueryClient();
-  const settle = () => {
-    for (const queryKey of [["mode"], ["attention"], ["brief"]]) void qc.invalidateQueries({ queryKey });
+  const onSuccess = (env: Envelope<ModeData>) => {
+    qc.setQueryData(["mode"], env);
+    refresh(qc, [["mode"], ["attention"], ["brief"]]);
   };
   const set = useMutation({
     mutationFn: (body: { mode: ModeName; until?: OverrideUntil; date?: string }) => sendJson<Envelope<ModeData>>("/api/mode/override", "POST", body),
-    onSuccess: (env) => {
-      qc.setQueryData(["mode"], env);
-      settle();
-    },
+    onSuccess,
   });
-  const clear = useMutation({
-    mutationFn: () => sendJson<Envelope<ModeData>>("/api/mode/override", "DELETE"),
-    onSuccess: (env) => {
-      qc.setQueryData(["mode"], env);
-      settle();
-    },
-  });
+  const clear = useMutation({ mutationFn: () => sendJson<Envelope<ModeData>>("/api/mode/override", "DELETE"), onSuccess });
   return { set, clear };
 }
 
 export function useLocationToken() {
   const qc = useQueryClient();
-  const create = useMutation({
-    mutationFn: () => sendJson<LocationTokenReply>("/api/mode/location-token", "POST"),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["mode"] }),
-  });
+  const create = useSend<void, LocationTokenReply>("POST", "/api/mode/location-token", [["mode"]]);
   const revoke = useMutation({
     mutationFn: () => sendJson<Envelope<ModeData>>("/api/mode/location-token", "DELETE"),
     onSuccess: (env) => {
@@ -288,80 +240,60 @@ export function useLogout() {
   return useMutation({ mutationFn: () => sendJson<{ ok: boolean }>("/api/auth/logout", "POST"), onSuccess: () => qc.clear() });
 }
 
-/** Check off, add, rename or delete a bucket list item. The list is patched in place first (Doherty), then refetched. */
+/** Edits the cached rows of a list module in place, so a change shows at once (Doherty); `count` updates its totals. */
+function patchRows<T extends { id: number }>(qc: QueryClient, module: string, field: string, count: (rows: T[]) => object, fn: (rows: T[]) => T[]) {
+  qc.setQueryData<Envelope<Record<string, unknown>>>([module], (old) => {
+    if (!old?.data) return old;
+    const rows = fn(old.data[field] as T[]);
+    return { ...old, data: { ...old.data, [field]: rows, ...count(rows) } };
+  });
+}
+
+/** Check off, add or delete a bucket list item. */
 export function useBucketMutations() {
   const qc = useQueryClient();
-  const patchLocal = (fn: (items: BucketItem[]) => BucketItem[]) =>
-    qc.setQueryData<Envelope<BucketData>>(["bucket"], (old) => {
-      if (!old?.data) return old;
-      const items = fn(old.data.items);
-      return { ...old, data: { ...old.data, items, total: items.length, done: items.filter((i) => i.done).length } };
-    });
-  const settle = () => void qc.invalidateQueries({ queryKey: ["bucket"] });
+  const patch = (fn: (items: BucketItem[]) => BucketItem[]) =>
+    patchRows<BucketItem>(qc, "bucket", "items", (items) => ({ total: items.length, done: items.filter((i) => i.done).length }), fn);
+  const onSettled = () => refresh(qc, [["bucket"]]);
   const toggle = useMutation({
     mutationFn: ({ id, done }: { id: number; done: boolean }) => sendJson<{ ok: boolean; item: BucketItem }>(`/api/bucket/${id}`, "PATCH", { done }),
-    onMutate: ({ id, done }) => patchLocal((items) => items.map((i) => (i.id === id ? { ...i, done, done_at: done ? new Date().toISOString() : null } : i))),
-    onSettled: settle,
+    onMutate: ({ id, done }) => patch((items) => items.map((i) => (i.id === id ? { ...i, done, done_at: done ? new Date().toISOString() : null } : i))),
+    onSettled,
   });
   const add = useMutation({
     mutationFn: (title: string) => sendJson<{ ok: boolean; item: BucketItem }>("/api/bucket", "POST", { title }),
-    onSettled: settle,
+    onSettled,
   });
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/bucket/${id}`, "DELETE"),
-    onMutate: (id) => patchLocal((items) => items.filter((i) => i.id !== id)),
-    onSettled: settle,
+    onMutate: (id) => patch((items) => items.filter((i) => i.id !== id)),
+    onSettled,
   });
   return { toggle, add, remove };
 }
 
-export function useWithingsDisconnect() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => sendJson<{ ok: boolean }>("/api/withings/auth/disconnect", "POST"),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["withings-auth"] });
-      void qc.invalidateQueries({ queryKey: ["withings"] });
-      void qc.invalidateQueries({ queryKey: ["status"] });
-    },
-  });
-}
+/** Forgets the Oura or Withings sign-in. */
+export const useDisconnect = (provider: Provider) => useSend("POST", `/api/${provider}/auth/disconnect`, [[`${provider}-auth`], [provider], ["status"]]);
 
-export function useOuraDisconnect() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => sendJson<{ ok: boolean }>("/api/oura/auth/disconnect", "POST"),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["oura-auth"] });
-      void qc.invalidateQueries({ queryKey: ["oura"] });
-      void qc.invalidateQueries({ queryKey: ["status"] });
-    },
-  });
-}
-
-/** Add, edit or delete a visited place. Deletes drop the pin at once (Doherty); everything refetches afterwards. */
+/** Add, edit or delete a visited place. */
 export function useTripMutations() {
   const qc = useQueryClient();
-  const patchLocal = (fn: (visits: Visit[]) => Visit[]) =>
-    qc.setQueryData<Envelope<TripsData>>(["trips"], (old) => {
-      if (!old?.data) return old;
-      const visits = fn(old.data.visits);
-      return { ...old, data: { ...old.data, visits, places: visits.length, countries: [...new Set(visits.map((v) => v.country))].sort() } };
-    });
-  const settle = () => void qc.invalidateQueries({ queryKey: ["trips"] });
+  const patch = (fn: (visits: Visit[]) => Visit[]) =>
+    patchRows<Visit>(qc, "trips", "visits", (visits) => ({ places: visits.length, countries: [...new Set(visits.map((v) => v.country))].sort() }), fn);
+  const onSettled = () => refresh(qc, [["trips"]]);
   const add = useMutation({
     mutationFn: (body: VisitInput) => sendJson<{ ok: boolean; visit: Visit }>("/api/trips", "POST", body),
-    onSettled: settle,
+    onSettled,
   });
   const update = useMutation({
     mutationFn: ({ id, ...body }: Partial<VisitInput> & { id: number }) => sendJson<{ ok: boolean; visit: Visit }>(`/api/trips/${id}`, "PATCH", body),
-    onSuccess: (res) => patchLocal((visits) => visits.map((v) => (v.id === res.visit.id ? res.visit : v))),
-    onSettled: settle,
+    onSuccess: (res) => patch((visits) => visits.map((v) => (v.id === res.visit.id ? res.visit : v))),
+    onSettled,
   });
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/trips/${id}`, "DELETE"),
-    onMutate: (id) => patchLocal((visits) => visits.filter((v) => v.id !== id)),
-    onSettled: settle,
+    onMutate: (id) => patch((visits) => visits.filter((v) => v.id !== id)),
+    onSettled,
   });
   return { add, update, remove };
 }
@@ -375,7 +307,7 @@ export function useSaveModeSettings() {
     mutationFn: (body: Partial<ModeSettings>) => sendJson<ModeSettings>("/api/mode/settings", "PUT", body),
     onSuccess: (data) => {
       qc.setQueryData(["mode-settings"], data);
-      for (const queryKey of [["mode"], ["mode-history"], ["attention"], ["brief"]]) void qc.invalidateQueries({ queryKey });
+      refresh(qc, [["mode"], ["mode-history"], ["attention"], ["brief"]]);
     },
   });
 }
