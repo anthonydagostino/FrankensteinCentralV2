@@ -72,6 +72,16 @@ class Cache:
         except Exception as exc:  # never let persistence break a refresh
             log.warning("could not persist cache for %s: %s", entry.module, exc)
 
+    def _persist_error(self, entry: Entry) -> None:
+        """Mirror a failure. The last good payload is in SQLite already, so it is not written again."""
+        if self.db is None or entry.data is None:
+            self._persist(entry)
+            return
+        try:
+            self.db.execute("UPDATE cache SET status = ?, error = ? WHERE key = ?", (entry.status, entry.error, entry.module))
+        except Exception as exc:  # never let persistence break a refresh
+            log.warning("could not persist cache for %s: %s", entry.module, exc)
+
     # ---- writes
     def _entry(self, module: str) -> Entry:
         if module not in self._entries:
@@ -128,7 +138,7 @@ class Cache:
         e.status = "error"
         e.error = redact_text(error)[:300]
         e.attempts_failed += 1
-        self._persist(e)
+        self._persist_error(e)
 
     def set_disabled(self, module: str, hint: list[str]) -> None:
         """Mark a module as not configured; its data is dropped and the hint tells the user which env vars to set."""

@@ -240,7 +240,7 @@ Each one stands alone and can be merged separately.
 2. **Faster tests:** T-1, T-2, T-3, T-10. First, because everything after it gets checked faster. **Done in 2.10.0.**
 3. **Smaller downloads:** S-1 to S-8. **Done in 2.10.0.** Measured in a browser with mock data, API calls included: login 1,057 to 118 kB, kiosk 1,196 to 152 kB, dashboard 5,280 to 305 kB until the globe is near the screen (which then adds 1,252 kB), new interface home 1,274 to 207 kB, new wall view 1,222 to 198 kB.
 4. **Kiosk and dashboard redraws:** P-1 to P-6, and F-1 since it touches the same files.
-5. **Backend stalls:** B-1, B-2, B-3, B-8, B-9.
+5. **Backend stalls:** B-1, B-2, B-3, B-8, B-9. **Done in 2.10.1.** Measured before and after on one machine: with a 2,000 event calendar the longest freeze went from 556 to 783 ms on every refresh to 26 ms on the first and 6 to 12 ms on later ones, and an unchanged calendar refreshes in 31 to 40 ms. Subway decoding went from 23 to 10 ms with the same arrivals, and creating a client from 20 to 1 ms. The calendar is also recognized as unchanged when only its `DTSTAMP` lines moved, and subway alerts now download together with the feeds. Clients are still created per refresh: keeping them open would save a handshake but was not needed to remove the stalls.
 6. **Image:** T-5 to T-9. T-5 was done in 2.8.2.
 7. **One OAuth module:** R-1, R-2, F-3.
 8. **Small backend cleanups:** R-3 to R-18, with B-4 and B-6 in the same files.

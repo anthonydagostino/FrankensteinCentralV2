@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+import ssl
+import threading
 from datetime import timedelta
 
 import httpx
@@ -11,7 +14,7 @@ import pytest
 import respx
 
 from app.config_loader import get_dashboard_config
-from app.integrations.base import Degraded, TokenRejected, load_fixture
+from app.integrations.base import Degraded, TokenRejected, load_fixture, make_client, tls_context
 from app.integrations.calendar_ics import CalendarIntegration
 from app.integrations.docker_proxy import DockerIntegration
 from app.integrations.firefly import FireflyIntegration, add_tags_to_group
@@ -214,6 +217,49 @@ async def test_calendar_one_feed_failing_is_degraded():
     with pytest.raises(Degraded):
         await integration.fetch()
     assert route.calls.last.request.headers["If-None-Match"] == "v1"
+
+
+@respx.mock
+async def test_calendar_parses_a_feed_again_only_when_it_changed(monkeypatch):
+    from app.integrations import calendar_ics
+
+    parsed_in: list[str] = []
+    real = calendar_ics.read_feed
+
+    def spy(text: str):
+        parsed_in.append(threading.current_thread().name)
+        return real(text)
+
+    monkeypatch.setattr(calendar_ics, "read_feed", spy)
+    text = load_fixture("calendar/personal.ics")
+    route = respx.get("https://calendar.google.com/calendar/ical/abc/basic.ics")
+    integration = CalendarIntegration(settings(), get_dashboard_config())
+
+    async def titles(body: str) -> list[str]:
+        route.mock(return_value=httpx.Response(200, text=body))
+        return [e["title"] for d in (await integration.fetch())["days"] for e in d["events"]]
+
+    first = await titles(text)
+    assert first and len(parsed_in) == 1
+    assert parsed_in[0] != threading.main_thread().name  # requests are answered meanwhile
+    assert await titles(re.sub(r"DTSTAMP:\d{8}", "DTSTAMP:20301231", text)) == first and len(parsed_in) == 1  # only the stamps moved
+    renamed = await titles(text.replace(f"SUMMARY:{first[0]}", "SUMMARY:Renamed"))
+    assert "Renamed" in renamed and len(parsed_in) == 2
+    # a broken download is reported, and is not mistaken for the known feed afterwards
+    route.mock(return_value=httpx.Response(200, text="BEGIN:VCALENDAR\nnot a calendar", headers={"ETag": "broken"}))
+    with pytest.raises(RuntimeError):
+        await integration.fetch()
+    assert await titles(text) == first
+    assert "If-None-Match" not in route.calls.last.request.headers
+
+
+async def test_clients_share_one_tls_context_per_verify_setting():
+    assert tls_context() is tls_context()
+    assert tls_context().verify_mode == ssl.CERT_REQUIRED
+    assert tls_context(False).verify_mode == ssl.CERT_NONE
+    async with make_client() as a, make_client(verify=False) as b:
+        assert a._transport._pool._ssl_context is tls_context(True)
+        assert b._transport._pool._ssl_context is tls_context(False)
 
 
 @respx.mock

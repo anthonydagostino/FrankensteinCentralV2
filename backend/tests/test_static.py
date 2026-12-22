@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
-from app.main import app, build_state, mount_static
+from app.main import SecurityHeaders, app, build_state, mount_static
 from app.settings import get_settings
 
 GZIP = {"Accept-Encoding": "gzip"}
@@ -29,6 +29,21 @@ def test_api_responses_are_compressed_and_still_private(client):
     assert r.headers["content-encoding"] == "gzip" and r.headers["cache-control"] == "no-store"
     assert r.json()["data"]["cards"]
     assert "content-encoding" not in client.get("/api/benefits", headers={"Accept-Encoding": "identity"}).headers
+
+
+def test_security_headers_are_on_every_response_and_keep_a_route_cache_header(client):
+    for path in ("/api/benefits", "/api/no-such-route"):
+        h = client.get(path).headers
+        assert (h["x-content-type-options"], h["x-frame-options"], h["referrer-policy"]) == ("nosniff", "DENY", "same-origin")
+        assert h["cache-control"] == "no-store"
+    site = FastAPI()
+    site.add_middleware(SecurityHeaders)
+    site.get("/api/poster")(lambda: Response(headers={"Cache-Control": "private, max-age=60"}))
+    site.get("/page")(lambda: Response("page"))
+    c = TestClient(site)
+    assert c.get("/api/poster").headers["cache-control"] == "private, max-age=60"
+    page = c.get("/page").headers
+    assert page["x-frame-options"] == "DENY" and "cache-control" not in page
 
 
 def test_the_chat_stream_is_never_compressed(client):

@@ -6,7 +6,9 @@ import asyncio
 import json
 import logging
 import random
+import ssl
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -75,9 +77,15 @@ DEFAULT_TIMEOUT = 10.0
 CREDENTIAL_HEADERS = ("authorization", "x-plex-token")
 
 
-def make_client(timeout: float = DEFAULT_TIMEOUT, **kwargs: Any) -> httpx.AsyncClient:
-    """httpx client with the project defaults (timeout, redirects followed)."""
-    return httpx.AsyncClient(timeout=timeout, follow_redirects=True, **kwargs)
+@lru_cache
+def tls_context(verify: bool = True) -> ssl.SSLContext:
+    """One TLS context for the whole process: reading the certificate bundle takes longer than the rest of a client."""
+    return httpx.create_ssl_context(verify=verify)
+
+
+def make_client(timeout: float = DEFAULT_TIMEOUT, verify: bool = True, **kwargs: Any) -> httpx.AsyncClient:
+    """httpx client with the project defaults (timeout, redirects followed, shared TLS context)."""
+    return httpx.AsyncClient(timeout=timeout, follow_redirects=True, verify=tls_context(verify), **kwargs)
 
 
 def bearer_headers(token: str, accept: str = "application/json") -> dict[str, str]:

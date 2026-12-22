@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.cache import Cache
+from app.db import Database
 from app.integrations.base import load_fixture
 from app.integrations.calendar_ics import build_output, parse_feed
 from app.integrations.docker_proxy import build_container, parse_health, proxy_base
@@ -237,6 +238,20 @@ def test_cache_keeps_last_good_data_on_error_and_marks_stale():
     assert cache.envelope("weather")["stale"] is True
 
 
+def test_failed_refresh_keeps_the_stored_payload_and_writes_only_the_error(tmp_path):
+    db = Database(tmp_path / "t.db")
+    cache = Cache(db)
+    cache.set_ok("weather", {"temp": 1}, source="live")
+    before = dict(db.fetchall("SELECT * FROM cache")[0])
+    cache.set_error("weather", "down")
+    after = dict(db.fetchall("SELECT * FROM cache")[0])
+    assert after == {**before, "status": "error", "error": "down"}
+    cache.set_error("plex", "never worked")  # no data yet: the failure still gets a row
+    restored = Cache(db)
+    assert restored.get("weather").data == {"temp": 1} and restored.get("weather").error == "down"
+    assert restored.get("plex").data is None and restored.get("plex").error == "never worked"
+
+
 # -- redaction ----------------------------------------------------------------------
 def test_log_redaction():
     flt = RedactingFilter(["supersecrettoken123"])
@@ -308,8 +323,6 @@ def test_suggest_pattern():
 
 
 def test_cache_drops_data_from_other_mode(tmp_path):
-    from app.db import Database
-
     db = Database(tmp_path / "c.db")
     cache = Cache(db)
     cache.configure("docker", 15, True, source="mock")

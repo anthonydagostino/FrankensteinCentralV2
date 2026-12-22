@@ -24,6 +24,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..auth import require_write
+from ..integrations.base import tls_context
 from ..settings import Settings, get_settings
 from ..util import iso, utcnow
 
@@ -83,7 +84,7 @@ def describe(exc: Exception) -> str:
 
 
 async def installed_models(settings: Settings) -> list[str]:
-    async with httpx.AsyncClient(timeout=STATUS_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=STATUS_TIMEOUT, verify=tls_context()) as client:
         resp = await client.get(f"{base_url(settings)}/api/tags")
         resp.raise_for_status()
         payload = resp.json()
@@ -135,7 +136,7 @@ async def ollama_stream(settings: Settings, model: str, body: ChatBody) -> Async
     request = {"model": model, "messages": [m.model_dump() for m in body.messages], "stream": True}
     try:
         async with (
-            httpx.AsyncClient(timeout=CHAT_TIMEOUT) as client,
+            httpx.AsyncClient(timeout=CHAT_TIMEOUT, verify=tls_context()) as client,
             client.stream("POST", f"{base_url(settings)}/api/chat", json=request) as resp,
         ):
             if resp.status_code >= 400:

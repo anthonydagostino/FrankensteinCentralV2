@@ -20,6 +20,7 @@ from app.integrations.mta import (
     decode_trip_updates,
     find_stations,
     parse_alerts,
+    platforms,
     resolve_stops,
 )
 from app.settings import Settings
@@ -82,7 +83,7 @@ SAMPLE = feed(
 
 
 def test_reader_decodes_routes_trips_and_stop_times():
-    updates = decode_trip_updates(SAMPLE)
+    updates = decode_trip_updates(SAMPLE, [""])  # every id contains the empty string, so nothing is skipped
     assert [u["route"] for u in updates] == ["1", "3", "2", "2", "1", "E"]
     assert updates[0]["trip"] == "a"
     assert updates[0]["stops"][1] == ("128N", T0 + 150, T0 + 160)
@@ -91,12 +92,15 @@ def test_reader_decodes_routes_trips_and_stop_times():
 
 def test_reader_rejects_truncated_input():
     with pytest.raises(ValueError):
-        decode_trip_updates(SAMPLE[:-3])
+        decode_trip_updates(SAMPLE[:-3], [""])
 
 
 def test_board_groups_by_platform_and_direction_label():
     watched = resolve_stops("128,A28")
-    board = arrivals_board(decode_trip_updates(SAMPLE), watched, NOW)
+    updates = decode_trip_updates(SAMPLE, platforms(watched))
+    assert [(u["trip"], [s[0] for s in u["stops"]]) for u in updates][:2] == [("a", ["128N"]), ("b", ["128N"])]
+    board = arrivals_board(updates, watched, NOW)
+    assert board == arrivals_board(decode_trip_updates(SAMPLE, [""]), watched, NOW)  # skipping changes no arrival
     penn = board[0]
     assert penn["name"] == "34 St-Penn Station" and penn["routes"] == ["1", "2", "3"]
     uptown, downtown = penn["directions"]
