@@ -419,6 +419,7 @@ def test_empty_cache_and_the_push_text():
     assert empty == {
         "date": "2026-12-09",
         "day_part": "morning",
+        "leave": None,
         "headline": "Nothing needs you right now.",
         "actions": [],
         "notes": [],

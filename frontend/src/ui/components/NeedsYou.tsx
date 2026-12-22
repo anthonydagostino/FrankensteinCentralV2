@@ -1,0 +1,55 @@
+import { AlertTriangle, Check, CircleAlert, Info } from "lucide-react";
+import { LinkButton } from "./Button";
+import type { Need, NeedLevel } from "../lib/needs";
+
+const ICON: Record<NeedLevel, typeof Info> = { urgent: CircleAlert, warning: AlertTriangle, info: Info };
+const COLOR: Record<NeedLevel, string> = { urgent: "text-urgent", warning: "text-warning", info: "text-txt2" };
+const WORD: Record<NeedLevel, string> = { urgent: "Urgent", warning: "Soon", info: "Note" };
+
+/** At most three items, each with one clear action. Empty collapses to one short line. */
+export function NeedsYou({ items, loading }: { items: Need[]; loading?: boolean }) {
+  if (loading) {
+    return (
+      <section aria-label="Needs you" className="rounded-tile bg-surface p-4" style={{ minHeight: 64 }}>
+        <div aria-hidden className="placeholder h-6 w-1/2" />
+      </section>
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <section aria-label="Needs you" className="flex min-h-[64px] items-center gap-2 rounded-tile bg-surface px-4 py-3 text-body text-txt2">
+        <Check aria-hidden className="h-5 w-5 text-txt2" />
+        Nothing needs you right now.
+      </section>
+    );
+  }
+  return (
+    <section aria-labelledby="needs-title" className="rounded-tile bg-surface p-4">
+      <h2 id="needs-title" className="text-title">
+        Needs you <span className="text-txt2">({items.length})</span>
+      </h2>
+      <ul className="mt-2 divide-y divide-raised">
+        {items.map((n) => {
+          const Icon = ICON[n.level];
+          return (
+            <li key={n.key} className="flex items-center gap-3 py-3">
+              <Icon aria-hidden className={`h-6 w-6 shrink-0 ${COLOR[n.level]}`} />
+              <div className="min-w-0 flex-1">
+                <p className="text-body font-semibold text-txt">
+                  <span className={`sr-only`}>{WORD[n.level]}: </span>
+                  {n.title}
+                </p>
+                {n.detail && <p className="truncate text-small text-txt2">{n.detail}</p>}
+              </div>
+              {n.action && (
+                <LinkButton to={n.action.to} external={n.action.external} className="shrink-0">
+                  {n.action.label}
+                </LinkButton>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

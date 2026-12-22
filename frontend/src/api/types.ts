@@ -699,10 +699,19 @@ export interface BriefPush {
   at: string | null;
   last: { at: string; reason: string; ok: boolean; error: string | null; headline?: string } | null;
 }
+/** The leave-by moment as data: when to be out the door for the first in-person event ahead, and the train that makes it. */
+export interface BriefLeave {
+  at: string;
+  event: string;
+  event_at: string;
+  location: string | null;
+  train: { departs: string; origin: string; via: string | null; delay_min: number } | null;
+}
 export interface BriefData {
   date: string;
   day_part: "night" | "morning" | "afternoon" | "evening";
   headline: string;
+  leave?: BriefLeave | null;
   actions: BriefItem[];
   notes: BriefItem[];
   sources: string[];
