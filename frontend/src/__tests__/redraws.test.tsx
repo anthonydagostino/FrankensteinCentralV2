@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Envelope } from "../api/types";
@@ -7,6 +7,7 @@ import { Card } from "../components/Card";
 import { loadChat } from "../lib/chat";
 import { useMinute } from "../lib/useNow";
 import { ChatPage } from "../pages/Chat";
+import { renderWithProviders, testClient } from "./helpers";
 
 const START = new Date("2026-10-20T14:00:20Z");
 
@@ -87,13 +88,9 @@ describe("chat", () => {
       return chunks.shift();
     };
     vi.stubGlobal("fetch", async () => ({ ok: true, status: 200, body: { getReader: () => ({ read }) } }));
-    const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    const qc = testClient({ staleTime: Infinity });
     qc.setQueryData(["llm"], envelope({ model: "m", models: ["m"], mocked: false }));
-    render(
-      <QueryClientProvider client={qc}>
-        <ChatPage />
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<ChatPage />, qc);
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hello" } });
     await act(async () => void fireEvent.click(screen.getByLabelText("Send")));
     expect(loadChat().map((m) => m.content)).toEqual(["hello", ""]);
@@ -112,7 +109,7 @@ describe("chat", () => {
 describe("saving a setting", () => {
   it("refetches the money views only for a pinned card account", async () => {
     vi.stubGlobal("fetch", async () => new Response('{"ok":true}', { status: 200 }));
-    const qc = new QueryClient();
+    const qc = testClient();
     const refetched = vi.spyOn(qc, "invalidateQueries");
     const { result } = renderHook(() => useSaveSettings(), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
     const keys = () => refetched.mock.calls.map(([filter]) => String(filter?.queryKey?.[0]));

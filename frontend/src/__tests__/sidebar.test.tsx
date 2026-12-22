@@ -1,26 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AttentionData, ContainersData, Envelope, FinanceSummary, PublicConfig, TripsData } from "../api/types";
+import type { AttentionData, ContainersData, FinanceSummary, PublicConfig, TripsData } from "../api/types";
 import { Sidebar } from "../components/Sidebar";
 import { footerText } from "../lib/freshness";
-import { PrivacyProvider } from "../lib/privacy";
 import { bodyReading, homeReading, lifeReading, moneyReading, todayReading } from "../lib/readings";
 import { SECTIONS, activeSection } from "../lib/sections";
+import { renderWithProviders, testClient, envelope as env } from "./helpers";
 
 const NOW = "2026-10-20T12:00:00Z";
-const env = <T,>(module: string, data: T): Envelope<T> => ({
-  module,
-  status: "ok",
-  configured: true,
-  fetched_at: NOW,
-  stale: false,
-  error: null,
-  data,
-  setup_hint: null,
-});
-
 describe("sections", () => {
   it("are five, fixed, and each has a shortcut key", () => {
     expect(SECTIONS.map((s) => s.label)).toEqual(["Today", "Money", "Body", "Life", "Home"]);
@@ -62,9 +49,9 @@ describe("readings", () => {
 describe("card footer", () => {
   it("is silent for fresh data and speaks for stale, old or unconfigured data", () => {
     const now = new Date("2026-10-20T12:05:00Z");
-    expect(footerText(env("x", 1), now)).toBeNull();
+    expect(footerText(env("x", 1, { fetched_at: NOW }), now)).toBeNull();
     expect(footerText({ ...env("x", 1), fetched_at: "2026-10-20T11:00:00Z" }, now)).toBe("Updated 1 h ago");
-    expect(footerText({ ...env("x", 1), stale: true }, now)).toBe("Updated 5 min ago");
+    expect(footerText(env("x", 1, { fetched_at: NOW, stale: true }), now)).toBe("Updated 5 min ago");
     expect(footerText({ ...env("x", null), status: "disabled" }, now)).toBe("Not configured");
     expect(footerText(undefined, now)).toBe("Waiting for first refresh");
   });
@@ -72,18 +59,10 @@ describe("card footer", () => {
 
 describe("Sidebar", () => {
   it("lists labeled sections with their readings and marks the current one", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const qc = testClient({ enabled: false });
     qc.setQueryData(["trips"], env("trips", { places: 4, countries: ["Spain"], visits: [] }));
     qc.setQueryData(["containers"], env("containers", { summary: { total: 3, running: 3, stopped: 0, unhealthy: 0, restarting: 0, paused: 0 } }));
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/"]}>
-          <PrivacyProvider initial={false}>
-            <Sidebar readOnly={false} />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<Sidebar readOnly={false} />, qc);
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const links = nav.querySelectorAll("a");
     expect([...links].map((a) => a.textContent)).toEqual(["Today–", "Money–", "Body–", "Life4", "Home3 up"]);
@@ -92,16 +71,8 @@ describe("Sidebar", () => {
     fireEvent.click(links[3]); // no section elements in this test, so the jump is a no-op that must not throw
   });
   it("hides the full session pages from a read only session", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/benefits"]}>
-          <PrivacyProvider initial={false}>
-            <Sidebar readOnly />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    const qc = testClient({ enabled: false });
+    renderWithProviders(<Sidebar readOnly />, qc, { url: "/benefits" });
     const pages = screen.getByRole("navigation", { name: "Pages" }).textContent ?? "";
     expect(pages).toContain("Benefits");
     expect(pages).toContain("Modes");
@@ -110,21 +81,13 @@ describe("Sidebar", () => {
     expect(screen.getByText("Dashboard")).toBeTruthy();
   });
   it("shows the product version beside the brand when the config carries one", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const qc = testClient({ enabled: false });
     const config = {
       version: "2.1.0",
       links: [],
       features: { finance_sync: false, docker_restart: false, writeback_tags: false, kiosk: false, mock_mode: true },
     } as unknown as PublicConfig;
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/"]}>
-          <PrivacyProvider initial={false}>
-            <Sidebar readOnly={false} config={config} />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<Sidebar readOnly={false} config={config} />, qc);
     expect(screen.getByLabelText("Version 2.1.0").textContent).toBe("v2.1.0");
     expect(screen.getByText("Life dashboard, mock data")).toBeTruthy();
   });
@@ -132,7 +95,7 @@ describe("Sidebar", () => {
 
 describe("Sidebar under a life mode", () => {
   it("drops the sections the mode hides, so the rail matches the page", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const qc = testClient({ enabled: false });
     const reactions = {
       mode: "SICK",
       tiles: ["attention", "brief", "calendar"],
@@ -161,15 +124,7 @@ describe("Sidebar under a life mode", () => {
       workout_hint: "paused",
     };
     qc.setQueryData(["mode"], env("mode", { mode: "SICK", source: "manual", reactions }));
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/"]}>
-          <PrivacyProvider initial={false}>
-            <Sidebar readOnly={false} />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<Sidebar readOnly={false} />, qc);
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Today–"]);
   });

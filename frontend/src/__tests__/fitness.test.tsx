@@ -1,7 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 import type { Envelope, FitnessData, Muscle, VolumeZone } from "../api/types";
 import {
   chunkWeeks,
@@ -20,18 +19,7 @@ import {
 } from "../lib/fitness";
 import { FitnessPage } from "../pages/Fitness";
 import { FitnessWidget } from "../widgets/Fitness";
-
-// jsdom has no ResizeObserver; Recharts ResponsiveContainer needs one to mount
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
-  }
-});
+import { renderWithProviders, testClient } from "./helpers";
 
 // ---- fixture, built to the contract
 
@@ -184,28 +172,20 @@ function envelope(data: FitnessData | null): Envelope<FitnessData> {
 }
 
 function renderTile(data: FitnessData) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["fitness"], envelope(data));
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <FitnessWidget />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<FitnessWidget />, qc);
 }
 
 function renderPage(view: string, data: FitnessData | null = fixture(), readOnly = false) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["fitness"], envelope(data));
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/fitness/${view}`]}>
-        <Routes>
-          <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+    </Routes>,
+    qc,
+    { url: `/fitness/${view}` },
   );
 }
 

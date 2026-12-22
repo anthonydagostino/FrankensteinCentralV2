@@ -1,11 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeReaction } from "../api/types";
 import { Dashboard } from "../pages/Dashboard";
 import { arrange, missingText, sectionVisible } from "../lib/reactions";
-import { PrivacyProvider } from "../lib/privacy";
+import { renderWithProviders, testClient } from "./helpers";
 
 const reaction = (extra: Partial<ModeReaction>): ModeReaction => ({
   mode: "HOME",
@@ -67,17 +65,9 @@ describe("Dashboard follows the mode's row", () => {
           }),
       ),
     );
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = testClient();
     qc.setQueryData(["mode"], modeEnv(r));
-    render(
-      <QueryClientProvider client={qc}>
-        <PrivacyProvider initial={false}>
-          <MemoryRouter>
-            <Dashboard readOnly={false} />
-          </MemoryRouter>
-        </PrivacyProvider>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<Dashboard readOnly={false} />, qc);
   }
   const tiles = () => [...document.querySelectorAll("[data-tile]")].map((e) => e.getAttribute("data-tile"));
   it("SICK keeps only the attention strip, the brief and the calendar", () => {

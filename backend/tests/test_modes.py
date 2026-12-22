@@ -15,6 +15,8 @@ from app.services.modes.manager import ModeManager
 from app.services.modes.settings import ModeSettings, load_mode_settings
 from app.settings import get_settings
 
+from .conftest import api_client
+
 NY = ZoneInfo("America/New_York")
 # work has started (default work_start_date is 2027-01-26); Monday Feb 1 2027 is an ordinary workday
 S = ModeSettings()
@@ -375,11 +377,7 @@ def test_manager_reads_location_rows():
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    state = build_state(get_settings(), db_path=str(tmp_path_factory.mktemp("db") / "test.db"))
-    app.state.fc = state
-    c = TestClient(app)
-    c.post("/api/auth/login", json={"password": "anything"})
-    return c
+    return api_client(tmp_path_factory, load=(), login=True)
 
 
 def test_mode_route_envelope_and_override(client):

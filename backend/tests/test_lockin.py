@@ -12,15 +12,13 @@ from app.config_loader import get_dashboard_config
 from app.integrations.base import Degraded, TokenRejected, load_fixture
 from app.integrations.lockin import LockInIntegration, build_training
 from app.services.attention import build_attention
-from app.settings import Settings
+
+from .conftest import live_settings
 
 NOW = datetime(2026, 10, 25, 16, 0, tzinfo=UTC)
 
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, lockin_url="http://lockin:8080", lockin_token="tok", lockin_public_url="https://lockin.ts.net")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(lockin_url="http://lockin:8080", lockin_token="tok", lockin_public_url="https://lockin.ts.net")
 
 
 def summary(**overrides) -> dict:

@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import random
-from datetime import date, datetime, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-HERE = Path(__file__).resolve().parent
-ANCHOR = date(2026, 11, 30)
+from app.fixtures.generate_lib import write_fixture
+from app.integrations.withings import FIXTURE_ANCHOR as ANCHOR
+
 DAYS = 125
 NY = ZoneInfo("America/New_York")
 LB = 2.2046226218
@@ -89,9 +88,7 @@ def main() -> None:
         }
     )
     groups.sort(key=lambda g: g["date"], reverse=True)
-    (HERE / "withings").mkdir(exist_ok=True)
-    (HERE / "withings" / "measures.json").write_text(json.dumps(groups, indent=1) + "\n")
-    print(f"wrote {len(groups)} measure groups")
+    write_fixture("withings/measures.json", groups)
 
 
 if __name__ == "__main__":

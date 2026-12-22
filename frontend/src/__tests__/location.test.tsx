@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeLocationStatus } from "../api/types";
 import { LocationPanel } from "../components/LocationPanel";
 import { lastEventText, locationUrl, shortcutSteps } from "../lib/location";
+import { renderWithProviders, testClient } from "./helpers";
 
 const base: ModeLocationStatus = { token_set: false, token_since: null, last_event: null, retention_days: 30, zones: ["home", "office", "union"] };
 
@@ -29,13 +29,9 @@ function env(location: ModeLocationStatus): Envelope<ModeData> {
 }
 
 function mount(location: ModeLocationStatus) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   qc.setQueryData(["mode"], env(location));
-  render(
-    <QueryClientProvider client={qc}>
-      <LocationPanel origin="http://100.64.0.5:8088/" />
-    </QueryClientProvider>,
-  );
+  renderWithProviders(<LocationPanel origin="http://100.64.0.5:8088/" />, qc);
 }
 
 describe("location helpers", () => {

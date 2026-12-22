@@ -1,11 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AttentionItem } from "../api/types";
-import { PrivacyProvider } from "../lib/privacy";
 import { attentionClass, briefHue } from "../lib/ui";
 import { AttentionStrip } from "../widgets/Attention";
+import { renderWithProviders, testClient } from "./helpers";
 
 const items: AttentionItem[] = [
   {
@@ -22,7 +20,7 @@ const items: AttentionItem[] = [
 
 describe("AttentionStrip", () => {
   it("blurs money sources only when privacy is on", () => {
-    const qc = new QueryClient();
+    const qc = testClient();
     qc.setQueryData(["attention", undefined], {
       module: "attention",
       status: "ok",
@@ -33,15 +31,7 @@ describe("AttentionStrip", () => {
       data: { items },
       setup_hint: [],
     });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <PrivacyProvider initial={true}>
-            <AttentionStrip />
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<AttentionStrip />, qc, { blurred: true });
     expect(screen.getByText("Netflix went up to $17.99").className).toContain("privacy-blur");
     expect(screen.getByText("Was $15.49 per month").className).toContain("privacy-blur");
     expect(screen.getByText("Tornado Warning").className).not.toContain("privacy-blur");

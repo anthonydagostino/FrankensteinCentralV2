@@ -21,23 +21,19 @@ from app.integrations.firefly import FireflyIntegration, add_tags_to_group
 from app.integrations.plex import PlexIntegration
 from app.integrations.vaultwarden import VaultwardenIntegration
 from app.integrations.weather import WeatherIntegration, _shift_forecast_dates
-from app.settings import Settings
 from app.util import utcnow
 
+from .conftest import live_settings
 
-def settings(**overrides) -> Settings:
-    base = dict(
-        mock_mode=False,
-        firefly_url="http://firefly:8080",
-        firefly_token="tok",
-        plex_url="http://plex:32400",
-        plex_token="ptok",
-        vaultwarden_url="http://vault:80",
-        docker_host="tcp://socket-proxy:2375",
-        gcal_ics_primary="https://calendar.google.com/calendar/ical/abc/basic.ics",
-    )
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(
+    firefly_url="http://firefly:8080",
+    firefly_token="tok",
+    plex_url="http://plex:32400",
+    plex_token="ptok",
+    vaultwarden_url="http://vault:80",
+    docker_host="tcp://socket-proxy:2375",
+    gcal_ics_primary="https://calendar.google.com/calendar/ical/abc/basic.ics",
+)
 
 
 @respx.mock

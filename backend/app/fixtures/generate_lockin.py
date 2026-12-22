@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
 import math
 import random
 from datetime import date, timedelta
 from itertools import pairwise
-from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-ANCHOR = date(2026, 10, 25)
+from app.fixtures.generate_lib import write_fixture
+from app.integrations.lockin import FIXTURE_ANCHOR as ANCHOR
+
 ROTATION = ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"]
 NAMES = {"pushA": "Push A", "pullA": "Pull A", "legsA": "Legs A", "pushB": "Push B", "pullB": "Pull B", "legsB": "Legs B"}
 # (exercise key, starting load lb, rep range, weekly increment) per template, keys from Lock-In's program
@@ -187,9 +186,7 @@ def build() -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 if __name__ == "__main__":
-    (HERE / "lockin").mkdir(exist_ok=True)
     summary, export = build()
-    (HERE / "lockin" / "summary.json").write_text(json.dumps(summary, indent=1))
-    (HERE / "lockin" / "export.json").write_text(json.dumps(export, indent=1))
-    (HERE / "lockin" / "health.json").write_text(json.dumps({"ok": True, "version": "0.2.1", "builtAt": "2026-10-24T16:30:00.000Z", "auth": "token"}, indent=1))
-    print(f"lockin fixtures written: {len(export['weighIns'])} weigh-ins, {len(export['sessions'])} sessions")
+    write_fixture("lockin/summary.json", summary)
+    write_fixture("lockin/export.json", export)
+    write_fixture("lockin/health.json", {"ok": True, "version": "0.2.1", "builtAt": "2026-10-24T16:30:00.000Z", "auth": "token"})

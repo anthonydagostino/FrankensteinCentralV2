@@ -23,7 +23,8 @@ from app.integrations.mta import (
     platforms,
     resolve_stops,
 )
-from app.settings import Settings
+
+from .conftest import live_settings
 
 NOW = datetime(2026, 12, 8, 13, 0, tzinfo=UTC)
 T0 = int(NOW.timestamp())
@@ -159,10 +160,7 @@ def test_alerts_filter_to_the_routes_watched_and_rank_disruptions_first():
     assert rows[2]["disruption"] is False and rows[2]["kind"] == "Planned - Stops Skipped"
 
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, mta_stops="128,A28")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(mta_stops="128,A28")
 
 
 def test_feeds_for_dedupes_by_line_group():

@@ -1,13 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { BenefitOut, BenefitsData, Envelope, UnclassifiedData } from "../api/types";
-import { PrivacyProvider } from "../lib/privacy";
 import { BenefitsPage } from "../pages/Benefits";
-
-function envelope<T>(module: string, data: T): Envelope<T> {
-  return { module, status: "ok", configured: true, fetched_at: "2026-10-20T14:00:00Z", stale: false, error: null, data, setup_hint: null };
-}
+import { renderWithProviders, testClient, envelope } from "./helpers";
 
 function benefits(note: string): Envelope<BenefitsData> {
   const benefit: BenefitOut = {
@@ -40,16 +35,10 @@ function benefits(note: string): Envelope<BenefitsData> {
 
 describe("BenefitsPage", () => {
   it("an open detail drawer follows the data when it changes", async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const qc = testClient({ staleTime: Infinity });
     qc.setQueryData(["benefits", undefined], benefits("before the override"));
     qc.setQueryData(["unclassified"], envelope<UnclassifiedData>("benefits_unclassified", { items: [], overrides: [], benefits: [] }));
-    render(
-      <QueryClientProvider client={qc}>
-        <PrivacyProvider initial={false}>
-          <BenefitsPage readOnly />
-        </PrivacyProvider>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<BenefitsPage readOnly />, qc);
     fireEvent.click(screen.getByText("Saks credit"));
     expect(screen.getByText("before the override")).toBeTruthy();
     act(() => void qc.setQueryData(["benefits", undefined], benefits("after the override")));

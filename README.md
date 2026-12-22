@@ -28,7 +28,7 @@ The build environment for this repository had no outbound network access to the 
 | Firefly tag write back | implemented behind `FIREFLY_WRITEBACK_TAGS` | respx | off by default |
 | Container restart | implemented behind `DOCKER_ALLOW_RESTART` | API test (403 by default) | proxy `POST=1`, `ALLOW_RESTARTS=1` |
 
-Test suite: 83 backend tests (`pytest`) and 9 frontend tests (`vitest`); `scripts/test.sh` runs everything, and the GitHub Actions workflow in `.github/workflows/ci.yml` runs it on every push and pull request.
+Tests: `scripts/test.sh` runs the backend (`pytest`) and the frontend (`vitest`) suites with their checks, and the GitHub Actions workflow in `.github/workflows/ci.yml` runs it on every push and pull request.
 
 ## Setup
 
@@ -180,7 +180,7 @@ The endpoint only works from the Tailscale network, like the rest of the dashboa
 
 ## Development
 
-The product version lives in `VERSION` at the repository root (one line, semver). The sidebar shows it beside "Life dashboard", and `GET /api/health` reports it, so `curl -s http://<box>:8080/api/health` says what is actually deployed. Every pull request bumps it before merge: minor for a feature or visible change, patch for a fix.
+The product version lives in `VERSION` at the repository root (one line, semver). The sidebar shows it beside "Life dashboard", and `GET /api/health` reports it, so `curl -s http://<box>:8088/api/health` says what is actually deployed. Every pull request bumps it before merge: minor for a feature or visible change, patch for a fix.
 
 ```
 cd backend && uv sync && uv run python run.py          # API on :8000, serves frontend/dist if built
@@ -202,7 +202,7 @@ Dependency audits: `cd backend && uv run --with pip-audit python -m pip_audit --
 
 Secrets: `ANTHROPIC_API_KEY` (Tiers 2 and 3) and `AUDIT_PUSH_TOKEN` (Tier 3, a fine grained token with contents and pull requests write so the audit pull request triggers Tiers 1 and 2).
 
-Regenerate fixtures with `python -m app.fixtures.generate_firefly`, `generate_weather`, and `generate_lockin` from `backend/`. Fixtures are anchored on 2026-10-20 and shifted to today at runtime so the mock dashboard always looks current.
+Regenerate fixtures with `python -m app.fixtures.generate_firefly`, `generate_weather`, `generate_lockin`, `generate_oura`, and `generate_withings` from `backend/`. Each fixture is anchored on a fixed date (`FIXTURE_ANCHOR` in its integration) and shifted to today at runtime so the mock dashboard always looks current.
 
 ## Future ideas (not built)
 

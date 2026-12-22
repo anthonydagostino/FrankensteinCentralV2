@@ -7,20 +7,16 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth as authlib
 from app.db import Database
-from app.main import app, build_state
+from app.main import app
 from app.services.bucket import SEED, BucketList
-from app.settings import get_settings
+
+from .conftest import api_client
 
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    state = build_state(get_settings(), db_path=str(tmp_path_factory.mktemp("db") / "bucket.db"))
-    app.state.fc = state
-    authlib._attempts.clear()  # other modules' logins count against the 5 per minute limiter
-    # no lifespan: nothing is fetched, the bucket list needs only the database
-    yield TestClient(app)
+    return api_client(tmp_path_factory, load=())
 
 
 def test_seeds_once_and_orders_open_before_done(tmp_path):

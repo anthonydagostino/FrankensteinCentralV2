@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeHistory, ModeSettings, SimulateResult } from "../api/types";
 import { ModesPage } from "../pages/Modes";
 import { durations, localToIso, minutesText, nyOffset, triggerText } from "../lib/modeHistory";
+import { renderWithProviders, testClient } from "./helpers";
 
 const settings: ModeSettings = {
   timezone: "America/New_York",
@@ -144,17 +143,11 @@ describe("ModesPage", () => {
         return new Response(JSON.stringify({}), { status: 200 });
       }),
     );
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const qc = testClient({ staleTime: Infinity });
     qc.setQueryData(["mode"], modeEnv());
     qc.setQueryData(["mode-history", 30], history);
     qc.setQueryData(["mode-settings"], settings);
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <ModesPage readOnly={readOnly} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderWithProviders(<ModesPage readOnly={readOnly} />, qc);
     return calls;
   }
   it("lists the history newest first with how long each mode lasted and why it changed", () => {

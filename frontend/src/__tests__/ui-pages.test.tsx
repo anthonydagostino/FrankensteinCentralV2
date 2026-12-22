@@ -1,24 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Envelope } from "../api/types";
-import { PrivacyProvider } from "../lib/privacy";
 import { NewShell } from "../ui/Shell";
 import { PreviewPage } from "../ui/pages/Preview";
+import { renderWithProviders, testClient, envelope as env } from "./helpers";
 
 const NOW = "2026-12-22T13:45:00-05:00";
-const env = <T,>(module: string, data: T | null, over: Partial<Envelope<T>> = {}): Envelope<T> => ({
-  module,
-  status: "ok",
-  configured: true,
-  fetched_at: NOW,
-  stale: false,
-  error: null,
-  data,
-  ...over,
-});
-
 /** The handful of endpoints the new Home reads, in a busy state: a stopped container, a leave-by time, bills and credits. */
 const ROUTES: Record<string, unknown> = {
   "/api/calendar?days=14": env("calendar", {
@@ -192,16 +179,8 @@ function stubFetch() {
 }
 
 function mount(path: string) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[path]}>
-        <PrivacyProvider initial={false}>
-          <NewShell readOnly={false} />
-        </PrivacyProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  const qc = testClient();
+  return renderWithProviders(<NewShell readOnly={false} />, qc, { url: path });
 }
 
 describe("new interface", () => {

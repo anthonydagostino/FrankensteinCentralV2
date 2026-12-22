@@ -8,13 +8,17 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-that-is-long-enough")
 os.environ.setdefault("KIOSK_TOKEN", "kiosk-token-for-tests-1234567890")
 
+from app import auth as authlib
 from app.config_loader import get_benefits_catalog, get_dashboard_config
+from app.main import app, build_state
 from app.services.benefits.engine import BenefitsEngine
+from app.settings import Settings, get_settings
 
 PLAT = {"id": "3", "name": "Amex Platinum"}
 GOLD = {"id": "4", "name": "Amex Gold"}
@@ -88,3 +92,38 @@ def no_retry_pause(monkeypatch):
 
 
 FIXTURES = Path(__file__).resolve().parent.parent / "app" / "fixtures"
+
+
+def api_client(tmp_path_factory, load: tuple[str, ...] | None = None, login: bool = False) -> TestClient:
+    """The app on a new database in mock mode. `load` names the integrations to refresh first (all by default).
+
+    No context manager: the lifespan must not run, so a test never touches the real data/ database.
+    """
+    state = build_state(get_settings(), db_path=str(tmp_path_factory.mktemp("db") / "test.db"))
+    app.state.fc = state
+    authlib._attempts.clear()  # other modules' logins count against the 5 per minute limiter
+
+    async def refresh() -> None:
+        for name in state.integrations if load is None else load:
+            await state.scheduler.refresh_once(state.integrations[name])
+
+    asyncio.run(refresh())
+    client = TestClient(app)
+    if login:
+        assert client.post("/api/auth/login", json={"password": "x"}).status_code == 200
+    return client
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory) -> TestClient:
+    """Every integration loaded, not logged in. A module that needs less defines its own `client` over `api_client`."""
+    return api_client(tmp_path_factory)
+
+
+def live_settings(**defaults):
+    """A `settings(**overrides)` for a test module: live mode, no .env file, and the module's own defaults."""
+
+    def settings(**overrides) -> Settings:
+        return Settings(_env_file=None, **{"mock_mode": False, **defaults, **overrides})
+
+    return settings

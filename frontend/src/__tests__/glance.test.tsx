@@ -1,14 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { fireEvent, screen } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   BenefitsData,
   BriefData,
   BucketData,
   CalendarData,
   ContainersData,
-  Envelope,
   FinanceSummary,
   PlexData,
   SubwayData,
@@ -32,27 +31,11 @@ import {
   weatherGlance,
   writeViewMode,
 } from "../lib/glance";
-import { PrivacyProvider } from "../lib/privacy";
 import { GlancePage } from "../pages/Glance";
 import { KioskFrame } from "../pages/Kiosk";
+import { renderWithProviders, testClient, envelope as env } from "./helpers";
 
 const NOW = new Date("2026-11-12T14:00:00Z"); // 9:00 AM New York
-
-// jsdom has no ResizeObserver; Recharts ResponsiveContainer needs one to mount
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
-  }
-});
-
-function env<T>(module: string, data: T, extra: Partial<Envelope<T>> = {}): Envelope<T> {
-  return { module, status: "ok", configured: true, fetched_at: NOW.toISOString(), stale: false, error: null, data, setup_hint: null, ...extra };
-}
 
 const calendar: CalendarData = {
   now: NOW.toISOString(),
@@ -533,19 +516,15 @@ describe("glance helpers", () => {
 });
 
 function renderGlance(seed: (qc: QueryClient) => void, path = "/glance") {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   seed(qc);
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[path]}>
-        <PrivacyProvider initial={false}>
-          <Routes>
-            <Route path="/glance" element={<GlancePage />} />
-            <Route path="/" element={<div>FULL DASHBOARD</div>} />
-          </Routes>
-        </PrivacyProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route path="/glance" element={<GlancePage />} />
+      <Route path="/" element={<div>FULL DASHBOARD</div>} />
+    </Routes>,
+    qc,
+    { url: path },
   );
 }
 
@@ -808,18 +787,14 @@ describe("bucket list on the glance view", () => {
 describe("kiosk screen off", () => {
   it("offers the moon only under the kiosk frame, blacks the screen on press, and wakes on a click or key", () => {
     writeViewMode("full");
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const qc = testClient();
     seedAll(qc);
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/kiosk"]}>
-          <PrivacyProvider initial={true}>
-            <KioskFrame>
-              <GlancePage />
-            </KioskFrame>
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
+    renderWithProviders(
+      <KioskFrame>
+        <GlancePage />
+      </KioskFrame>,
+      qc,
+      { url: "/kiosk", blurred: true },
     );
     expect(screen.queryByLabelText("Screen off, click to wake")).toBeNull();
     fireEvent.click(screen.getByLabelText("Screen off"));
@@ -832,21 +807,19 @@ describe("kiosk screen off", () => {
     expect(screen.queryByLabelText("Screen off, click to wake")).toBeNull();
   });
   it("keeps the kiosk on the dashboard: links to other sites and new windows are swallowed, in-page links work", () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/kiosk"]}>
-          <KioskFrame>
-            <a href="https://lockin.example.ts.net" target="_blank" rel="noreferrer">
-              Open Lock-In
-            </a>
-            <a href="/benefits" target="_blank">
-              Benefits in a new window
-            </a>
-            <a href="/glance">Glance</a>
-          </KioskFrame>
-        </MemoryRouter>
-      </QueryClientProvider>,
+    const qc = testClient();
+    renderWithProviders(
+      <KioskFrame>
+        <a href="https://lockin.example.ts.net" target="_blank" rel="noreferrer">
+          Open Lock-In
+        </a>
+        <a href="/benefits" target="_blank">
+          Benefits in a new window
+        </a>
+        <a href="/glance">Glance</a>
+      </KioskFrame>,
+      qc,
+      { url: "/kiosk" },
     );
     const away = screen.getByText("Open Lock-In");
     expect(fireEvent.click(away)).toBe(false); // default prevented
@@ -863,18 +836,13 @@ describe("kiosk screen off", () => {
 describe("Header glance toggle", () => {
   it("saves the choice and navigates to the glance route", () => {
     writeViewMode("full");
-    const qc = new QueryClient();
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/"]}>
-          <PrivacyProvider initial={false}>
-            <Routes>
-              <Route path="/" element={<Header readOnly={false} />} />
-              <Route path="/glance" element={<div>GLANCE</div>} />
-            </Routes>
-          </PrivacyProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
+    const qc = testClient();
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<Header readOnly={false} />} />
+        <Route path="/glance" element={<div>GLANCE</div>} />
+      </Routes>,
+      qc,
     );
     fireEvent.click(screen.getByLabelText("Glance view"));
     expect(readViewMode()).toBe("glance");

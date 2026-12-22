@@ -3,26 +3,20 @@
 from __future__ import annotations
 
 import json
-import tempfile
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 import respx
-from fastapi.testclient import TestClient
 
-from app import auth as authlib
 from app.integrations.firefly import importer_base, trigger_importer
 from app.main import app, build_state
-from app.settings import Settings, get_settings
 from app.state import SYNC_LAST_KEY, next_daily, parse_clock
 
+from .conftest import api_client, live_settings
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, firefly_importer_url="http://importer:8080", firefly_importer_secret="s3cret-s3cret", firefly_sync_at="06:10")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(firefly_importer_url="http://importer:8080", firefly_importer_secret="s3cret-s3cret", firefly_sync_at="06:10")
 
 
 def test_importer_url_gets_a_scheme_when_env_left_it_out():
@@ -108,11 +102,8 @@ async def test_autoupload_missing_file_is_a_clear_error(tmp_path):
 
 
 @pytest.fixture(scope="module")
-def client():
-    state = build_state(get_settings(), db_path=tempfile.mkdtemp() + "/sync.db")
-    app.state.fc = state
-    authlib._attempts.clear()
-    yield TestClient(app)
+def client(tmp_path_factory):
+    return api_client(tmp_path_factory, load=())
 
 
 def test_sync_status_and_mock_sync(client):

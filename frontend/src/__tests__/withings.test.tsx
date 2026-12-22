@@ -1,9 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import type { Envelope, ScaleInsights, WithingsData, WithingsPoint } from "../api/types";
-import { PrivacyProvider } from "../lib/privacy";
 import {
   bandLabel,
   bandTone,
@@ -17,6 +14,7 @@ import {
   weightChart,
 } from "../lib/withings";
 import { WithingsWidget } from "../widgets/Withings";
+import { renderWithProviders, testClient } from "./helpers";
 
 const NOW = "2026-11-30T12:00:00Z";
 
@@ -111,17 +109,6 @@ const insights: ScaleInsights = {
   headline: "Losing 0.5 lb a week, on plan; about 165 lb by Jun 1 at this pace",
 };
 
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
-  }
-});
-
 describe("withings helpers", () => {
   it("labels the weigh-in gap and colors it", () => {
     expect(weighInLabel(data)).toBe("Weighed today");
@@ -174,7 +161,7 @@ describe("withings helpers", () => {
 });
 
 function renderWidget(payload: WithingsData) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = testClient();
   const env: Envelope<WithingsData> = {
     module: "withings",
     status: "ok",
@@ -186,15 +173,7 @@ function renderWidget(payload: WithingsData) {
     setup_hint: null,
   };
   qc.setQueryData(["withings"], env);
-  render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <PrivacyProvider initial={false}>
-          <WithingsWidget />
-        </PrivacyProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  renderWithProviders(<WithingsWidget />, qc);
 }
 
 describe("WithingsWidget", () => {

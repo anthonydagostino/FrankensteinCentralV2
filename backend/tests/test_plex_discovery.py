@@ -7,13 +7,10 @@ import respx
 from app.config_loader import get_dashboard_config
 from app.integrations.base import TokenRejected, load_fixture
 from app.integrations.plex import PlexIntegration, ordered_connections, pick_server
-from app.settings import Settings
 
+from .conftest import live_settings
 
-def settings(**overrides) -> Settings:
-    base = dict(mock_mode=False, plex_url="", plex_token="acct-token")
-    base.update(overrides)
-    return Settings(_env_file=None, **base)
+settings = live_settings(plex_url="", plex_token="acct-token")
 
 
 SHARED = {

@@ -1,11 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AuthStatus } from "../api/types";
 import { useRestartContainer } from "../api/hooks";
-import { PrivacyProvider } from "../lib/privacy";
 import { SettingsPage } from "../pages/Settings";
+import { renderWithProviders, testClient } from "./helpers";
 
 afterEach(() => void vi.unstubAllGlobals());
 
@@ -27,19 +25,17 @@ function page(oura: AuthStatus, withings: AuthStatus, url = "/settings", extra =
     if (!init?.method) return new Promise<Response>(() => {});
     return new Response('{"ok":true}', { status: 200 });
   });
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const qc = testClient({ staleTime: Infinity });
   qc.setQueryData(["oura-auth"], oura);
   qc.setQueryData(["withings-auth"], withings);
   qc.setQueryData(["status"], { integrations: [], mock_mode: false });
-  render(
-    <QueryClientProvider client={qc}>
-      <PrivacyProvider initial={false}>
-        <MemoryRouter initialEntries={[url]}>
-          <SettingsPage />
-          {extra}
-        </MemoryRouter>
-      </PrivacyProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <>
+      <SettingsPage />
+      {extra}
+    </>,
+    qc,
+    { url },
   );
   return calls;
 }

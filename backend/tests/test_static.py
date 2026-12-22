@@ -2,26 +2,21 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
-from app.main import SecurityHeaders, app, build_state, mount_static
+from app.main import SecurityHeaders, mount_static
 from app.settings import get_settings
+
+from .conftest import api_client
 
 GZIP = {"Accept-Encoding": "gzip"}
 
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    state = build_state(get_settings(), db_path=str(tmp_path_factory.mktemp("db") / "test.db"))
-    app.state.fc = state
-    asyncio.run(state.scheduler.refresh_once(state.integrations["firefly"]))
-    c = TestClient(app)
-    c.post("/api/auth/login", json={"password": "anything"})
-    return c
+    return api_client(tmp_path_factory, load=("firefly",), login=True)
 
 
 def test_api_responses_are_compressed_and_still_private(client):
