@@ -70,6 +70,7 @@ def build_brief(
         "date": world.today,
         "day_part": world.day_part,
         "headline": actions[0]["title"] if actions else QUIET,
+        "leave": leave_payload(world),
         "actions": actions,
         "notes": notes,
         "sources": used,
@@ -90,3 +91,24 @@ def brief_as_text(brief: dict[str, Any]) -> str:
         lines.append("")
         lines.append("Also: " + " · ".join(it["title"] for it in brief["notes"]))
     return "\n".join(lines)
+
+
+def leave_payload(world: World) -> dict[str, Any] | None:
+    """The leave-by moment as data (the commute rule says it in words): when to be out the door for the first
+    in-person event still ahead, and the train that makes it when the board has one. None when nothing is ahead."""
+    leave = world.leave_time()
+    if leave is None or world.evening:
+        return None
+    must_leave, ev = leave
+    if must_leave <= world.now:
+        return None
+    train = world.transit.latest_before(world.now, must_leave) if world.transit else None
+    return {
+        "at": (train.departs if train else must_leave).isoformat(),
+        "event": ev.title,
+        "event_at": ev.start.isoformat(),
+        "location": ev.location or None,
+        "train": None
+        if train is None or world.transit is None
+        else {"departs": train.departs.isoformat(), "origin": world.transit.origin, "via": train.via, "delay_min": train.delay_min},
+    }

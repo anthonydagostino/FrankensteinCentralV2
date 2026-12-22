@@ -20,6 +20,8 @@ import { ModesPage } from "./pages/Modes";
 import { KioskFrame } from "./pages/Kiosk";
 import { LoginPage } from "./pages/Login";
 import { SettingsPage } from "./pages/Settings";
+import { NewShell } from "./ui/Shell";
+import { readUiChoice } from "./ui/lib/prefs";
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
@@ -95,6 +97,13 @@ function Shell() {
   if (!me.data?.authenticated) return <LoginPage passwordConfigured={me.data?.password_configured} />;
   const readOnly = me.data.read_only;
   const cfg = config.data;
+  if (readUiChoice() === "new") {
+    return (
+      <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
+        <NewShell config={cfg} readOnly={readOnly} />
+      </PrivacyProvider>
+    );
+  }
   const routes = (
     <Routes>
       <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />

@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@tanstack/react-query": "^5.59.0",
     "d3-geo": "^3.1.1",
     "date-fns": "^4.1.0",
@@ -25,6 +26,7 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "9.39.5",
     "@testing-library/react": "^16.0.1",
     "@types/d3-geo": "^3.1.1",

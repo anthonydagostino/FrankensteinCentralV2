@@ -1,0 +1,267 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Envelope } from "../api/types";
+import { PrivacyProvider } from "../lib/privacy";
+import { NewShell } from "../ui/Shell";
+import { PreviewPage } from "../ui/pages/Preview";
+
+const NOW = "2026-12-22T13:45:00-05:00";
+const env = <T,>(module: string, data: T | null, over: Partial<Envelope<T>> = {}): Envelope<T> => ({
+  module,
+  status: "ok",
+  configured: true,
+  fetched_at: NOW,
+  stale: false,
+  error: null,
+  data,
+  ...over,
+});
+
+/** The handful of endpoints the new Home reads, in a busy state: a stopped container, a leave-by time, bills and credits. */
+const ROUTES: Record<string, unknown> = {
+  "/api/calendar?days=14": env("calendar", {
+    now: NOW,
+    next_event: {
+      title: "Team standup",
+      start: "2026-12-22T14:30:00-05:00",
+      end: "2026-12-22T14:45:00-05:00",
+      minutes_until: 45,
+      in_progress: false,
+      calendar: "work",
+      color: "#fff",
+      join_url: null,
+      location: "Office",
+    },
+    days: [
+      {
+        date: "2026-12-22",
+        label: "Today",
+        events: [
+          {
+            id: "e1",
+            title: "Team standup",
+            start: "2026-12-22T14:30:00-05:00",
+            end: "2026-12-22T14:45:00-05:00",
+            all_day: false,
+            multi_day: false,
+            calendar: "work",
+            color: "#fff",
+            location: "Office",
+            description: null,
+            join_url: null,
+            tentative: false,
+            in_progress: false,
+          },
+        ],
+      },
+    ],
+    month_density: {},
+    feeds: [],
+  }),
+  "/api/weather": env("weather", {
+    location: "NYC",
+    alerts: [],
+    aqi: null,
+    available: [],
+    units: "imperial",
+    current: { temp: 58, feels_like: 55, humidity: 70, code: 3, label: "Overcast", icon: "cloud", is_day: true, wind_mph: 9, gust_mph: null, precip_in: 0 },
+    next_12h: [{ time: "2026-12-22T14:00:00-05:00", temp: 58, pop: 10, code: 3, icon: "cloud", wind_mph: 9 }],
+    daily: [
+      {
+        date: "2026-12-22",
+        hi: 64,
+        lo: 49,
+        pop: 10,
+        precip: 0,
+        code: 3,
+        label: "Overcast",
+        icon: "cloud",
+        sunrise: "2026-12-22T07:17:00-05:00",
+        sunset: "2026-12-22T16:32:00-05:00",
+        uv: 2,
+        wind_max: 20,
+      },
+    ],
+    badges: [],
+  }),
+  "/api/brief": env("brief", {
+    date: "2026-12-22",
+    day_part: "afternoon",
+    headline: "Take the 2:03 from Union",
+    leave: {
+      at: "2026-12-22T14:03:00-05:00",
+      event: "Team standup",
+      event_at: "2026-12-22T14:30:00-05:00",
+      location: "Office",
+      train: { departs: "2026-12-22T14:03:00-05:00", origin: "Union", via: null, delay_min: 0 },
+    },
+    actions: [
+      { key: "commute", kind: "action", icon: "train", tone: "info", title: "Take the 2:03 from Union", detail: null, sources: ["calendar", "transit"] },
+    ],
+    notes: [],
+    sources: [],
+    generated_at: NOW,
+    push: { configured: false, at: null, last: null },
+  }),
+  "/api/attention": env("attention", {
+    items: [
+      { severity: "critical", icon: "box", title: "pihole is exited", detail: "Exited (1) 40 minutes ago", link: null, source: "containers", time: null },
+    ],
+  }),
+  "/api/finance/summary": env("finance", {
+    currency: "USD",
+    firefly_version: null,
+    net_worth: "5375.00",
+    mtd_spend: "434.00",
+    last_month_same_day: "400.00",
+    pace: null,
+    pace_pct: null,
+    left_to_spend: "566.00",
+    earned_mtd: null,
+    bills_unpaid: null,
+    daily_spend: [],
+    categories: [],
+    budgets: [],
+    bills: [{ id: "1", name: "Rent", amount: "1850.00", due: "2027-01-03", days: 12, paid: false }],
+    accounts: { assets: [], credit_cards: [], liabilities: [] },
+    freshness: { newest_transaction: null, hours_since: null, stale: false, stale_after_hours: 24, per_account: [] },
+    links: {},
+    privacy_default: false,
+  }),
+  "/api/containers": env("containers", {
+    summary: { total: 2, running: 1, stopped: 1, paused: 0, restarting: 0, unhealthy: 0, server_version: null, engine_total: null },
+    groups: [
+      {
+        project: "net",
+        containers: [
+          {
+            id: "a",
+            short_id: "a",
+            name: "pihole",
+            display_name: "pihole",
+            image: null,
+            state: "exited",
+            status: "Exited (1) 40 minutes ago",
+            health: "none",
+            uptime_seconds: null,
+            started_at: null,
+            restart_count: 0,
+            restart_increased: false,
+            exit_code: 1,
+            url: null,
+          },
+        ],
+      },
+    ],
+    restart_allowed: true,
+    portainer_url: null,
+    generated_at: NOW,
+  }),
+  "/api/mode": env("mode", {
+    mode: "OFFICE",
+    reason: "calendar",
+    source: "calendar",
+    expires_at: null,
+    next_change_at: null,
+    details: {},
+    since: null,
+    evaluated_at: NOW,
+    trigger: "x",
+    override: null,
+    suggestions: [],
+    location: { configured: false, last: null },
+    reactions: { mode: "OFFICE", tiles: [], hidden: [], missing: [], notification_level: "normal", brief_first: [], brief_drop: [], workout_hint: "none" },
+    modes: ["HOME", "OFFICE"],
+  }),
+};
+
+function stubFetch() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method) return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+      const url = String(input);
+      const path = url.replace(/^https?:\/\/[^/]+/, "");
+      const key = Object.keys(ROUTES).find((k) => path === k || path.startsWith(`${k}?`) || path.startsWith(`${k}&`));
+      const body = key ? ROUTES[key] : env(path, null, { status: "disabled", configured: false });
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }),
+  );
+}
+
+function mount(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <PrivacyProvider initial={false}>
+          <NewShell readOnly={false} />
+        </PrivacyProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("new interface", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(NOW) });
+    stubFetch();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("answers the three questions on Home: leave by, what needs you, money", async () => {
+    mount("/");
+    expect(await screen.findByText("Leave in 18 minutes for Team standup")).toBeTruthy();
+    expect(screen.getByText("Take the 2:03 PM from Union")).toBeTruthy();
+    const needs = screen.getByRole("region", { name: /needs you/i });
+    expect(within(needs).getByText("Pi-hole stopped")).toBeTruthy();
+    expect(within(needs).getByText("40 minutes ago, exit code 1")).toBeTruthy();
+    expect(await screen.findByText("$566")).toBeTruthy();
+    expect(screen.getByText(/a day for 10 days/)).toBeTruthy();
+    expect(screen.getByText("1 of 2 services need a look")).toBeTruthy();
+    expect(screen.getByText("Rent, $1,850")).toBeTruthy();
+    // the life mode sits with the sentence, as a link to the modes page
+    expect(screen.getByRole("link", { name: "Life mode Office, open modes" })).toBeTruthy();
+    // the day line has a text equivalent
+    expect(screen.getByRole("list", { name: "Today on the day line" }).textContent).toContain("event: Team standup at 2:30 PM");
+  });
+
+  it("shows a setup state, not a zero, for a tile with no data", async () => {
+    mount("/");
+    await screen.findByText("$566");
+    const sleep = screen.getByRole("link", { name: "Sleep, open details" });
+    expect(within(sleep).getByText("Not set up yet.")).toBeTruthy();
+    expect(within(sleep).queryByText("0")).toBeNull();
+  });
+
+  it("has five fixed destinations on the phone bar and the desktop bar", async () => {
+    mount("/money");
+    await screen.findByRole("heading", { name: "Money" });
+    const bars = screen.getAllByRole("navigation", { name: "Pages" });
+    expect(bars).toHaveLength(2);
+    for (const bar of bars)
+      expect(
+        within(bar)
+          .getAllByRole("link")
+          .map((l) => l.textContent),
+      ).toEqual(["Home", "Money", "Health", "Life", "Systems"]);
+  });
+
+  it("renders every tile state and both themes on the preview page", () => {
+    render(
+      <MemoryRouter>
+        <PreviewPage />
+      </MemoryRouter>,
+    );
+    for (const state of ["loading", "empty", "normal", "warning", "urgent", "stale", "offline", "error"]) {
+      expect(document.querySelector(`[data-state="${state}"]`)).toBeTruthy();
+    }
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByText("Nothing needs you right now.")).toBeTruthy();
+  });
+});
