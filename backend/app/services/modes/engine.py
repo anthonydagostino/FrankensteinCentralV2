@@ -245,6 +245,27 @@ def decide(inputs: Inputs, now: datetime, settings: ModeSettings) -> Decision:
     return _with_next_change(_default(inputs, now, settings), inputs, now, settings)
 
 
+STEP_NAMES = ("override", "calendar", "location", "schedule", "default")
+
+
+def explain(inputs: Inputs, now: datetime, settings: ModeSettings) -> tuple[Decision, list[dict[str, Any]]]:
+    """`decide`, plus what every step said, in order, so the simulator can show why the winner won. Saves nothing."""
+    if now.tzinfo is None:
+        raise ValueError("now must be an aware datetime")
+    now = now.astimezone(UTC)
+    trace: list[dict[str, Any]] = []
+    winner = _default(inputs, now, settings)
+    decided = False
+    for name, step in zip(STEP_NAMES, (_override, _calendar, _location, _schedule, _default), strict=True):
+        result = step(inputs, now, settings)
+        trace.append(
+            {"step": name, "mode": result.mode if result else None, "reason": result.reason if result else None, "won": not decided and result is not None}
+        )
+        if result is not None and not decided:
+            winner, decided = result, True
+    return _with_next_change(winner, inputs, now, settings), trace
+
+
 def _with_next_change(decision: Decision, inputs: Inputs, now: datetime, settings: ModeSettings) -> Decision:
     """The earliest moment the answer could change: the rule's own expiry, the next tagged event, a schedule edge."""
     candidates = [decision.next_change_at]

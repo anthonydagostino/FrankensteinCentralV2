@@ -1,4 +1,4 @@
-import { Activity, BadgeDollarSign, Bot, LayoutGrid, MonitorPlay, Settings as SettingsIcon } from "lucide-react";
+import { Activity, BadgeDollarSign, Bot, LayoutGrid, MonitorPlay, Settings as SettingsIcon, Waypoints } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAttention, useContainers, useFinance, useOura, useTraining, useTrips, useWeather } from "../api/hooks";
 import type { PublicConfig } from "../api/types";
@@ -25,6 +25,7 @@ import { jumpTo, useActiveSection, useSectionShortcuts } from "../lib/useSection
 const PAGES = [
   { to: "/benefits", label: "Benefits", icon: BadgeDollarSign, full: false },
   { to: "/fitness", label: "Fitness", icon: Activity, full: false },
+  { to: "/modes", label: "Modes", icon: Waypoints, full: false },
   { to: "/chat", label: "Chat", icon: Bot, full: true },
   { to: "/settings", label: "Settings", icon: SettingsIcon, full: true },
 ] as const;

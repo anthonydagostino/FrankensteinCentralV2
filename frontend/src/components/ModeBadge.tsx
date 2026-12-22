@@ -1,4 +1,5 @@
-import { Undo2 } from "lucide-react";
+import { History, Undo2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useMode, useModeOverride } from "../api/hooks";
@@ -182,6 +183,9 @@ function ModeSheet({ onClose }: { onClose: () => void }) {
           <Undo2 size={16} aria-hidden /> Back to automatic
         </button>
       )}
+      <Link to="/modes" onClick={onClose} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-lg text-xs text-ink-400 hover:text-ink-200">
+        <History size={14} aria-hidden /> History, simulator and settings
+      </Link>
       {(set.isError || clear.isError) && (
         <p className="mt-2 text-xs text-red-300">{String((set.error ?? clear.error)?.message ?? "Could not change the mode")}</p>
       )}

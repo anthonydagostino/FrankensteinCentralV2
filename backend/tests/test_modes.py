@@ -789,3 +789,73 @@ async def test_morning_push_is_skipped_on_urgent_only_modes_with_nothing_urgent(
     monkeypatch.setattr(state, "attention", lambda _location=None: [{"severity": "warning", "title": "Rent due tomorrow", "source": "finance"}])
     record = await state.send_brief("schedule")
     assert record["ok"] and "skipped" not in record and len(sent) == 2
+
+
+# ---- phase 5: history and the simulator
+
+
+def test_explain_lists_every_step_and_who_won():
+    from app.services.modes.engine import explain
+
+    settings = ModeSettings()
+    now = datetime(2027, 2, 3, 14, 0, tzinfo=UTC)  # Wed 9 AM New York, a workday
+    decision, trace = explain(Inputs(), now, settings)
+    assert decision.mode == "OFFICE" and [t["step"] for t in trace] == ["override", "calendar", "location", "schedule", "default"]
+    assert [t["won"] for t in trace] == [False, False, False, True, False] and trace[4]["mode"] == "HOME"
+    o = Override("SICK", now, None)
+    decision, trace = explain(Inputs(override=o), now, settings)
+    assert decision.mode == "SICK" and trace[0]["won"] and not trace[3]["won"] and trace[3]["mode"] == "OFFICE"
+    with pytest.raises(ValueError):
+        explain(Inputs(), datetime(2027, 2, 3, 14), settings)
+
+
+def test_simulate_saves_nothing_and_fills_in_live_inputs(client):
+    before = client.get("/api/mode/history").json()
+    assert before["days"] == 30 and isinstance(before["items"], list)
+    r = client.post("/api/mode/simulate", json={"at": "2027-02-03T14:00:00Z", "no_override": True, "calendar": [], "locations": []})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["mode"] == "OFFICE" and body["at"] == "2027-02-03T14:00:00+00:00" and body["trace"][3]["won"] and body["inputs"]["override"] is None
+    r = client.post(
+        "/api/mode/simulate",
+        json={
+            "at": "2027-02-03T14:00:00Z",
+            "override": {"mode": "WFH", "until": "4h"},
+            "calendar": [{"mode": "VACATION", "title": "Beach", "start": "2027-02-03T05:00:00Z", "end": "2027-02-04T05:00:00Z", "all_day": True}],
+            "locations": [{"zone": "office", "event": "arrive", "at": "2027-02-03T13:30:00Z"}],
+        },
+    ).json()
+    assert r["mode"] == "WFH" and r["source"] == "manual" and r["expires_at"] == "2027-02-03T18:00:00+00:00"
+    assert [t["mode"] for t in r["trace"]] == ["WFH", "VACATION", "OFFICE", "OFFICE", "HOME"] and r["inputs"]["calendar"][0]["title"] == "Beach"
+    # leaving fields out uses the live inputs: set a real override and simulate without mentioning it
+    client.post("/api/mode/override", json={"mode": "VACATION", "until": "until_cleared"})
+    r = client.post("/api/mode/simulate", json={"at": "2027-02-03T14:00:00Z"}).json()
+    assert r["mode"] == "VACATION" and r["inputs"]["override"]["mode"] == "VACATION"
+    assert client.post("/api/mode/simulate", json={"at": "2027-02-03T14:00:00Z", "no_override": True}).json()["mode"] == "OFFICE"
+    client.delete("/api/mode/override")
+    # bad input is a 400 or 422, never a saved row
+    assert client.post("/api/mode/simulate", json={"at": "2027-02-03T14:00:00"}).status_code == 400
+    assert client.post("/api/mode/simulate", json={"locations": [{"zone": "gym", "event": "arrive", "at": "2027-02-03T13:30:00Z"}]}).status_code == 400
+    assert client.post("/api/mode/simulate", json={"override": {"mode": "WFH", "until": "date"}}).status_code == 400
+    assert client.post("/api/mode/simulate", json={"nope": 1}).status_code == 422
+    after = client.get("/api/mode/history").json()
+    # only the real override and its clearing added rows; simulations added none
+    assert len(after["items"]) - len(before["items"]) <= 2 and all(i["trigger"] != "simulate" for i in after["items"])
+    assert client.get("/api/mode/history?days=0").status_code == 422
+
+
+def test_history_rows_carry_reason_source_and_trigger(tmp_path):
+    db = Database(str(tmp_path / "h.db"))
+    clock = [datetime(2027, 2, 3, 14, 0, tzinfo=UTC)]
+    m = ModeManager(db, clock=lambda: clock[0])
+    m.evaluate("startup")
+    clock[0] += timedelta(hours=1)
+    m.set_override("SICK", "end_of_day")
+    clock[0] += timedelta(hours=1)
+    m.clear_override()
+    rows = m.history()
+    assert [r["mode"] for r in rows] == ["OFFICE", "SICK", "OFFICE"]
+    assert rows[1]["source"] == "manual" and rows[1]["trigger"] == "override" and rows[1]["reason"].startswith("set by hand")
+    assert rows[0]["trigger"] == "override" and rows[2]["trigger"] == "startup"
+    clock[0] += timedelta(days=31)
+    assert m.history(days=30) == [] and len(m.history(days=60)) == 3

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envelope, ModeData, ModeSettings } from "../api/types";
 import { ModeBadge } from "../components/ModeBadge";
@@ -64,7 +65,9 @@ function mount(env: Envelope<ModeData>, readOnly = false) {
   qc.setQueryData(["mode"], env);
   render(
     <QueryClientProvider client={qc}>
-      <ModeBadge readOnly={readOnly} />
+      <MemoryRouter>
+        <ModeBadge readOnly={readOnly} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return qc;

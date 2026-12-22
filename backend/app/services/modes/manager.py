@@ -10,11 +10,11 @@ import logging
 import secrets
 from collections.abc import Callable, Coroutine
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from ...db import Database
 from ...util import iso, parse_iso, utcnow
-from .engine import MODES, CalendarMode, Decision, Inputs, LocationEvent, Mode, Override, decide, override_expiry
+from .engine import MODES, CalendarMode, Decision, Inputs, LocationEvent, Mode, Override, decide, explain, override_expiry
 from .reactions import REACTIONS_KEY, Reaction, load_reactions, resolve
 from .settings import SETTINGS_KEY, ModeSettings, load_mode_settings
 
@@ -256,6 +256,45 @@ class ModeManager:
             }
             for r in rows
         ]
+
+    def simulate(
+        self,
+        at: datetime | None = None,
+        override: Override | Literal[False] | None = False,
+        calendar: tuple[CalendarMode, ...] | None = None,
+        calendar_stale: bool | None = None,
+        locations: tuple[LocationEvent, ...] | None = None,
+    ) -> dict[str, Any]:
+        """The decision for a time and inputs, with the trace, without saving anything. Any input left out is the live one.
+
+        `override=False` means "use the stored override"; `None` means "simulate with no override"."""
+        now = (at or self._clock()).astimezone(UTC)
+        live = self.inputs(now)
+        inputs = Inputs(
+            override=live.override if override is False else override,
+            calendar=live.calendar if calendar is None else calendar,
+            calendar_stale=live.calendar_stale if calendar_stale is None else calendar_stale,
+            locations=live.locations if locations is None else tuple(sorted(locations, key=lambda e: e.at)),
+        )
+        decision, trace = explain(inputs, now, self.settings())
+        return {
+            "at": iso(now),
+            "inputs": {
+                "override": None
+                if inputs.override is None
+                else {
+                    "mode": inputs.override.mode,
+                    "set_at": iso(inputs.override.set_at),
+                    "expires_at": iso(inputs.override.expires_at),
+                    "until": inputs.override.until,
+                },
+                "calendar": [{"mode": c.mode, "title": c.title, "start": iso(c.start), "end": iso(c.end), "all_day": c.all_day} for c in inputs.calendar],
+                "calendar_stale": inputs.calendar_stale,
+                "locations": [{"zone": e.zone, "event": e.event, "at": iso(e.at)} for e in inputs.locations],
+            },
+            **decision.payload(),
+            "trace": trace,
+        }
 
     def status(self) -> dict[str, Any]:
         decision = self.current or self.evaluate("read")
