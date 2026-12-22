@@ -1,6 +1,6 @@
 # How FrankensteinCentral works
 
-This page explains each box on [the map in the README](../README.md#how-it-works), one at a time. In most diagrams, **click a box to open the code behind it**. The gray arrows marked "More detail" open tables.
+This page explains each box on [the map in the README](../README.md#how-it-works), one at a time. In most diagrams, **click a box to open the code behind it**. The small triangles marked "More detail" open tables.
 
 **On this page:** [Follow one number](#the-life-of-one-number) · [Data sources](#where-the-data-comes-from) · [The thinking](#the-thinking) · [Life mode](#life-mode) · [The front door](#the-front-door) · [Screens](#the-screens) · [Timed jobs](#timed-jobs) · [When something breaks](#when-something-breaks) · [Containers](#the-containers) · [How an update ships](#how-an-update-ships) · [Where to look in the code](#where-to-look-in-the-code)
 
@@ -55,6 +55,7 @@ The bucket list, places visited, settings and benefit corrections are yours rath
 Twelve sources, each with its own timer. If one breaks, the other eleven carry on.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
     subgraph MONEYG["Money"]
         direction TB
@@ -134,6 +135,7 @@ Every source follows [one shared pattern](../backend/app/integrations/base.py), 
 Raw data goes in on the left. Alerts and advice come out on the right.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart LR
     BANK[("💰 Bank data")]:::store
     FIT[("🏋️ Workouts")]:::store
@@ -199,6 +201,7 @@ Nothing here contacts an outside service: it all works from the saved copies. Th
 The dashboard keeps one current mode and adjusts to it. It asks these questions in order, and the first yes wins.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
     Q1(["1. Picked by hand?"]):::ops
     Q2(["2. Tagged calendar event?"]):::ops
@@ -240,6 +243,7 @@ The seven modes are Home, Office, Work from home, Work travel, Weekend away, Vac
 Every request is checked before it gets an answer.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart LR
     YOU["👤 You<br/>with the password"]:::screen
     WALL["🖥️ Wall monitor<br/>with the kiosk token"]:::screen
@@ -274,6 +278,7 @@ Passwords and keys for outside services stay on the server and are removed from 
 The main dashboard is one page with five sections.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
     DASH["🖥️ <b>The dashboard</b>"]:::screen
     subgraph TODAY["☀️ Today"]
@@ -414,6 +419,7 @@ A card also gets a **stale** badge when its data is more than three refreshes ol
 What runs on your server, and what talks to what.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart LR
     BR["🖥️ Browser<br/>at home or over Tailscale"]:::screen
     subgraph BOX["Your server"]
@@ -453,6 +459,7 @@ The dashboard never touches Docker directly. It goes through a small guard conta
 ## How an update ships
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart LR
     PR["✏️ Pull request"]:::source
     CI{"🧪 Checks"}:::ops

@@ -8,9 +8,10 @@ The full build specification is in `SPEC.md`. Choices the spec left open are log
 
 The dashboard asks each service for news on a timer, saves the answer, works out what it means, and shows it. Your browser only ever talks to the dashboard, never to your bank or calendar.
 
-**Click any box** to open its explanation. Hover over the diagram for the zoom and full screen buttons.
+**Click any box** to open its explanation. The buttons in the corners zoom, move and enlarge the diagram.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
     OUT["🌐 <b>1. Outside services</b><br/>bank, calendar, trains, ring"]:::source
     LOOP["🔄 <b>2. Refresh loops</b><br/>ask each one on a timer"]:::work
