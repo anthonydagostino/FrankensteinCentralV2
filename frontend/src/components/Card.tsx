@@ -22,7 +22,9 @@ export function StatusDot({ status, stale }: { status: ModuleStatus | "loading";
   return <span className={`inline-block h-2 w-2 rounded-full ${color}`} aria-label={stale ? `${status}, stale` : status} />;
 }
 
-export function StaleBadge({ fetchedAt, now }: { fetchedAt: string | null; now: Date }) {
+/* The two texts with an age in them tick on their own, so a card's content is redrawn only when its data changes. */
+function StaleBadge({ fetchedAt }: { fetchedAt: string | null }) {
+  const now = useNow(30_000);
   return (
     <span
       className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300"
@@ -31,6 +33,11 @@ export function StaleBadge({ fetchedAt, now }: { fetchedAt: string | null; now: 
       stale, {relativeTime(fetchedAt, now)}
     </span>
   );
+}
+
+function CardFooter({ envelope }: { envelope?: Envelope<unknown> }) {
+  const text = footerText(envelope, useNow(30_000));
+  return text && <footer className="px-4 pb-2 text-[11px] text-ink-400">{text}</footer>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
@@ -87,16 +94,13 @@ interface CardProps<T> {
   actions?: ReactNode;
   className?: string;
   children: (data: T, envelope: Envelope<T>) => ReactNode;
-  /** Larger header, no footer, and no per-card clock on the always-on display. */
-  kiosk?: boolean;
 }
 
 /**
  * The frame every widget renders in. Picks the body from the envelope: waiting skeleton, setup hint
  * (disabled), error with retry (no data), or the widget content with degraded, error, and stale notices.
  */
-export function Card<T>({ title, icon, envelope, error, onRetry, actions, className = "", children, kiosk }: CardProps<T>) {
-  const now = useNow(kiosk ? 0 : 30_000);
+export function Card<T>({ title, icon, envelope, error, onRetry, actions, className = "", children }: CardProps<T>) {
   const status: ModuleStatus | "loading" = envelope ? envelope.status : "loading";
   const waiting = !!envelope && envelope.data === null && envelope.error === FIRST_REFRESH;
   let body: ReactNode;
@@ -137,23 +141,25 @@ export function Card<T>({ title, icon, envelope, error, onRetry, actions, classN
             )}
           </div>
         )}
-        <ErrorBoundary name={title}>{children(envelope.data as T, envelope)}</ErrorBoundary>
+        <ErrorBoundary name={title} retryMs={30_000}>
+          {children(envelope.data as T, envelope)}
+        </ErrorBoundary>
       </>
     );
   }
   return (
     <section className={`flex min-w-0 flex-col ${PANEL_CLASS} shadow-sm ${className}`} aria-label={title}>
-      <header className={`flex items-center gap-2 border-b border-ink-700/70 px-4 ${kiosk ? "py-3" : "py-2.5"}`}>
-        <span title={envelope?.fetched_at ? `Updated ${relativeTime(envelope.fetched_at, now)}` : undefined} className="inline-flex">
+      <header className="flex items-center gap-2 border-b border-ink-700/70 px-4 py-2.5">
+        <span title={envelope?.fetched_at ? `Updated ${formatTime(envelope.fetched_at, "MMM d, h:mm a")}` : undefined} className="inline-flex">
           <StatusDot status={status} stale={envelope?.stale} />
         </span>
         {icon && <span className="text-ink-300">{icon}</span>}
-        <h2 className={`${kiosk ? "text-lg" : "text-sm"} font-semibold tracking-wide text-ink-200`}>{title}</h2>
-        {envelope?.stale && <StaleBadge fetchedAt={envelope.fetched_at} now={now} />}
+        <h2 className="text-sm font-semibold tracking-wide text-ink-200">{title}</h2>
+        {envelope?.stale && <StaleBadge fetchedAt={envelope.fetched_at} />}
         <div className="ml-auto flex items-center gap-2">{actions}</div>
       </header>
       <div className="min-w-0 flex-1 p-4">{body}</div>
-      {!kiosk && footerText(envelope, now) && <footer className="px-4 pb-2 text-[11px] text-ink-400">{footerText(envelope, now)}</footer>}
+      <CardFooter envelope={envelope} />
     </section>
   );
 }

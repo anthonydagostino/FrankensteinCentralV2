@@ -68,13 +68,11 @@ function MiniMonth({ density, today }: { density: Record<string, number>; today:
   );
 }
 
-export function NextLine({ data, large }: { data: CalendarData; large?: boolean }) {
-  const n = data.next_event;
-  if (!n) return <div className={`${large ? "text-lg" : "text-sm"} text-ink-400`}>Nothing else scheduled</div>;
+function NextLine({ next: n }: { next: NonNullable<CalendarData["next_event"]> }) {
   const hours = n.minutes_until / 60;
   const when = n.in_progress ? "Now" : hours > 2 ? `at ${formatTime(n.start)}` : `in ${minutesLabel(n.minutes_until)}`;
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${large ? "text-lg" : "text-sm"}`}>
+    <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-ink-400">{n.in_progress ? "Now:" : "Next:"}</span>
       <span className="font-medium text-ink-200">{n.title}</span>
       {!n.in_progress && <span className="text-accent">{when}</span>}
@@ -92,33 +90,29 @@ export function NextLine({ data, large }: { data: CalendarData; large?: boolean 
   );
 }
 
-export function CalendarBody({ data, kiosk, onlyToday }: { data: CalendarData; kiosk?: boolean; onlyToday?: boolean }) {
+export function CalendarBody({ data }: { data: CalendarData }) {
   const [open, setOpen] = useState<CalEvent | null>(null);
   const todayDate = data.days[0]?.date ?? data.now.slice(0, 10);
-  const rows = dayRows(data.days, onlyToday ? 1 : 7);
+  const rows = dayRows(data.days, 7);
   return (
     <div className="space-y-3">
-      {(data.next_event || kiosk) && <NextLine data={data} large={kiosk} />}
-      <div className={`flex min-w-0 gap-4 ${onlyToday ? "" : "md:items-start"}`}>
+      {data.next_event && <NextLine next={data.next_event} />}
+      <div className="flex min-w-0 gap-4 md:items-start">
         {/* the week as rows: a day with events gets its events, a run of free days folds into one line */}
         <div className="min-w-0 flex-1 divide-y divide-ink-800/70" aria-label="Week">
           {rows.map((row) =>
             row.kind === "free" ? (
               <div key={row.from.date} className="flex items-baseline gap-3 py-1.5">
-                <span className={`w-28 shrink-0 truncate ${kiosk ? "text-base" : "text-xs"} font-semibold text-ink-400`}>{freeLabel(row)}</span>
+                <span className="w-28 shrink-0 truncate text-xs font-semibold text-ink-400">{freeLabel(row)}</span>
                 <span className="text-[11px] text-ink-500">Free</span>
               </div>
             ) : (
               <div key={row.day.date} className="flex gap-3 py-1.5">
                 <div className="w-28 shrink-0 pt-1">
-                  <span
-                    className={`block truncate ${kiosk ? "text-base" : "text-xs"} font-semibold ${row.day.date === todayDate ? "text-accent" : "text-ink-300"}`}
-                  >
-                    {row.day.label}
-                  </span>
+                  <span className={`block truncate text-xs font-semibold ${row.day.date === todayDate ? "text-accent" : "text-ink-300"}`}>{row.day.label}</span>
                   <span className="block text-[10px] text-ink-500">{formatDateOnly(row.day.date, "MMM d")}</span>
                 </div>
-                <div className={`min-w-0 flex-1 ${row.events.length > 2 && !onlyToday ? "md:grid md:grid-cols-2 md:gap-x-2" : ""}`}>
+                <div className={`min-w-0 flex-1 ${row.events.length > 2 ? "md:grid md:grid-cols-2 md:gap-x-2" : ""}`}>
                   {row.events.map((e) => (
                     <EventRow key={e.id} ev={e} onOpen={setOpen} compact={row.day.date !== todayDate} />
                   ))}
@@ -128,11 +122,9 @@ export function CalendarBody({ data, kiosk, onlyToday }: { data: CalendarData; k
           )}
           {rows.length === 0 && <p className="px-2 text-sm text-ink-400">No calendar days</p>}
         </div>
-        {!onlyToday && (
-          <div className="hidden w-40 shrink-0 md:block">
-            <MiniMonth density={data.month_density} today={todayDate} />
-          </div>
-        )}
+        <div className="hidden w-40 shrink-0 md:block">
+          <MiniMonth density={data.month_density} today={todayDate} />
+        </div>
       </div>
       {open && (
         <Modal title={open.title} onClose={() => setOpen(null)}>
@@ -169,11 +161,11 @@ export function CalendarBody({ data, kiosk, onlyToday }: { data: CalendarData; k
   );
 }
 
-export function CalendarWidget({ kiosk, onlyToday }: { kiosk?: boolean; onlyToday?: boolean }) {
+export function CalendarWidget() {
   const q = useCalendar(7);
   return (
-    <Card title="Calendar" envelope={q.data} error={q.error} onRetry={() => q.refetch()} kiosk={kiosk}>
-      {(d) => <CalendarBody data={d} kiosk={kiosk} onlyToday={onlyToday} />}
+    <Card title="Calendar" envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+      {(d) => <CalendarBody data={d} />}
     </Card>
   );
 }

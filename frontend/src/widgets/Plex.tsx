@@ -17,17 +17,13 @@ function itemLink(data: PlexData, ratingKey: string): string {
 const appName = (data: PlexData | null | undefined): string => (data?.client === "plezy" ? "Plezy" : "Plex");
 const linkTarget = (data: PlexData): string | undefined => (data.client === "plezy" ? undefined : "_blank");
 
-function SessionCard({ s, data, large }: { s: PlexSession; data: PlexData; large?: boolean }) {
+function SessionCard({ s, data }: { s: PlexSession; data: PlexData }) {
   const img = poster(s.thumb, 120, 180);
   return (
     <a href={itemLink(data, s.rating_key)} target={linkTarget(data)} rel="noreferrer" className="flex gap-3 rounded-lg bg-ink-800/60 p-2 hover:bg-ink-800">
-      {img ? (
-        <img src={img} alt="" className={`${large ? "h-32 w-[86px]" : "h-24 w-16"} shrink-0 rounded object-cover`} loading="lazy" />
-      ) : (
-        <div className="h-24 w-16 rounded bg-ink-700" />
-      )}
+      {img ? <img src={img} alt="" className="h-24 w-16 shrink-0 rounded object-cover" loading="lazy" /> : <div className="h-24 w-16 rounded bg-ink-700" />}
       <div className="min-w-0 flex-1">
-        <div className={`truncate ${large ? "text-lg" : "text-sm"} font-semibold text-ink-200`}>{s.title}</div>
+        <div className="truncate text-sm font-semibold text-ink-200">{s.title}</div>
         {s.subtitle && <div className="truncate text-xs text-ink-300">{s.subtitle}</div>}
         <div className="mt-1 truncate text-[11px] text-ink-400">{[s.user, s.player].filter(Boolean).join(" · ")}</div>
         <div className="mt-2 flex items-center gap-2">
@@ -76,7 +72,7 @@ function Rail({ title, items, data }: { title: string; items: PlexItem[]; data: 
   );
 }
 
-export function PlexBody({ data, kiosk, onlyNowPlaying }: { data: PlexData; kiosk?: boolean; onlyNowPlaying?: boolean }) {
+export function PlexBody({ data }: { data: PlexData }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -86,12 +82,11 @@ export function PlexBody({ data, kiosk, onlyNowPlaying }: { data: PlexData; kios
         </span>
         {data.server.shared_by && <Chip tone="info">shared by {data.server.shared_by}</Chip>}
         {data.server.via === "relay" && <Chip tone="warn">via Plex relay</Chip>}
-        {!onlyNowPlaying &&
-          data.libraries.map((l) => (
-            <Chip key={l.key}>
-              {l.title}: {l.count ?? "?"}
-            </Chip>
-          ))}
+        {data.libraries.map((l) => (
+          <Chip key={l.key}>
+            {l.title}: {l.count ?? "?"}
+          </Chip>
+        ))}
         <a
           href={data.links.server}
           target={linkTarget(data)}
@@ -108,28 +103,24 @@ export function PlexBody({ data, kiosk, onlyNowPlaying }: { data: PlexData; kios
         ) : data.sessions.length === 0 ? (
           <p className="text-sm text-ink-500">Nothing playing</p>
         ) : (
-          <div className={`grid gap-2 ${kiosk ? "grid-cols-1" : "md:grid-cols-2"}`}>
+          <div className="grid gap-2 md:grid-cols-2">
             {data.sessions.map((s, i) => (
-              <SessionCard key={s.session_key ?? `${s.rating_key}-${i}`} s={s} data={data} large={kiosk} />
+              <SessionCard key={s.session_key ?? `${s.rating_key}-${i}`} s={s} data={data} />
             ))}
           </div>
         )}
       </div>
-      {!onlyNowPlaying && (
-        <>
-          <Rail title="On deck" items={data.on_deck} data={data} />
-          <Rail title="Recently added" items={data.recently_added} data={data} />
-        </>
-      )}
+      <Rail title="On deck" items={data.on_deck} data={data} />
+      <Rail title="Recently added" items={data.recently_added} data={data} />
     </div>
   );
 }
 
-export function PlexWidget({ kiosk, onlyNowPlaying }: { kiosk?: boolean; onlyNowPlaying?: boolean }) {
+export function PlexWidget() {
   const q = usePlex();
   return (
-    <Card title={appName(q.data?.data)} envelope={q.data} error={q.error} onRetry={() => q.refetch()} kiosk={kiosk}>
-      {(d) => <PlexBody data={d} kiosk={kiosk} onlyNowPlaying={onlyNowPlaying} />}
+    <Card title={appName(q.data?.data)} envelope={q.data} error={q.error} onRetry={() => q.refetch()}>
+      {(d) => <PlexBody data={d} />}
     </Card>
   );
 }

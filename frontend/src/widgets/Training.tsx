@@ -14,7 +14,7 @@ function signed(n: number | null | undefined): string {
   return n > 0 ? `+${n}` : `${n}`;
 }
 
-function WeekSquares({ data, large }: { data: TrainingData; large?: boolean }) {
+function WeekSquares({ data }: { data: TrainingData }) {
   if (!data.week) return null;
   return (
     <div className="flex gap-1.5">
@@ -22,7 +22,7 @@ function WeekSquares({ data, large }: { data: TrainingData; large?: boolean }) {
         <div
           key={d.date}
           title={formatDateOnly(d.date, "EEE, MMM d")}
-          className={`grid ${large ? "h-10 w-10 text-sm" : "h-8 w-8 text-[11px]"} place-items-center rounded-md border font-semibold ${
+          className={`grid h-8 w-8 text-[11px] place-items-center rounded-md border font-semibold ${
             d.done ? "border-accent bg-accent/25 text-accent" : d.future ? "border-ink-700 text-ink-500" : "border-ink-600 bg-ink-800 text-ink-400"
           } ${d.today ? "ring-2 ring-ink-300/40" : ""}`}
         >
@@ -33,7 +33,7 @@ function WeekSquares({ data, large }: { data: TrainingData; large?: boolean }) {
   );
 }
 
-export function TrainingBody({ data, large }: { data: TrainingData; large?: boolean }) {
+export function TrainingBody({ data }: { data: TrainingData }) {
   const hint = useMode().data?.data?.reactions.workout_hint ?? "normal";
   const w = data.weight;
   const change = w.weekly_change;
@@ -68,9 +68,7 @@ export function TrainingBody({ data, large }: { data: TrainingData; large?: bool
 
       <div className="rounded-lg bg-ink-800/60 p-3">
         <div className="text-[11px] uppercase tracking-wide text-ink-400">{data.trained_today ? "Done today" : "Next up"}</div>
-        <div className={`${large ? "text-2xl" : "text-xl"} font-semibold text-ink-200`}>
-          {(data.trained_today ? data.last_session?.name : data.next_session?.name) ?? "Rest"}
-        </div>
+        <div className="text-xl font-semibold text-ink-200">{(data.trained_today ? data.last_session?.name : data.next_session?.name) ?? "Rest"}</div>
         <div className="mt-1 text-xs text-ink-400">
           {data.last_session ? `Last: ${data.last_session.name} on ${formatDateOnly(data.last_session.date, "EEE, MMM d")}` : "No sessions logged yet"}
         </div>
@@ -82,7 +80,7 @@ export function TrainingBody({ data, large }: { data: TrainingData; large?: bool
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <WeekSquares data={data} large={large} />
+        <WeekSquares data={data} />
         <div className="text-right text-xs text-ink-400">
           <span className="tabular text-base font-semibold text-ink-200">{data.sessions_this_week}</span> of {data.sessions_planned} sessions
           {data.streak_risk === "at_risk" && <div className="text-amber-300">{data.sessions_needed_for_streak} more to keep the streak</div>}
@@ -163,7 +161,7 @@ export function TrainingBody({ data, large }: { data: TrainingData; large?: bool
   );
 }
 
-export function TrainingWidget({ kiosk }: { kiosk?: boolean }) {
+export function TrainingWidget() {
   const q = useTraining();
   return (
     <Card
@@ -172,10 +170,9 @@ export function TrainingWidget({ kiosk }: { kiosk?: boolean }) {
       envelope={q.data}
       error={q.error}
       onRetry={() => q.refetch()}
-      kiosk={kiosk}
       actions={q.data?.data?.version ? <span className="text-[11px] text-ink-400">v{q.data.data.version}</span> : null}
     >
-      {(d) => <TrainingBody data={d} large={kiosk} />}
+      {(d) => <TrainingBody data={d} />}
     </Card>
   );
 }

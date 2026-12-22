@@ -54,7 +54,7 @@ import {
 import type { SubwayRow, TransitRow } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
 import { PANEL_CLASS, attentionClass, briefHue } from "../lib/ui";
-import { useNow } from "../lib/useNow";
+import { useMinute } from "../lib/useNow";
 import { TZ } from "../lib/format";
 import { formatInTimeZone } from "date-fns-tz";
 import { ProgressBar } from "../components/Bars";
@@ -274,7 +274,7 @@ function SubwayRows({ stations, large }: { stations: SubwayRow[]; large?: boolea
 }
 
 export function GlancePage({ config }: { config?: PublicConfig }) {
-  const now = useNow(1000);
+  const now = useMinute();
   const navigate = useNavigate();
   const kiosk = useKiosk();
   const [moonPulse, setMoonPulse] = useState(0);

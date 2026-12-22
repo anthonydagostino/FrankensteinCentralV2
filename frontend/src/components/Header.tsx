@@ -5,7 +5,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useLogout } from "../api/hooks";
 import type { PublicConfig } from "../api/types";
 import { greeting } from "../lib/format";
-import { useNow } from "../lib/useNow";
+import { useMinute } from "../lib/useNow";
 import { useWide } from "../lib/useMedia";
 import { writeViewMode } from "../lib/glance";
 import { Clock } from "./Clock";
@@ -18,7 +18,7 @@ import { ModeBadge } from "./ModeBadge";
  */
 export function Header({ config, readOnly, rail }: { config?: PublicConfig; readOnly: boolean; rail?: ReactNode }) {
   const logout = useLogout();
-  const now = useNow(60_000);
+  const now = useMinute();
   const navigate = useNavigate();
   // On a wide screen the sidebar carries the brand, the pages and the glance button, so none of them render here.
   const wide = useWide();
