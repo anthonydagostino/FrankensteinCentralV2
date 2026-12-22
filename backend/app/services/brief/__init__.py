@@ -41,18 +41,25 @@ def build_brief(
     now: datetime,
     location: str | None = None,
     commute_min: int = 60,
+    reactions: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    world = build_world(cache, finance, benefits, attention, now, location, commute_min)
+    """`reactions` is the current life mode's row (services/modes/reactions.py): sections to lead with, sections
+    to drop (never the critical ones) and the workout hint the training rule adds."""
+    reactions = reactions or {}
+    world = build_world(cache, finance, benefits, attention, now, location, commute_min, workout_hint=str(reactions.get("workout_hint") or "normal"))
     items: list[dict[str, Any]] = rule_critical(world)
+    drop = set(reactions.get("brief_drop") or [])
     for rule in RULES:
         result = rule(world)
-        if result:
+        if result and result["key"] not in drop:
             items.append(result)
     # warnings the strip knows about that no rule spoke to; computed last so a stale bank is never said twice
     covered = {src for it in items for src in it["sources"]}
     items.extend(rule_uncovered_warnings(world, covered))
 
-    actions = sorted((it for it in items if it["kind"] == "action"), key=lambda it: TONE_RANK.get(it["tone"], 9))
+    first = list(reactions.get("brief_first") or [])
+    lead = {k: i for i, k in enumerate(first)}
+    actions = sorted((it for it in items if it["kind"] == "action"), key=lambda it: (TONE_RANK.get(it["tone"], 9), lead.get(it["key"], len(lead))))
     notes = [it for it in items if it["kind"] == "note"]
     overflow = [{**it, "kind": "note"} for it in actions[MAX_ACTIONS:]]
     actions = actions[:MAX_ACTIONS]

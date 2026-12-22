@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from ..auth import require_read, require_write
 from ..deps import get_state
 from ..services.modes.engine import MODES, Mode
+from ..services.modes.reactions import DEFAULTS, KNOWN_TILES, validate_table
 from ..services.modes.settings import ModeSettings
 from ..state import AppState
 from ..util import iso, utcnow
@@ -78,3 +79,26 @@ async def put_settings(body: dict[str, Any], state: AppState = Depends(get_state
         raise HTTPException(status_code=400, detail=exc.errors()[0].get("msg", "invalid settings")) from exc
     state.modes.save_settings(settings)
     return settings.payload()
+
+
+@router.get("/reactions", dependencies=[Depends(require_read)])
+async def get_reactions(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The whole table, the defaults beside it, and the tiles that exist, so an editor can show what is possible."""
+    table = state.modes.reactions()
+    return {
+        "modes": {m: r.model_dump() for m, r in table.items()},
+        "defaults": {m: r.model_dump() for m, r in DEFAULTS.items()},
+        "known_tiles": list(KNOWN_TILES),
+        "current": state.modes.reaction(),
+    }
+
+
+@router.put("/reactions", dependencies=[Depends(require_write)])
+async def put_reactions(body: dict[str, Any], state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Merge one or more mode rows over the stored table. Unknown modes or fields are a 400."""
+    try:
+        table = validate_table(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    state.modes.save_reactions(table)
+    return await get_reactions(state)

@@ -29,6 +29,7 @@ from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
 from .services.modes import calendar_tags
 from .services.modes.manager import ModeManager
+from .services.modes.reactions import filter_attention, is_urgent
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.trips import Trips
@@ -405,7 +406,8 @@ class AppState:
             recurring = self.recurring()
         except Exception as exc:
             log.warning("recurring for attention failed: %s", exc)
-        return build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
+        return filter_attention(items, self.modes.reaction()["notification_level"])
 
     def brief(self, location: str | None = None) -> dict[str, Any]:
         """The daily brief, built from cached data only."""
@@ -420,7 +422,9 @@ class AppState:
         except Exception as exc:
             log.warning("finance for brief failed: %s", exc)
         now = utcnow()
-        return build_brief(self.cache, finance, benefits, self.attention(location), now, location, self.settings.brief_commute_min)
+        return build_brief(
+            self.cache, finance, benefits, self.attention(location), now, location, self.settings.brief_commute_min, reactions=self.modes.reaction()
+        )
 
     # ---- the morning push (ntfy)
     def brief_push_configured(self) -> bool:
@@ -439,11 +443,18 @@ class AppState:
         record: dict[str, Any] = {"at": iso(utcnow()), "reason": reason}
         try:
             brief = self.brief()
+            reaction = self.modes.reaction()
+            if reaction["notification_level"] == "urgent" and reason != "manual" and not any(is_urgent(i) for i in self.attention()):
+                record.update(ok=True, error=None, headline=brief["headline"], skipped=f"{reaction['mode']}: urgent alerts only, nothing urgent today")
+                self.db.set_setting(BRIEF_LAST_KEY, json.dumps(record))
+                log.info("brief push (%s) skipped: %s", reason, record["skipped"])
+                return record
             await send_ntfy(
                 self.settings,
                 title=f"{brief['day_part'].capitalize()} brief",
                 body=brief_as_text(brief),
                 tags=["sunrise"] if brief["day_part"] == "morning" else [],
+                priority=4 if any(it["tone"] == "bad" for it in brief["actions"]) else 3,
             )
             record.update(ok=True, error=None, headline=brief["headline"])
         except Exception as exc:

@@ -5,6 +5,7 @@ import { useMode, useModeOverride } from "../api/hooks";
 import type { ModeName, OverrideUntil } from "../api/types";
 import { Modal } from "./Modal";
 import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
+import { missingText } from "../lib/reactions";
 
 const TONE_CLASS: Record<string, string> = {
   neutral: "border-ink-600 bg-ink-800/70 text-ink-200",
@@ -79,6 +80,7 @@ function ModeSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Life mode" onClose={onClose}>
       <p className="text-sm text-ink-300">{badgeText(data)}</p>
+      {missingText(data.reactions) && <p className="mt-0.5 text-xs text-ink-500">{missingText(data.reactions)}</p>}
       {data.next_change_at && data.source !== "manual" && (
         <p className="mt-0.5 text-xs text-ink-500">
           Next check: {new Date(data.next_change_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}

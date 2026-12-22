@@ -288,6 +288,8 @@ def rule_training(w: World) -> dict[str, Any] | None:
     t = w.training
     if t is None:
         return None
+    if w.workout_hint == "paused":
+        return note("training", "pause", "info", "Workout paused", "Sick day. The streak can wait.", "lockin")
     if t.trained_today:
         return note("training", "dumbbell", "good", f"Trained: {t.last_session}" if t.last_session else "Trained today", None, "lockin")
     if t.verdict == "unknown" and not t.session:
@@ -302,7 +304,12 @@ def rule_training(w: World) -> dict[str, Any] | None:
         return note("training", "moon", "info", "Rest day", (", ".join(t.factors[:3]) or t.reason).capitalize() + ".", "oura", "lockin")
     session = t.session or "your session"
     gym_bag = " Pack the gym bag." if window and window.startswith("Free after") and w.day.first_in_person(w.now) else ""
-    rest_of_day = f"{window or ''}{streak}{gym_bag}".strip()
+    hint = {
+        "evening": " Evening session after the office.",
+        "midday": " Midday slot, you are home.",
+        "hotel": " Hotel workout: bodyweight or whatever the hotel gym has.",
+    }.get(w.workout_hint, "")
+    rest_of_day = f"{window or ''}{streak}{gym_bag}{hint}".strip()
     if t.verdict == "light":
         return action("training", "dumbbell", "info", f"Go light: {session}", f"{', '.join(t.factors[:2]).capitalize()}. {rest_of_day}".strip(), *sources)
     if t.verdict == "unknown":

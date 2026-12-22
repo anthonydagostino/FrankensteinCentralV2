@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import type { PublicConfig } from "../api/types";
+import { useMode } from "../api/hooks";
+import type { ModeReaction, PublicConfig } from "../api/types";
+import { arrange, type Tile } from "../lib/reactions";
 import { SECTIONS, sectionId, type SectionKey } from "../lib/sections";
 import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
@@ -59,59 +61,79 @@ function Section({ id, children }: { id: SectionKey; children: ReactNode }) {
   );
 }
 
-function Columns({ left, right }: { left: ReactNode[]; right: ReactNode[] }) {
-  const column = (items: ReactNode[], span: string) => (
+/**
+ * Two columns of tiles, each arranged by the life mode's row: tiles the mode hides are left out, tiles it lists
+ * come first (see lib/reactions.ts). The section itself disappears when the mode hides all of it.
+ */
+function Columns({ left, right, reaction }: { left: Tile<ReactNode>[]; right: Tile<ReactNode>[]; reaction?: ModeReaction }) {
+  const l = arrange(left, reaction);
+  const r = arrange(right, reaction);
+  if (l.length + r.length === 0) return null;
+  const column = (items: Tile<ReactNode>[], span: string) => (
     <div className={`contents lg:block lg:min-w-0 lg:space-y-4 ${span}`}>
-      {items.map((node, i) => (
-        <div key={i} className="min-w-0">
-          {node}
+      {items.map((tile) => (
+        <div key={tile.key} className="min-w-0" data-tile={tile.key}>
+          {tile.node}
         </div>
       ))}
     </div>
   );
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-      {column(left, "lg:col-span-8")}
-      {column(right, "lg:col-span-4")}
+      {column(l, "lg:col-span-8")}
+      {column(r, "lg:col-span-4")}
     </div>
   );
 }
 
+const tile = (key: string, node: ReactNode): Tile<ReactNode> => ({ key, node });
+
 export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnly: boolean }) {
   const location = config?.selected_location;
+  const reaction = useMode().data?.data?.reactions;
+  const hidden = new Set(reaction?.hidden ?? []);
+  const sections: { id: SectionKey; left: Tile<ReactNode>[]; right: Tile<ReactNode>[] }[] = [
+    {
+      id: "today",
+      left: [tile("brief", <BriefWidget location={location} readOnly={readOnly} />), tile("calendar", <CalendarWidget />)],
+      right: [tile("weather", <WeatherWidget location={location} />), tile("subway", <SubwayWidget />)],
+    },
+    {
+      id: "money",
+      left: [
+        tile("finance", <FinanceWidget syncEnabled={!!config?.features.finance_sync && !readOnly} />),
+        tile("recurring", <RecurringWidget readOnly={readOnly} />),
+      ],
+      right: [tile("cards", <CardsWidget />), tile("benefits", <BenefitsWidget />)],
+    },
+    {
+      id: "body",
+      left: [tile("training", <TrainingWidget />), tile("fitness", <FitnessWidget />)],
+      right: [tile("oura", <OuraWidget />), tile("withings", <WithingsWidget />)],
+    },
+    {
+      id: "life",
+      left: [tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
+      right: [tile("bucket", <BucketWidget readOnly={readOnly} />)],
+    },
+    {
+      id: "home",
+      left: [tile("containers", <ContainersWidget readOnly={readOnly} />)],
+      right: [tile("vault", <VaultWidget />), tile("health", <ServiceHealthRow />)],
+    },
+  ];
   return (
     <main className="mx-auto max-w-[1500px] space-y-10 px-4 py-4 pb-24">
-      <Section id="today">
-        <AttentionStrip location={location} />
-        <Columns
-          left={[<BriefWidget key="brief" location={location} readOnly={readOnly} />, <CalendarWidget key="calendar" />]}
-          right={[<WeatherWidget key="weather" location={location} />, <SubwayWidget key="subway" />]}
-        />
-      </Section>
-      <Section id="money">
-        <Columns
-          left={[
-            <FinanceWidget key="finance" syncEnabled={!!config?.features.finance_sync && !readOnly} />,
-            <RecurringWidget key="recurring" readOnly={readOnly} />,
-          ]}
-          right={[<CardsWidget key="cards" />, <BenefitsWidget key="benefits" />]}
-        />
-      </Section>
-      <Section id="body">
-        <Columns
-          left={[<TrainingWidget key="training" />, <FitnessWidget key="fitness" />]}
-          right={[<OuraWidget key="oura" />, <WithingsWidget key="withings" />]}
-        />
-      </Section>
-      <Section id="life">
-        <Columns
-          left={[<GlobeWidget key="globe" readOnly={readOnly} />, <PlexWidget key="plex" />]}
-          right={[<BucketWidget key="bucket" readOnly={readOnly} />]}
-        />
-      </Section>
-      <Section id="home">
-        <Columns left={[<ContainersWidget key="containers" readOnly={readOnly} />]} right={[<VaultWidget key="vault" />, <ServiceHealthRow key="health" />]} />
-      </Section>
+      {sections.map((s) => {
+        const visible = [...s.left, ...s.right].some((t) => !hidden.has(t.key)) || (s.id === "today" && !hidden.has("attention"));
+        if (!visible) return null;
+        return (
+          <Section key={s.id} id={s.id}>
+            {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} />}
+            <Columns left={s.left} right={s.right} reaction={reaction} />
+          </Section>
+        );
+      })}
     </main>
   );
 }

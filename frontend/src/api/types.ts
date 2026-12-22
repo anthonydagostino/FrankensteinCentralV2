@@ -1048,6 +1048,18 @@ export interface LocationTokenReply {
   since: string;
   path: string;
 }
+export type NotificationLevel = "all" | "important" | "urgent";
+export type WorkoutHint = "normal" | "evening" | "midday" | "hotel" | "paused";
+export interface ModeReaction {
+  mode: ModeName;
+  tiles: string[];
+  hidden: string[];
+  missing: string[];
+  notification_level: NotificationLevel;
+  brief_first: string[];
+  brief_drop: string[];
+  workout_hint: WorkoutHint;
+}
 export interface ModeData {
   mode: ModeName;
   reason: string;
@@ -1061,6 +1073,7 @@ export interface ModeData {
   override: ModeOverride | null;
   suggestions: ModeSuggestion[];
   location: ModeLocationStatus;
+  reactions: ModeReaction;
   modes: ModeName[];
   manual_only: ModeName[];
   settings: ModeSettings;
