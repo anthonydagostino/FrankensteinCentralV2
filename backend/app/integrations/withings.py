@@ -1,40 +1,26 @@
 """Withings scale: weight and body composition from the Withings public API (measure getmeas).
 
-Read only. Withings only speaks OAuth2 with a client secret, so this mirrors the Oura client: the dashboard sends
-Anthony to account.withings.com once (routes/withings.py), stores the token pair in the settings table, and
-refreshes it itself. Access tokens live three hours and a refresh hands back a new pair, so the new pair is
-written before anything else happens. Withings answers HTTP 200 for everything and puts the real result in a
-`status` field (0 is success), so the body is checked, never the HTTP code.
+Read only, behind an OAuth2 sign-in (see oauth.py). Access tokens live three hours. Withings answers HTTP 200 for
+everything and puts the real result in a `status` field (0 is success), so the body is checked, never the HTTP code.
 """
 
 from __future__ import annotations
 
-import json
-import logging
-import secrets
 from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
 
-from ..config_loader import DashboardConfig
-from ..db import Database
-from ..logsetup import redact_text
-from ..settings import Settings
 from ..util import iso, local_tz, parse_iso, today_local, utcnow
-from .base import BaseIntegration, TokenRejected, bearer_headers, load_fixture, make_client, request
-
-log = logging.getLogger("frankenstein.withings")
+from .base import TokenRejected, bearer_headers, load_fixture, make_client, request
+from .oauth import AccessRejected, OAuthClient, OAuthIntegration, post_form
 
 AUTHORIZE_URL = "https://account.withings.com/oauth2_user/authorize2"
 TOKEN_URL = "https://wbsapi.withings.net/v2/oauth2"  # noqa: S105 - an endpoint, not a credential
 MEASURE_URL = "https://wbsapi.withings.net/measure"
 SCOPES = "user.metrics"
-TOKENS_KEY = "withings_tokens"
-PENDING_KEY = "withings_oauth_pending"
 HISTORY_DAYS = 120
 SERIES_DAYS = 90
-REFRESH_MARGIN = timedelta(minutes=5)
 FIXTURE_ANCHOR = date(2026, 11, 30)
 KG_TO_LB = 2.2046226218
 TREND_ALPHA = 0.1  # exponentially smoothed trend weight, one step per weigh-in day
@@ -70,138 +56,24 @@ AMBIGUOUS_ATTRIB = 1
 REAL_MEASURE = 1  # category 1 is a measurement, 2 is a user objective
 
 
-class NotConnected(Exception):
-    """No token pair is stored: Withings has not been connected (or was disconnected) in Settings."""
-
-
-class AccessRejected(Exception):
-    """Withings answered status 401: the access token is not accepted. One refresh is tried before giving up."""
-
-
 # ------------------------------------------------------------------------- OAuth
-class WithingsAuth:
-    """Token storage and refresh. Lives on the integration so the routes and the fetch share one view of the pair."""
+class WithingsAuth(OAuthClient):
+    name = "withings"
+    label = "Withings"
+    authorize_url = AUTHORIZE_URL
+    scopes = SCOPES
+    form_extra = {"action": "requesttoken"}
 
-    def __init__(self, settings: Settings, db: Database) -> None:
-        self.settings = settings
-        self.db = db
-
-    def tokens(self) -> dict[str, Any] | None:
-        try:
-            data = json.loads(self.db.get_setting(TOKENS_KEY) or "null")
-        except ValueError:
-            return None
-        return data if isinstance(data, dict) and data.get("access_token") and data.get("refresh_token") else None
-
-    def save_tokens(self, body: dict[str, Any]) -> dict[str, Any]:
-        expires_in = int(body.get("expires_in") or 0)
-        pair = {
-            "access_token": str(body["access_token"]),
-            "refresh_token": str(body["refresh_token"]),
-            "user_id": str(body["userid"]) if body.get("userid") is not None else None,
-            "expires_at": iso(utcnow() + timedelta(seconds=expires_in)) if expires_in else None,
-            "connected_at": iso(utcnow()),
-        }
-        self.db.set_setting(TOKENS_KEY, json.dumps(pair))
-        return pair
-
-    def clear(self) -> None:
-        self.db.execute("DELETE FROM settings WHERE key IN (?, ?)", (TOKENS_KEY, PENDING_KEY))
-
-    def connected(self) -> bool:
-        return self.tokens() is not None
-
-    def status(self) -> dict[str, Any]:
-        pair = self.tokens()
-        return {
-            "configured": bool(self.settings.withings_client_id and self.settings.withings_client_secret),
-            "connected": pair is not None,
-            "connected_at": pair.get("connected_at") if pair else None,
-            "expires_at": pair.get("expires_at") if pair else None,
-        }
-
-    def begin(self, redirect_uri: str) -> str:
-        """Store state for one authorization and return the URL to send the browser to."""
-        state = secrets.token_urlsafe(24)
-        self.db.set_setting(PENDING_KEY, json.dumps({"state": state, "redirect_uri": redirect_uri, "at": iso(utcnow())}))
-        params = {
-            "response_type": "code",
-            "client_id": self.settings.withings_client_id,
-            "redirect_uri": redirect_uri,
-            "scope": SCOPES,
-            "state": state,
-        }
-        return str(httpx.URL(AUTHORIZE_URL, params=params))
-
-    def pending(self) -> dict[str, Any] | None:
-        try:
-            data = json.loads(self.db.get_setting(PENDING_KEY) or "null")
-        except ValueError:
-            return None
-        if not isinstance(data, dict):
-            return None
-        started = parse_iso(data.get("at"))
-        if started is None or utcnow() - started > timedelta(minutes=15):
-            return None
-        return data
-
-    async def exchange(self, code: str, state: str) -> dict[str, Any]:
-        """Finish the authorization: the state must match the pending one; the code becomes the first token pair.
-        Withings codes die after about thirty seconds, so this runs the moment the browser comes back."""
-        pend = self.pending()
-        if pend is None or not secrets.compare_digest(str(pend.get("state")), state):
-            raise PermissionError("Withings sign-in did not match the one this dashboard started; try Connect again")
-        form = {
-            "action": "requesttoken",
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": pend["redirect_uri"],
-            "client_id": self.settings.withings_client_id,
-            "client_secret": self.settings.withings_client_secret,
-        }
-        body = await self._token_request(form)
-        self.db.execute("DELETE FROM settings WHERE key = ?", (PENDING_KEY,))
-        return self.save_tokens(body)
-
-    async def access_token(self) -> str:
-        """A valid access token, refreshed when it is within five minutes of expiring."""
-        pair = self.tokens()
-        if pair is None:
-            raise NotConnected
-        expires = parse_iso(pair.get("expires_at"))
-        if expires is None or expires - utcnow() > REFRESH_MARGIN:
-            return str(pair["access_token"])
-        return await self.refresh(pair)
-
-    async def refresh(self, pair: dict[str, Any]) -> str:
-        form = {
-            "action": "requesttoken",
-            "grant_type": "refresh_token",
-            "refresh_token": pair["refresh_token"],
-            "client_id": self.settings.withings_client_id,
-            "client_secret": self.settings.withings_client_secret,
-        }
-        try:
-            body = await self._token_request(form)
-        except TokenRejected:
-            # the refresh token was used or revoked: the pair is dead and Anthony must connect again
-            self.clear()
-            raise
-        return str(self.save_tokens(body)["access_token"])
-
-    async def _token_request(self, form: dict[str, str]) -> dict[str, Any]:
-        async with make_client(timeout=20.0) as client:
-            resp = await client.post(TOKEN_URL, data=form, headers={"Accept": "application/json"})
+    async def token_request(self, form: dict[str, str]) -> dict[str, Any]:
+        resp = await post_form(TOKEN_URL, form)
         if resp.status_code >= 400:
             raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
         reply: dict[str, Any] = resp.json()
         status = int(reply.get("status") or 0)
         if status != 0:
             raise TokenRejected(f"Withings rejected the sign-in (status {status}); reconnect Withings in Settings")
-        body = reply.get("body") or {}
-        if not isinstance(body, dict) or not body.get("access_token") or not body.get("refresh_token"):
-            raise ValueError("Withings' token reply had no tokens")
-        return body
+        body = reply.get("body")
+        return body if isinstance(body, dict) else {}
 
 
 # ------------------------------------------------------------------------- data
@@ -379,47 +251,13 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
     }
 
 
-class WithingsIntegration(BaseIntegration):
+class WithingsIntegration(OAuthIntegration):
     name = "withings"
     interval_seconds = 10 * 60
     required_env = ["WITHINGS_CLIENT_ID", "WITHINGS_CLIENT_SECRET"]
+    auth_class = WithingsAuth
 
-    def __init__(self, settings: Settings, config: DashboardConfig, db: Database) -> None:
-        super().__init__(settings, config)
-        self.auth = WithingsAuth(settings, db)
-
-    def is_configured(self) -> bool:
-        return super().is_configured() and self.auth.connected()
-
-    def setup_hint(self) -> list[str]:
-        if not super().is_configured():
-            return list(self.required_env)
-        return ["Connect Withings in Settings"]
-
-    async def fetch(self) -> dict[str, Any]:
-        token = await self.auth.access_token()
-        try:
-            return await self._fetch_with(token)
-        except AccessRejected as first:
-            # the access token was refused: refresh once (the new pair is stored by refresh()); a refused refresh
-            # clears the pair and asks for Connect again
-            pair = self.auth.tokens()
-            if pair is None:
-                raise TokenRejected("Withings no longer accepts the sign-in; press Connect Withings in Settings") from first
-            log.warning("Withings refused the access token (%s); refreshing once", redact_text(str(first)))
-            try:
-                token = await self.auth.refresh(pair)
-            except TokenRejected as exc:
-                raise TokenRejected(f"Withings no longer accepts the sign-in ({redact_text(str(first))[:100]}); press Connect Withings in Settings") from exc
-            try:
-                return await self._fetch_with(token)
-            except AccessRejected as second:
-                self.auth.clear()
-                raise TokenRejected(
-                    f"Withings refuses a freshly refreshed token ({redact_text(str(second))[:100]}); press Connect Withings in Settings"
-                ) from second
-
-    async def _fetch_with(self, token: str) -> dict[str, Any]:
+    async def fetch_with(self, token: str) -> dict[str, Any]:
         today = today_local()
         now = utcnow().astimezone(local_tz())
         start = datetime.combine(today - timedelta(days=HISTORY_DAYS), datetime.min.time(), tzinfo=local_tz())

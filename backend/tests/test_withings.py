@@ -17,7 +17,8 @@ from app import auth as authlib
 from app.config_loader import get_dashboard_config
 from app.db import Database
 from app.integrations.base import TokenRejected, load_fixture
-from app.integrations.withings import MEASURE_URL, TOKEN_URL, NotConnected, WithingsAuth, WithingsIntegration, build_withings
+from app.integrations.oauth import NotConnected
+from app.integrations.withings import MEASURE_URL, TOKEN_URL, WithingsAuth, WithingsIntegration, build_withings
 from app.main import app, build_state
 from app.settings import Settings, get_settings
 from app.util import NY

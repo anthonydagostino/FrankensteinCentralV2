@@ -8,3 +8,8 @@ backend/.venv/
 backend/dist/
 **/__pycache__/
 **/.pytest_cache/
+# tests and generators: editing them should not rebuild an image layer
+frontend/src/__tests__/
+frontend/e2e/
+frontend/coverage/
+backend/app/fixtures/generate_*.py

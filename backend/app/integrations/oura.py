@@ -1,54 +1,35 @@
 """Oura ring: sleep, readiness, activity, stress, SpO2, resilience, vitals and the ring battery, from the v2 API.
 
-Read only. Oura retired personal access tokens in December 2025, so this is an OAuth2 client: the dashboard sends
-Anthony to cloud.ouraring.com once (routes/oura.py), stores the token pair in the settings table, and refreshes it
-itself. Refresh tokens are single use, so the new pair is written before anything else happens. Gen3 and newer
-rings need an active Oura Membership for the API to return data.
+Read only. Oura retired personal access tokens in December 2025, so the sign-in is OAuth2 with PKCE (see oauth.py),
+and its refresh tokens are single use. Gen3 and newer rings need an active Oura Membership for the API to return data.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
-import json
-import logging
 import secrets
 from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
 
-from ..config_loader import DashboardConfig
-from ..db import Database
 from ..logsetup import redact_text
-from ..settings import Settings
-from ..util import iso, local_tz, parse_iso, today_local, utcnow
-from .base import BaseIntegration, Degraded, TokenRejected, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
-
-log = logging.getLogger("frankenstein.oura")
+from ..util import iso, local_tz, today_local, utcnow
+from .base import Degraded, TokenRejected, bearer_headers, describe_error, load_fixture, make_client, request, shift_date
+from .oauth import AccessRejected, OAuthClient, OAuthIntegration, post_form
 
 API = "https://api.ouraring.com"
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"  # noqa: S105 - an endpoint, not a credential
 SCOPES = "daily heartrate workout spo2 heart_health stress"  # stress covers daily_stress and daily_resilience
-TOKENS_KEY = "oura_tokens"
-PENDING_KEY = "oura_oauth_pending"
 HISTORY_DAYS = 14
 CORE = frozenset({"daily_sleep", "daily_readiness", "daily_activity", "sleep"})
-REFRESH_MARGIN = timedelta(minutes=5)
 FIXTURE_ANCHOR = date(2026, 11, 30)
-
-
-class NotConnected(Exception):
-    """No token pair is stored: Oura has not been connected (or was disconnected) in Settings."""
 
 
 class ScopeMissing(Exception):
     """A collection answered 403: its scope was not granted when Oura asked for consent."""
-
-
-class AccessRejected(Exception):
-    """A collection answered 401: the access token is not accepted. One refresh is tried before giving up."""
 
 
 # ------------------------------------------------------------------------- OAuth
@@ -60,126 +41,26 @@ def pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-class OuraAuth:
-    """Token storage and refresh. Lives on the integration so the routes and the fetch share one view of the pair."""
+class OuraAuth(OAuthClient):
+    name = "oura"
+    label = "Oura"
+    authorize_url = AUTHORIZE_URL
+    scopes = SCOPES
 
-    def __init__(self, settings: Settings, db: Database) -> None:
-        self.settings = settings
-        self.db = db
-
-    def tokens(self) -> dict[str, Any] | None:
-        try:
-            data = json.loads(self.db.get_setting(TOKENS_KEY) or "null")
-        except ValueError:
-            return None
-        return data if isinstance(data, dict) and data.get("access_token") and data.get("refresh_token") else None
-
-    def save_tokens(self, body: dict[str, Any]) -> dict[str, Any]:
-        expires_in = int(body.get("expires_in") or 0)
-        pair = {
-            "access_token": str(body["access_token"]),
-            "refresh_token": str(body["refresh_token"]),
-            "expires_at": iso(utcnow() + timedelta(seconds=expires_in)) if expires_in else None,
-            "connected_at": iso(utcnow()),
-        }
-        self.db.set_setting(TOKENS_KEY, json.dumps(pair))
-        return pair
-
-    def clear(self) -> None:
-        self.db.execute("DELETE FROM settings WHERE key IN (?, ?)", (TOKENS_KEY, PENDING_KEY))
-
-    def connected(self) -> bool:
-        return self.tokens() is not None
-
-    def status(self) -> dict[str, Any]:
-        pair = self.tokens()
-        return {
-            "configured": bool(self.settings.oura_client_id and self.settings.oura_client_secret),
-            "connected": pair is not None,
-            "connected_at": pair.get("connected_at") if pair else None,
-            "expires_at": pair.get("expires_at") if pair else None,
-        }
-
-    def begin(self, redirect_uri: str) -> str:
-        """Store state and PKCE verifier for one authorization and return the URL to send the browser to."""
-        state = secrets.token_urlsafe(24)
+    def authorize_extra(self) -> tuple[dict[str, str], dict[str, str]]:
         verifier, challenge = pkce_pair()
-        self.db.set_setting(PENDING_KEY, json.dumps({"state": state, "verifier": verifier, "redirect_uri": redirect_uri, "at": iso(utcnow())}))
-        params = {
-            "response_type": "code",
-            "client_id": self.settings.oura_client_id,
-            "redirect_uri": redirect_uri,
-            "scope": SCOPES,
-            "state": state,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-        }
-        return str(httpx.URL(AUTHORIZE_URL, params=params))
+        return {"code_challenge": challenge, "code_challenge_method": "S256"}, {"verifier": verifier}
 
-    def pending(self) -> dict[str, Any] | None:
-        try:
-            data = json.loads(self.db.get_setting(PENDING_KEY) or "null")
-        except ValueError:
-            return None
-        if not isinstance(data, dict):
-            return None
-        started = parse_iso(data.get("at"))
-        if started is None or utcnow() - started > timedelta(minutes=15):
-            return None
-        return data
+    def exchange_extra(self, pending: dict[str, Any]) -> dict[str, str]:
+        return {"code_verifier": pending["verifier"]}
 
-    async def exchange(self, code: str, state: str) -> dict[str, Any]:
-        """Finish the authorization: the state must match the pending one; the code becomes the first token pair."""
-        pend = self.pending()
-        if pend is None or not secrets.compare_digest(str(pend.get("state")), state):
-            raise PermissionError("Oura sign-in did not match the one this dashboard started; try Connect again")
-        form = {
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": pend["redirect_uri"],
-            "client_id": self.settings.oura_client_id,
-            "client_secret": self.settings.oura_client_secret,
-            "code_verifier": pend["verifier"],
-        }
-        body = await self._token_request(form)
-        self.db.execute("DELETE FROM settings WHERE key = ?", (PENDING_KEY,))
-        return self.save_tokens(body)
-
-    async def access_token(self) -> str:
-        """A valid access token, refreshed when it is within five minutes of expiring."""
-        pair = self.tokens()
-        if pair is None:
-            raise NotConnected
-        expires = parse_iso(pair.get("expires_at"))
-        if expires is None or expires - utcnow() > REFRESH_MARGIN:
-            return str(pair["access_token"])
-        return await self.refresh(pair)
-
-    async def refresh(self, pair: dict[str, Any]) -> str:
-        form = {
-            "grant_type": "refresh_token",
-            "refresh_token": pair["refresh_token"],
-            "client_id": self.settings.oura_client_id,
-            "client_secret": self.settings.oura_client_secret,
-        }
-        try:
-            body = await self._token_request(form)
-        except TokenRejected:
-            # the refresh token was used or revoked: the pair is dead and Anthony must connect again
-            self.clear()
-            raise
-        return str(self.save_tokens(body)["access_token"])
-
-    async def _token_request(self, form: dict[str, str]) -> dict[str, Any]:
-        async with make_client(timeout=20.0) as client:
-            resp = await client.post(TOKEN_URL, data=form, headers={"Accept": "application/json"})
+    async def token_request(self, form: dict[str, str]) -> dict[str, Any]:
+        resp = await post_form(TOKEN_URL, form)
         if resp.status_code in (400, 401, 403):
             raise TokenRejected("Oura rejected the sign-in; reconnect Oura in Settings")
         if resp.status_code >= 400:
             raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
         body: dict[str, Any] = resp.json()
-        if not body.get("access_token") or not body.get("refresh_token"):
-            raise ValueError("Oura's token reply had no tokens")
         return body
 
 
@@ -338,22 +219,11 @@ def build_oura(raw: dict[str, list[dict[str, Any]]], today: date, now: datetime)
     }
 
 
-class OuraIntegration(BaseIntegration):
+class OuraIntegration(OAuthIntegration):
     name = "oura"
     interval_seconds = 10 * 60
     required_env = ["OURA_CLIENT_ID", "OURA_CLIENT_SECRET"]
-
-    def __init__(self, settings: Settings, config: DashboardConfig, db: Database) -> None:
-        super().__init__(settings, config)
-        self.auth = OuraAuth(settings, db)
-
-    def is_configured(self) -> bool:
-        return super().is_configured() and self.auth.connected()
-
-    def setup_hint(self) -> list[str]:
-        if not super().is_configured():
-            return list(self.required_env)
-        return ["Connect Oura in Settings"]
+    auth_class = OuraAuth
 
     async def _get(self, client: httpx.AsyncClient, path: str, **params: str) -> list[dict[str, Any]]:
         """One collection, following next_token pages. 401 means the token is dead (the pair is cleared so Settings
@@ -380,28 +250,7 @@ class OuraIntegration(BaseIntegration):
             query = {**params, "next_token": str(nxt)}
         return out
 
-    async def fetch(self) -> dict[str, Any]:
-        token = await self.auth.access_token()
-        try:
-            return await self._fetch_with(token)
-        except AccessRejected as first:
-            # the access token was refused: refresh once (Oura's refresh tokens are single use, the new pair is
-            # stored by refresh()); a refused refresh clears the pair and asks for Connect again
-            pair = self.auth.tokens()
-            if pair is None:
-                raise TokenRejected("Oura no longer accepts the sign-in; press Connect Oura in Settings") from first
-            log.warning("Oura refused the access token (%s); refreshing once", redact_text(str(first)))
-            try:
-                token = await self.auth.refresh(pair)
-            except TokenRejected as exc:
-                raise TokenRejected(f"Oura no longer accepts the sign-in ({redact_text(str(first))[:100]}); press Connect Oura in Settings") from exc
-            try:
-                return await self._fetch_with(token)
-            except AccessRejected as second:
-                self.auth.clear()
-                raise TokenRejected(f"Oura refuses a freshly refreshed token ({redact_text(str(second))[:100]}); press Connect Oura in Settings") from second
-
-    async def _fetch_with(self, token: str) -> dict[str, Any]:
+    async def fetch_with(self, token: str) -> dict[str, Any]:
         today = today_local()
         now = utcnow()
         start = (today - timedelta(days=HISTORY_DAYS)).isoformat()
