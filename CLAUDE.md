@@ -28,6 +28,7 @@ Self-hosted personal life dashboard for Anthony. `SPEC.md` is the source of trut
 7. UI copy, README and docs use American English. Never use em dashes or double hyphens as punctuation. Use commas, colons, or parentheses.
 8. Every module route returns the standard envelope: `module, status, configured, fetched_at, stale, error, data`.
 9. One version number for the whole product, in `VERSION` at the repository root. Every pull request bumps it before merge: minor (`2.1.0` to `2.2.0`) for a feature or visible change, patch (`2.1.0` to `2.1.1`) for a fix. The sidebar shows it next to "Life dashboard", `/api/health` and `/api/config/public` report it, and every reply to Anthony ends with the deployed version and whether a merge with a newer one is waiting.
+10. Every pull request comes with one before/after image, sent to Anthony with the PR link: the before on the left with what the PR changed or replaced boxed in red, the after on the right with what is new boxed in green, numbered notes beside each box, so the PR is understood from the picture alone. A PR that changes a screen uses real screenshots of that screen in mock mode (built at the base commit and at the head, as in `frontend/e2e`). A PR that changes no screen uses `scripts/pr-image.py origin/main..HEAD out.png --title ... --subtitle ...`, which renders the diff with removed lines in red and added lines in green.
 
 ## Interaction rules (UI)
 Apply these to every screen; they come from Anthony and are not optional.
