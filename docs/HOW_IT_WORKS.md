@@ -420,25 +420,23 @@ What runs on your server, and what talks to what.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 320}}}%%
-flowchart LR
+flowchart TB
     BR["🖥️ Browser<br/>at home or over Tailscale"]:::screen
+    NET["🌐 Outside services<br/>calendar, weather, trains"]:::source
     subgraph BOX["Your server"]
         APP["📦 <b>frankenstein-central</b><br/>pages and API together"]:::work
-        DATA[("💾 data folder<br/>database")]:::store
+        STORE[("💾 data folder<br/>database")]:::store
         CONF[("📝 config folder<br/>and .env")]:::store
         PROXY["🛡️ <b>socket-proxy</b><br/>the guard"]:::ops
         DOCK["🐳 Docker"]:::ops
-        LOCK["🏋️ Lock-In"]:::source
-        OLL["💬 Ollama<br/>chat model"]:::source
+        LOCK["🏋️ Lock-In<br/>and 💬 Ollama"]:::source
     end
-    NET["🌐 Outside services"]:::source
     BR <-->|"port 8088"| APP
-    APP <--> DATA
+    NET <-->|"asks, on a timer"| APP
+    APP <--> STORE
     CONF --> APP
-    APP --> PROXY --> DOCK
     APP --> LOCK
-    APP --> OLL
-    APP --> NET
+    APP --> PROXY --> DOCK
     classDef source fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
     classDef work fill:#6d28d9,stroke:#c4b5fd,color:#ffffff
     classDef store fill:#92400e,stroke:#fcd34d,color:#ffffff
@@ -446,10 +444,9 @@ flowchart LR
     classDef ops fill:#334155,stroke:#cbd5e1,color:#ffffff
     click APP href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/Dockerfile" "Open the Dockerfile" _blank
     click PROXY href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docker-compose.yml" "Open docker-compose.yml" _blank
-    click DATA href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/db.py" "Open the database tables" _blank
+    click STORE href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/db.py" "Open the database tables" _blank
     click CONF href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/config/dashboard.yaml" "Open dashboard.yaml" _blank
-    click LOCK href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/integrations/lockin.py" "Open lockin.py" _blank
-    click OLL href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/routes/llm.py" "Open the chat route" _blank
+    click LOCK href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/docker-compose.yml" "See how they are joined" _blank
 ```
 
 The dashboard never touches Docker directly. It goes through a small guard container that can only read, unless you turn restarts on.
@@ -460,16 +457,16 @@ The dashboard never touches Docker directly. It goes through a small guard conta
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 320}}}%%
-flowchart LR
+flowchart TB
     PR["✏️ Pull request"]:::source
-    CI{"🧪 Checks"}:::ops
+    CI["🧪 Checks"]:::ops
     MAIN["✅ main"]:::work
     BOX["🏠 Server<br/>rebuilds"]:::work
     SEE["🖥️ New version<br/>in the sidebar"]:::screen
     PR --> CI
     CI -->|"fail: fix it"| PR
-    CI -->|"pass,<br/>merge"| MAIN
-    MAIN -->|"morning, or<br/>by hand"| BOX --> SEE
+    CI -->|"pass, then merge"| MAIN
+    MAIN -->|"each morning, or by hand"| BOX --> SEE
     classDef source fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
     classDef work fill:#6d28d9,stroke:#c4b5fd,color:#ffffff
     classDef screen fill:#166534,stroke:#86efac,color:#ffffff
