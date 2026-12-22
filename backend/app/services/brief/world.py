@@ -361,7 +361,7 @@ class MoneyFacts:
 
 
 BILL_WINDOW_DAYS = 7
-BENEFIT_WINDOW_DAYS = 7
+BENEFIT_WINDOW_DAYS = 14  # the same window the attention strip warns in, so the brief always speaks for it
 
 
 def money_facts(finance: dict[str, Any] | None, benefits: dict[str, Any] | None) -> MoneyFacts | None:

@@ -181,6 +181,21 @@ def test_12f_dunkin_app_orders_and_credit_wordings(run):
     assert all(e["confidence"] == "high" for e in evidence(result, "gold_dunkin", "statement_credit"))
 
 
+def test_05b_no_missing_credit_nag_for_pennies_or_a_retired_benefit(run):
+    rows = [
+        tx("2026-09-02", "purchase", "0.31", "UBER EATS help.uber.com CA"),
+        tx("2026-05-27", "purchase", "96.00", "UBER ONE help.uber.com CA", account="4"),
+        tx("2026-10-01", "purchase", "9.99", "UBER ONE MEMBERSHIP"),
+    ]
+    result = run(rows, date(2026, 12, 15))
+    # the 31 cent Uber Eats order is not an Uber One purchase at all, and under a dollar would not nag anyway
+    assert evidence(result, "plat_uber_one", "purchase")[0]["kind"] == "purchase"
+    nags = {(m["id"], m["name"]) for m in result["missing_credits"]}
+    assert ("gold_uber_one_promo", "Uber One membership (limited time)") not in nags  # retired Oct 30, nothing to enroll in now
+    assert ("plat_uber_one", "Uber One membership") in nags  # the $9.99 from October is 75 days old: still worth a look
+    assert cur(result, "plat_uber_one")["missing_credit"].startswith("No credit yet for $9.99")
+
+
 def test_13_saks_retired(run):
     result = run([], date(2026, 10, 20), year=2026)
     b = benefit(result, "plat_saks")

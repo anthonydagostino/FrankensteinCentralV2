@@ -29,14 +29,13 @@ const SOURCE_ACTION: Record<string, { label: string; to: string }> = {
   transit: { label: "Open life", to: "/life" },
 };
 
-/** "Platinum: $5.01 A and $35.00 B and $300.00 C left, 9 days" becomes a count with the list as the detail. */
-export function creditsLine(title: string): { title: string; detail: string } | null {
-  const m = /^(.+?): (.+) left, (\d+) days?$/.exec(title);
+/** The benefits chip title, reordered so the count leads; the credits themselves stay in the detail. */
+export function creditsLine(title: string): string | null {
+  // "Platinum: 3 credits expire in 9 days, $400.00 left" reads better as "3 Platinum credits expire in 9 days"
+  const m = /^(.+?): (\d+ credits? expires? .+?), \$[\d,.]+ left$/.exec(title);
   if (!m) return null;
-  const parts = m[2].split(/ and /);
-  const days = Number(m[3]);
-  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-  return { title: `${parts.length} ${m[1]} credit${parts.length === 1 ? "" : "s"} expire${parts.length === 1 ? "s" : ""} ${when}`, detail: parts.join(", ") };
+  const [count, ...rest] = m[2].split(" ");
+  return `${count} ${m[1]} ${rest.join(" ")}`;
 }
 
 /** "Exited (1) 40 minutes ago" becomes "40 minutes ago, exit code 1"; "(unhealthy)" goes, the title already says so. */
@@ -72,8 +71,8 @@ export function pickNeeds(attention: AttentionItem[] | undefined, actions: Brief
     out.push({
       key: `a:${it.source}:${it.title}`,
       level,
-      title: credits?.title ?? plainTitle(it.title),
-      detail: credits?.detail ?? plainDetail(it.detail),
+      title: credits ?? plainTitle(it.title),
+      detail: plainDetail(it.detail),
       action,
     });
   }

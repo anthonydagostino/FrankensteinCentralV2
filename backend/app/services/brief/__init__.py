@@ -36,14 +36,16 @@ def build_brief(
     to drop (never the critical ones) and the workout hint the training rule adds."""
     reactions = reactions or {}
     world = build_world(cache, finance, benefits, attention, now, location, commute_min, workout_hint=str(reactions.get("workout_hint") or "normal"))
-    items: list[dict[str, Any]] = rule_critical(world)
     drop = set(reactions.get("brief_drop") or [])
+    items: list[dict[str, Any]] = []
     for rule in RULES:
         result = rule(world)
         if result and result["key"] not in drop:
             items.append(result)
-    # warnings the strip knows about that no rule spoke to; computed last so a stale bank is never said twice
+    # what the strip knows that no rule spoke to: something down is an action, a warning a note. A rule that
+    # already covered the source (the weather alert, a stale bank) said it once; the strip's wording is not added.
     covered = {src for it in items for src in it["sources"]}
+    items = rule_critical(world, covered) + items
     items.extend(rule_uncovered_warnings(world, covered))
 
     first = list(reactions.get("brief_first") or [])

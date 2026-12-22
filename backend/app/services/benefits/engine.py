@@ -16,6 +16,8 @@ from .periods import Period, cap_for, current_period, key_start, next_eligible, 
 ZERO = Decimal("0.00")
 MISSING_CREDIT_DAYS = 14
 MISSING_CREDIT_ATTENTION_DAYS = 60
+MISSING_CREDIT_ATTENTION_MAX_DAYS = 120  # Amex says up to 8 weeks; after four months the nag is noise, the page still says it
+MISSING_CREDIT_MIN = Decimal("1.00")  # a tip adjustment or a fee is not a purchase the credit was meant for
 PENDING_WINDOW_DAYS = 60
 EXPIRING_SOON_DAYS = 14
 EXPIRING_MIN_REMAINING = Decimal("1.00")
@@ -78,7 +80,7 @@ def period_result(benefit: Benefit, period: Period, items: list[Classified], man
     if benefit.tracking == "matched" and used < cap:
         for p in sorted(purchases, key=lambda x: x.date):
             age = (today - p.date).days
-            if age > MISSING_CREDIT_DAYS and p.credited == ZERO and p.remaining_unmatched > ZERO:
+            if age > MISSING_CREDIT_DAYS and p.credited == ZERO and p.remaining_unmatched > ZERO and p.amount >= MISSING_CREDIT_MIN:
                 missing_credit = (
                     f"No credit yet for ${_s(p.amount)} at {p.description.strip()} on {p.date.strftime('%b %-d')}. Check that the benefit is enrolled."
                 )
@@ -260,7 +262,10 @@ class BenefitsEngine:
                 missing.extend(
                     {"card": card.id, "card_label": card.label, "id": b.id, "name": b.name, "message": r["missing_credit"]}
                     for r in results
-                    if r["missing_credit"] and (r["missing_credit_age_days"] or 0) >= MISSING_CREDIT_ATTENTION_DAYS and not r["ended"]
+                    if r["missing_credit"]
+                    and MISSING_CREDIT_ATTENTION_DAYS <= (r["missing_credit_age_days"] or 0) <= MISSING_CREDIT_ATTENTION_MAX_DAYS
+                    and not r["ended"]
+                    and b.is_active_on(today)
                 )
                 benefits_out.append(self._benefit_out(b, current, history, evidence))
 

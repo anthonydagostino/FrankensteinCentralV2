@@ -36,6 +36,26 @@ describe("AttentionStrip", () => {
     expect(screen.getByText("Was $15.49 per month").className).toContain("privacy-blur");
     expect(screen.getByText("Tornado Warning").className).not.toContain("privacy-blur");
   });
+
+  it("leaves out what the brief already says, and disappears rather than saying all clear", () => {
+    const qc = testClient();
+    qc.setQueryData(["attention", undefined], {
+      module: "attention",
+      status: "ok",
+      configured: true,
+      fetched_at: null,
+      stale: false,
+      error: null,
+      data: { items },
+      setup_hint: [],
+    });
+    const first = renderWithProviders(<AttentionStrip saidBy={["weather"]} />, qc, { blurred: false });
+    expect(screen.getByText("Netflix went up to $17.99")).toBeTruthy();
+    expect(screen.queryByText("Tornado Warning")).toBeNull();
+    first.unmount();
+    const { container } = renderWithProviders(<AttentionStrip saidBy={["weather", "recurring"]} />, qc, { blurred: false });
+    expect(container.textContent).toBe("");
+  });
 });
 
 describe("attentionClass", () => {

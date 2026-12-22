@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from ..cache import Cache
@@ -103,10 +104,15 @@ def build_attention(
         for e in benefits.get("expiring_soon") or []:
             per_card.setdefault(e["card_label"], []).append(e)
         for label, entries in per_card.items():
+            # one short line per card; the credits themselves are the detail, so a busy month end is not a wall of text
             parts = [f"${e['remaining']} {e['name']}" for e in entries]
             days = min(e["days_left"] for e in entries)
+            when = "today" if days <= 0 else "tomorrow" if days == 1 else f"in {days} days"
+            total = sum((Decimal(str(e["remaining"])) for e in entries), Decimal("0"))
+            n = len(entries)
             short = label.replace("Amex ", "")
-            items.append(_item("warning", "badge-dollar-sign", f"{short}: {' and '.join(parts[:3])} left, {days} days", None, "/benefits", "benefits"))
+            title = f"{short}: {n} credit{'s' if n > 1 else ''} expire{'' if n > 1 else 's'} {when}, ${total:.2f} left"
+            items.append(_item("warning", "badge-dollar-sign", title, ", ".join(parts), "/benefits", "benefits"))
         items.extend(
             _item("warning", "circle-help", f"{m['card_label'].replace('Amex ', '')}: missing {m['name']} credit", m["message"], "/benefits", "benefits")
             for m in benefits.get("missing_credits") or []
