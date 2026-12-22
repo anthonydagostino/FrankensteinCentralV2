@@ -1,12 +1,13 @@
 import { Activity, BadgeDollarSign, Bot, LayoutGrid, MonitorPlay, Settings as SettingsIcon, Waypoints } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useAttention, useContainers, useFinance, useOura, useTraining, useTrips, useWeather } from "../api/hooks";
+import { useAttention, useContainers, useFinance, useMode, useOura, useTraining, useTrips, useWeather } from "../api/hooks";
 import type { PublicConfig } from "../api/types";
 import { writeViewMode } from "../lib/glance";
 import { DynamicIcon } from "../lib/icons";
 import { usePrivacy } from "../lib/privacyContext";
 import { bodyReading, homeReading, lifeReading, moneyReading, todayReading, type Reading, type Readings } from "../lib/readings";
 import { SECTIONS, sectionId } from "../lib/sections";
+import { sectionVisible } from "../lib/reactions";
 import { jumpTo, useActiveSection, useSectionShortcuts } from "../lib/useSections";
 
 /**
@@ -91,24 +92,27 @@ function SectionItem({ section, reading, active, rail }: { section: (typeof SECT
 /** The phone and tablet rail: the same five entries in a row under the top bar. */
 export function SectionRail({ location }: { location?: string }) {
   const readings = useReadings(location);
+  const reaction = useMode().data?.data?.reactions;
   const active = useActiveSection(true);
   useSectionShortcuts(true);
   return (
     <nav aria-label="Sections" className="scrollbar-thin -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-      {SECTIONS.map((s) => (
+      {SECTIONS.filter((s) => sectionVisible(s.key, reaction)).map((s) => (
         <SectionItem key={s.key} section={s} reading={readings[s.key]} active={active === s.key} rail />
       ))}
     </nav>
   );
 }
 
+/** The sections the life mode leaves on the page (lib/reactions.ts); a hidden section has no entry to jump to. */
 function SectionList({ location }: { location?: string }) {
   const readings = useReadings(location);
+  const reaction = useMode().data?.data?.reactions;
   const active = useActiveSection(true);
   useSectionShortcuts(true);
   return (
     <nav aria-label="Sections" className="space-y-0.5">
-      {SECTIONS.map((s) => (
+      {SECTIONS.filter((s) => sectionVisible(s.key, reaction)).map((s) => (
         <SectionItem key={s.key} section={s} reading={readings[s.key]} active={active === s.key} />
       ))}
     </nav>

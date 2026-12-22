@@ -1,4 +1,5 @@
 import type { ModeReaction, WorkoutHint } from "../api/types";
+import type { SectionKey } from "./sections";
 
 export interface Tile<T> {
   key: string;
@@ -33,4 +34,20 @@ export const WORKOUT_HINT_TEXT: Record<WorkoutHint, string> = {
 export function missingText(reaction: ModeReaction | undefined): string | null {
   if (!reaction || reaction.missing.length === 0) return null;
   return `Not built yet for this mode: ${reaction.missing.join(", ")}.`;
+}
+
+/** The tiles each dashboard section holds, so a section can be hidden when the mode hides all of them. */
+export const SECTION_TILES: Record<SectionKey, string[]> = {
+  today: ["attention", "brief", "calendar", "weather", "subway"],
+  money: ["finance", "recurring", "cards", "benefits"],
+  body: ["training", "fitness", "oura", "withings"],
+  life: ["globe", "plex", "bucket"],
+  home: ["containers", "vault", "health"],
+};
+
+/** Whether the mode leaves anything of a section on the page. With no row (mode not loaded yet) every section shows. */
+export function sectionVisible(key: SectionKey, reaction: ModeReaction | undefined): boolean {
+  if (!reaction) return true;
+  const hidden = new Set(reaction.hidden);
+  return SECTION_TILES[key].some((t) => !hidden.has(t));
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMode } from "../api/hooks";
 import type { ModeReaction, PublicConfig } from "../api/types";
-import { arrange, type Tile } from "../lib/reactions";
+import { arrange, sectionVisible, type Tile } from "../lib/reactions";
 import { SECTIONS, sectionId, type SectionKey } from "../lib/sections";
 import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
@@ -125,8 +125,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
   return (
     <main className="mx-auto max-w-[1500px] space-y-10 px-4 py-4 pb-24">
       {sections.map((s) => {
-        const visible = [...s.left, ...s.right].some((t) => !hidden.has(t.key)) || (s.id === "today" && !hidden.has("attention"));
-        if (!visible) return null;
+        if (!sectionVisible(s.id, reaction)) return null;
         return (
           <Section key={s.id} id={s.id}>
             {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} />}
