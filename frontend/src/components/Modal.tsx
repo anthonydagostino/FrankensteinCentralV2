@@ -9,14 +9,20 @@ function isTopmost(panel: HTMLElement | null): boolean {
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
+  // Callers pass a new onClose on every render. Keeping the latest in a ref lets the effect below run only when the
+  // modal opens, so a parent redraw never takes the focus out of a field.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     panel.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isTopmost(panel.current)) onClose();
+      if (e.key === "Escape" && isTopmost(panel.current)) close.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
