@@ -25,8 +25,8 @@ PERIOD_KEY = r"^\d{4}(-(M(0[1-9]|1[0-2])|Q[1-4]|H[12]))?$"
 
 
 @router.get("")
-async def benefits(year: int | None = Query(None, ge=2020, le=2100), state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return state.derived_envelope("benefits", lambda: state.benefits_public(year))
+async def benefits(year: int | None = Query(None, ge=2020, le=2100), compact: bool = False, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    return state.derived_envelope("benefits", lambda: state.benefits_public(year, compact))
 
 
 @router.get("/unclassified")

@@ -1,5 +1,5 @@
 import { Menu } from "lucide-react";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { PublicConfig } from "../api/types";
 import { CommandMenu } from "./components/CommandMenu";
@@ -12,11 +12,7 @@ import { LifePage } from "./pages/Life";
 import { SystemsPage } from "./pages/Systems";
 import { WallPage } from "./pages/Wall";
 import { ClassicIsland } from "./components/ClassicIsland";
-import { BenefitsPage } from "../pages/Benefits";
-import { FitnessPage } from "../pages/Fitness";
-import { ModesPage } from "../pages/Modes";
-import { ChatPage } from "../pages/Chat";
-import { SettingsPage } from "../pages/Settings";
+import { BenefitsPage, ChatPage, FitnessPage, ModesPage, SettingsPage } from "../pages/lazy";
 import { applyTheme } from "./lib/prefs";
 import { DESTINATIONS, type Dest } from "./lib/nav";
 
@@ -89,66 +85,68 @@ export function NewShell({ config, readOnly }: { config?: PublicConfig; readOnly
         </div>
       </header>
       <main id="main" className="mx-auto max-w-[1440px] px-4 pb-24 pt-2 md:px-6 md:pb-8">
-        <Routes>
-          <Route path="/" element={<HomePage config={config} readOnly={readOnly} />} />
-          <Route path="/money" element={<MoneyPage />} />
-          <Route path="/health" element={<HealthPage />} />
-          <Route path="/life" element={<LifePage config={config} readOnly={readOnly} />} />
-          <Route path="/systems" element={<SystemsPage readOnly={readOnly} />} />
-          <Route path="/more" element={<MorePage readOnly={readOnly} />} />
-          <Route path="/preview" element={<PreviewPage />} />
-          <Route
-            path="/benefits"
-            element={
-              <ClassicIsland>
-                <BenefitsPage readOnly={readOnly} />
-              </ClassicIsland>
-            }
-          />
-          <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
-          <Route
-            path="/fitness/:view"
-            element={
-              <ClassicIsland>
-                <FitnessPage readOnly={readOnly} />
-              </ClassicIsland>
-            }
-          />
-          <Route
-            path="/modes"
-            element={
-              <ClassicIsland>
-                <ModesPage readOnly={readOnly} />
-              </ClassicIsland>
-            }
-          />
-          <Route
-            path="/chat"
-            element={
-              readOnly ? (
-                <Navigate to="/" replace />
-              ) : (
+        <Suspense fallback={<p className="p-4 text-body text-txt2">Loading</p>}>
+          <Routes>
+            <Route path="/" element={<HomePage config={config} readOnly={readOnly} />} />
+            <Route path="/money" element={<MoneyPage />} />
+            <Route path="/health" element={<HealthPage />} />
+            <Route path="/life" element={<LifePage config={config} readOnly={readOnly} />} />
+            <Route path="/systems" element={<SystemsPage readOnly={readOnly} />} />
+            <Route path="/more" element={<MorePage readOnly={readOnly} />} />
+            <Route path="/preview" element={<PreviewPage />} />
+            <Route
+              path="/benefits"
+              element={
                 <ClassicIsland>
-                  <ChatPage />
+                  <BenefitsPage readOnly={readOnly} />
                 </ClassicIsland>
-              )
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              readOnly ? (
-                <Navigate to="/" replace />
-              ) : (
+              }
+            />
+            <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
+            <Route
+              path="/fitness/:view"
+              element={
                 <ClassicIsland>
-                  <SettingsPage />
+                  <FitnessPage readOnly={readOnly} />
                 </ClassicIsland>
-              )
-            }
-          />
-          <Route path="/glance" element={<Navigate to="/wall" replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+              }
+            />
+            <Route
+              path="/modes"
+              element={
+                <ClassicIsland>
+                  <ModesPage readOnly={readOnly} />
+                </ClassicIsland>
+              }
+            />
+            <Route
+              path="/chat"
+              element={
+                readOnly ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <ClassicIsland>
+                    <ChatPage />
+                  </ClassicIsland>
+                )
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                readOnly ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <ClassicIsland>
+                    <SettingsPage />
+                  </ClassicIsland>
+                )
+              }
+            />
+            <Route path="/glance" element={<Navigate to="/wall" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       <nav
         aria-label="Pages"

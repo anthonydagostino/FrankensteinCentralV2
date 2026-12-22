@@ -1,6 +1,6 @@
 # Efficiency audit
 
-What to change to make FrankensteinCentral smaller and faster, file by file. Written against version 2.8.1 (commit `0a615a8`). The audit itself changed no application code. The five bugs it found are fixed in 2.8.2, and line numbers refer to 2.8.1.
+What to change to make FrankensteinCentral smaller and faster, file by file. Written against version 2.8.1 (commit `0a615a8`). The audit itself changed no application code. The five bugs it found are fixed in 2.8.2, and line numbers refer to 2.8.1. [Suggested pull requests](#suggested-pull-requests) says which groups are done.
 
 ## The short answer
 
@@ -236,12 +236,12 @@ These came up while reading. All five are fixed in version 2.8.2, along with T-5
 
 Each one stands alone and can be merged separately.
 
-1. **Bugs:** BUG-1 (with R-11), BUG-2, BUG-3, BUG-4.
-2. **Faster tests:** T-1, T-2, T-3, T-10. First, because everything after it gets checked faster.
-3. **Smaller downloads:** S-1 to S-8.
+1. **Bugs:** BUG-1 (with R-11), BUG-2, BUG-3, BUG-4. **Done in 2.8.2.**
+2. **Faster tests:** T-1, T-2, T-3, T-10. First, because everything after it gets checked faster. **Done in 2.10.0.**
+3. **Smaller downloads:** S-1 to S-8. **Done in 2.10.0.** Measured in a browser with mock data, API calls included: login 1,057 to 118 kB, kiosk 1,196 to 152 kB, dashboard 5,280 to 305 kB until the globe is near the screen (which then adds 1,252 kB), new interface home 1,274 to 207 kB, new wall view 1,222 to 198 kB.
 4. **Kiosk and dashboard redraws:** P-1 to P-6, and F-1 since it touches the same files.
 5. **Backend stalls:** B-1, B-2, B-3, B-8, B-9.
-6. **Image:** T-5 to T-9.
+6. **Image:** T-5 to T-9. T-5 was done in 2.8.2.
 7. **One OAuth module:** R-1, R-2, F-3.
 8. **Small backend cleanups:** R-3 to R-18, with B-4 and B-6 in the same files.
 9. **Frontend cleanups:** F-2, F-4 to F-13.

@@ -1,7 +1,7 @@
 import { differenceInCalendarDays, endOfMonth } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import type {
-  BenefitsData,
+  BenefitsSummary,
   BriefData,
   CalEvent,
   CalendarData,
@@ -239,7 +239,7 @@ export interface ComingRow {
 /** Bills, expiring credits and the next trip in one list by date. Credits on one card with one expiry fold into a row. */
 export function comingUp(
   fin: FinanceSummary | null | undefined,
-  benefits: BenefitsData | null | undefined,
+  benefits: BenefitsSummary | null | undefined,
   trip: ReturnType<typeof nextTrip>,
   limit = 6,
 ): ComingRow[] {
@@ -247,7 +247,7 @@ export function comingUp(
   for (const b of (fin?.bills ?? []).filter((b) => !b.paid && b.days <= 14)) {
     rows.push({ key: `bill:${b.id}`, when: b.days, text: `${sentence(b.name)}, ${dollars(b.amount)}`, detail: daysWords(b.days), to: "/money" });
   }
-  const groups = new Map<string, NonNullable<BenefitsData["expiring_soon"]>>();
+  const groups = new Map<string, NonNullable<BenefitsSummary["expiring_soon"]>>();
   for (const c of benefits?.expiring_soon ?? []) {
     const k = `${c.card}:${c.days_left}`;
     groups.set(k, [...(groups.get(k) ?? []), c]);

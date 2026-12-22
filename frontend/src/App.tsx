@@ -1,5 +1,5 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { Suspense, lazy, useCallback, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError, sendJson } from "./api/client";
 import type { PublicConfig } from "./api/types";
@@ -11,17 +11,13 @@ import { readViewMode } from "./lib/glance";
 import { applyBackdrop } from "./lib/ui";
 import { useWide } from "./lib/useMedia";
 import { PrivacyProvider } from "./lib/privacy";
-import { BenefitsPage } from "./pages/Benefits";
-import { ChatPage } from "./pages/Chat";
-import { Dashboard } from "./pages/Dashboard";
-import { GlancePage } from "./pages/Glance";
-import { FitnessPage } from "./pages/Fitness";
-import { ModesPage } from "./pages/Modes";
 import { KioskFrame } from "./pages/Kiosk";
 import { LoginPage } from "./pages/Login";
-import { SettingsPage } from "./pages/Settings";
-import { NewShell } from "./ui/Shell";
+import { BenefitsPage, ChatPage, Dashboard, FitnessPage, GlancePage, ModesPage, SettingsPage } from "./pages/lazy";
 import { readUiChoice } from "./ui/lib/prefs";
+
+/** The new interface is its own download as well: the classic one, the kiosk and the login page never need it. */
+const NewShell = lazy(() => import("./ui/Shell").then((m) => ({ default: m.NewShell })));
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
@@ -70,7 +66,9 @@ function KioskGate() {
   return (
     <PrivacyProvider initial={config.data?.privacy.kiosk_hide_amounts ?? true}>
       <KioskFrame>
-        <GlancePage config={config.data} />
+        <Suspense fallback={<div className="p-8 text-ink-400">Starting kiosk</div>}>
+          <GlancePage config={config.data} />
+        </Suspense>
       </KioskFrame>
     </PrivacyProvider>
   );
@@ -100,22 +98,26 @@ function Shell() {
   if (readUiChoice() === "new") {
     return (
       <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
-        <NewShell config={cfg} readOnly={readOnly} />
+        <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
+          <NewShell config={cfg} readOnly={readOnly} />
+        </Suspense>
       </PrivacyProvider>
     );
   }
   const routes = (
-    <Routes>
-      <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
-      <Route path="/glance" element={<GlancePage config={cfg} />} />
-      <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
-      <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
-      <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
-      <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
-      <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
-      <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
+      <Routes>
+        <Route path="/" element={<HomeRoute config={cfg} readOnly={readOnly} />} />
+        <Route path="/glance" element={<GlancePage config={cfg} />} />
+        <Route path="/benefits" element={<BenefitsPage readOnly={readOnly} />} />
+        <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
+        <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
+        <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
+        <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
+        <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
   return (
     <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>

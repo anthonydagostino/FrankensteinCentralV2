@@ -1,4 +1,4 @@
-import type { BenefitOut, BenefitStatus } from "../api/types";
+import type { BenefitSummaryRow, BenefitStatus } from "../api/types";
 import type { ChipTone } from "../components/Bars";
 import { toNumber } from "./format";
 
@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<BenefitStatus, string> = {
 };
 
 /** Expiring soon first, then pending, unused, partial, used; ties broken by the larger remaining amount. */
-export function sortBenefits(list: BenefitOut[]): BenefitOut[] {
+export function sortBenefits<T extends BenefitSummaryRow>(list: T[]): T[] {
   return [...list].sort((a, b) => {
     const ca = a.current;
     const cb = b.current;

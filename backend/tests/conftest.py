@@ -4,6 +4,7 @@ import os
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -73,6 +74,16 @@ def benefit(result: dict, benefit_id: str) -> dict:
 
 def D(value) -> Decimal:
     return Decimal(str(value))
+
+
+@pytest.fixture(autouse=True)
+def no_retry_pause(monkeypatch):
+    """Retries still happen, without the real wait between them. Only integrations.base sees this asyncio."""
+
+    async def instant(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr("app.integrations.base.asyncio", SimpleNamespace(sleep=instant))
 
 
 FIXTURES = Path(__file__).resolve().parent.parent / "app" / "fixtures"

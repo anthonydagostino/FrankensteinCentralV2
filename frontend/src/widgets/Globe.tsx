@@ -19,6 +19,18 @@ const INPUT =
 const BUTTON =
   "inline-flex h-10 items-center gap-1 rounded-lg border border-ink-700 px-3 text-sm text-ink-300 hover:border-accent/50 hover:text-ink-200 disabled:opacity-40";
 
+/** True once the element is within a screen's reach, and it stays true: the globe is 600 kB nobody needs until they scroll to it. */
+function useNear(el: HTMLElement | null): boolean {
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (!el || near) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [el, near]);
+  return near;
+}
+
 function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
@@ -45,7 +57,7 @@ function useBox() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
-  return { setEl, width, height: Math.round(Math.min(Math.max(width * 0.7, 260), 460)) };
+  return { el, setEl, width, height: Math.round(Math.min(Math.max(width * 0.7, 260), 460)) };
 }
 
 const EMPTY: VisitInput = { place: "", region: null, country: "", country_code: null, lat: 0, lon: 0, started: null, ended: null, companions: "", notes: "" };
@@ -311,7 +323,8 @@ function Body({ data, readOnly }: { data: TripsData; readOnly: boolean }) {
   const [mode, setMode] = useState<"view" | "add" | "edit">("view");
   const [spot, setSpot] = useState<Spot | undefined>(undefined);
   const [pulse, setPulse] = useState<number | null>(null);
-  const { setEl, width, height } = useBox();
+  const { el, setEl, width, height } = useBox();
+  const near = useNear(el);
   const reducedMotion = useReducedMotion();
   const selected = useMemo(() => data.visits.find((v) => v.id === selectedId) ?? null, [data.visits, selectedId]);
   const select = (id: number | null) => {
@@ -339,7 +352,7 @@ function Body({ data, readOnly }: { data: TripsData; readOnly: boolean }) {
         <span className="hidden sm:inline">Drag to spin, scroll to zoom, click a pin, or click a spot to add one</span>
       </div>
       <div ref={setEl} className="relative overflow-hidden rounded-lg" style={{ height }} data-testid="globe-box">
-        {width > 0 && (
+        {near && width > 0 && (
           <Suspense fallback={<Skeleton className="h-full w-full rounded-full" />}>
             <GlobeScene
               visits={data.visits}

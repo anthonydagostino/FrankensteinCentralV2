@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import type { PublicConfig } from "../../api/types";
 import {
   useAttention,
-  useBenefits,
+  useBenefitsSummary,
   useBrief,
   useCalendar,
   useContainers,
@@ -54,7 +54,7 @@ export function HomePage({ config }: { config?: PublicConfig; readOnly: boolean 
   const withings = useWithings();
   const transit = useTransit();
   const subway = useSubway();
-  const benefits = useBenefits();
+  const benefits = useBenefitsSummary();
   const containers = useContainers();
   const vault = useVault();
   const probes = useProbes();

@@ -8,7 +8,7 @@ Self-hosted personal life dashboard for Anthony. `SPEC.md` is the source of trut
 - One container serves the API (`/api/*`) and the built SPA. Docker access only through `tecnativa/docker-socket-proxy`.
 
 ## Commands
-- Backend dev: `cd backend && uv sync && uv run python run.py` (or `pip install -e .[dev]`).
+- Backend dev: `cd backend && uv sync && uv run python run.py`.
 - Backend checks: `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app`.
 - Backend tests: `cd backend && uv run pytest`.
 - Frontend dev: `cd frontend && npm install && npm run dev` (proxies `/api` to port 8000).

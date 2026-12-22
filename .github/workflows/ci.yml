@@ -1,11 +1,12 @@
 name: CI
 
-# Tier 1 is the merge gate: deterministic checks on every push and pull request.
+# Tier 1 is the merge gate: deterministic checks on every pull request and on main.
+# Pushes to other branches are not checked until they have a pull request, so no commit runs everything twice.
 # Tier 2 (claude-review, last job) is advisory and runs only on pull requests after Tier 1 is green.
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
 

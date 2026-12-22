@@ -2,7 +2,7 @@ import type {
   BriefData,
   BriefItem,
   SubwayData,
-  BenefitsData,
+  BenefitsSummary,
   CalEvent,
   CalendarData,
   ContainersData,
@@ -89,7 +89,7 @@ export interface BenefitCardGlance {
 }
 
 /** Per card: how many current-period benefits are used, pending, or still open, plus what expires soonest. */
-export function benefitSummary(data: BenefitsData | null | undefined): BenefitCardGlance[] {
+export function benefitSummary(data: BenefitsSummary | null | undefined): BenefitCardGlance[] {
   if (!data) return [];
   return data.cards.map((card) => {
     const current = card.benefits.filter((b) => b.current);

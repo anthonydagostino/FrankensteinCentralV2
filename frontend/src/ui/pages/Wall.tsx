@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { PublicConfig } from "../../api/types";
-import { useAttention, useBenefits, useBrief, useCalendar, useFinance, useMode, useOura, useTraining, useTransit, useWeather } from "../../api/hooks";
+import { useAttention, useBenefitsSummary, useBrief, useCalendar, useFinance, useMode, useOura, useTraining, useTransit, useWeather } from "../../api/hooks";
 import { MODE_LABEL } from "../../lib/modes";
 import { useNow } from "../../lib/useNow";
 import { Money } from "../../components/Money";
@@ -25,7 +25,7 @@ export function WallPage({ config }: { config?: PublicConfig }) {
   const training = useTraining();
   const oura = useOura();
   const transit = useTransit();
-  const benefits = useBenefits();
+  const benefits = useBenefitsSummary();
   const mode = useMode();
   const cal = calendar.data?.data;
   const wx = weather.data?.data;
