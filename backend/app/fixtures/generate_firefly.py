@@ -158,6 +158,9 @@ def build() -> dict[str, Any]:
         add(dt(13), "deposit", "13.81", "WALMART PLUS CREDIT", src="American Express", dst=PLAT, category="Statement credit")
         add(dt(8), "withdrawal", "9.99", "UBER ONE MEMBERSHIP", src=PLAT, dst="Uber", category="Subscriptions")
         add(dt(11), "deposit", "9.99", "UBER ONE CREDIT", src="American Express", dst=PLAT, category="Statement credit")
+        # Uber rides: the Uber Cash comes off in the app, so the card only sees the rest; one month without a ride
+        if (y, mo) != (2026, 7):
+            add(dt(rnd.randint(3, 16)), "withdrawal", f"{rnd.uniform(14, 42):.2f}", "UBER *TRIP HELP.UBER.COM", src=GOLD, dst="Uber", category="Transport")
         # Platinum: everyday spend
         for _ in range(3):
             add(

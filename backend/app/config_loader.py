@@ -111,7 +111,7 @@ class DashboardConfig(StrictModel):
 # benefits.yaml
 # --------------------------------------------------------------------------
 Period = Literal["monthly", "quarterly", "semiannual", "annual", "multi_year"]
-Tracking = Literal["matched", "credits_only", "manual"]
+Tracking = Literal["matched", "credits_only", "manual", "inferred"]
 
 
 Amount = Annotated[Decimal, AfterValidator(money)]
@@ -141,6 +141,9 @@ class Benefit(StrictModel):
     purchase_patterns: Patterns = []
     purchase_exclude_patterns: Patterns = []
     credit_patterns: Patterns = []
+    # inferred benefits: a charge at the merchant on any account during the period counts the benefit as used
+    usage_patterns: Patterns = []
+    usage_exclude_patterns: Patterns = []
     notes: str = ""
 
     @field_validator("period_caps", mode="before")
@@ -163,6 +166,10 @@ class Benefit(StrictModel):
 
     def matches_credit(self, text: str) -> bool:
         return any(p.search(text) for p in self.credit_patterns)
+
+    def matches_usage(self, text: str) -> bool:
+        """A charge that shows the benefit was spent in the merchant's app (Uber Cash on a ride), on any account."""
+        return any(p.search(text) for p in self.usage_patterns) and not any(p.search(text) for p in self.usage_exclude_patterns)
 
 
 class BenefitsCatalog(StrictModel):

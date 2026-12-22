@@ -23,6 +23,11 @@ def attribute(benefit: Benefit, items: list[Classified]) -> None:
     refunds = sorted([c for c in items if c.kind == "merchant_refund" and c.benefit_id == benefit.id], key=lambda c: (c.date, c.journal_id))
     clawbacks = sorted([c for c in items if c.kind == "credit_clawback" and c.benefit_id == benefit.id], key=lambda c: (c.date, c.journal_id))
 
+    for u in items:
+        if u.kind == "usage" and u.benefit_id == benefit.id:
+            u.period_key = period_for(kind, u.date).key
+            u.attribution = "by_charge_date"
+
     for p in purchases:
         p.period_key = p.override_period_key or period_for(kind, p.date).key
         p.remaining_unmatched = p.amount
