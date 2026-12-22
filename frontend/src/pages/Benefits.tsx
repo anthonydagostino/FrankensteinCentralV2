@@ -473,9 +473,11 @@ function CardSection({ card, onOpen }: { card: BenefitsData["cards"][number]; on
 export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
   const q = useBenefits();
   const unclassified = useUnclassified();
-  const [open, setOpen] = useState<BenefitOut | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [wrong, setWrong] = useState<number | null>(null);
   const env = q.data;
+  // looked up on every render, so an open drawer follows the data after an override
+  const open = env?.data?.cards.flatMap((c) => c.benefits).find((b) => b.id === openId);
   const benefitsList = unclassified.data?.data?.benefits ?? [];
   const cardLabels: CardLabels = Object.fromEntries((env?.data?.cards ?? []).map((c) => [c.card, c.label]));
   const wrongItem = wrong !== null && open ? open.evidence.find((e) => e.journal_id === wrong) : null;
@@ -498,7 +500,7 @@ export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
           message="Benefits are computed from Firefly III transactions. Set these variables in .env and restart:"
         />
       )}
-      {env?.data && env.data.cards.map((card) => <CardSection key={card.card} card={card} onOpen={setOpen} />)}
+      {env?.data && env.data.cards.map((card) => <CardSection key={card.card} card={card} onOpen={(b) => setOpenId(b.id)} />)}
       {env?.data && <Unclassified readOnly={readOnly} cardLabels={cardLabels} />}
       {env?.data && (
         <section className={`${PANEL_CLASS} p-4`}>
@@ -513,7 +515,7 @@ export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
           </div>
         </section>
       )}
-      {open && <EvidenceDrawer b={open} onClose={() => setOpen(null)} onWrong={(id) => setWrong(id)} />}
+      {open && <EvidenceDrawer b={open} onClose={() => setOpenId(null)} onWrong={(id) => setWrong(id)} />}
       {wrongItem && <ReclassifyModal item={wrongItem} benefits={benefitsList} cardLabels={cardLabels} onClose={() => setWrong(null)} />}
     </main>
   );

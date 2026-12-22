@@ -6,6 +6,7 @@ import { useMode, useModeOverride } from "../api/hooks";
 import type { ModeName, OverrideUntil } from "../api/types";
 import { Modal } from "./Modal";
 import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, badgeText, defaultExpiry, modeTone, suggestionText } from "../lib/modes";
+import { formatDate } from "../lib/format";
 import { missingText } from "../lib/reactions";
 
 const TONE_CLASS: Record<string, string> = {
@@ -83,9 +84,7 @@ function ModeSheet({ onClose }: { onClose: () => void }) {
       <p className="text-sm text-ink-300">{badgeText(data)}</p>
       {missingText(data.reactions) && <p className="mt-0.5 text-xs text-ink-500">{missingText(data.reactions)}</p>}
       {data.next_change_at && data.source !== "manual" && (
-        <p className="mt-0.5 text-xs text-ink-500">
-          Next check: {new Date(data.next_change_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}
-        </p>
+        <p className="mt-0.5 text-xs text-ink-500">Next check: {formatDate(data.next_change_at, "EEE h:mm a")}</p>
       )}
       {data.suggestions.length > 0 && (
         <div className="mt-4">

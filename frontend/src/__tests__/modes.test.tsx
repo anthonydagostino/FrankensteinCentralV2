@@ -87,6 +87,17 @@ describe("mode helpers", () => {
   });
 });
 
+describe("mode times", () => {
+  it("are in New York time whatever the browser's zone is", () => {
+    // 9 PM in New York is already the next day in UTC, the zone CI runs in
+    const trip = { id: "t", title: "Train to Boston", start: "2027-01-15T21:00:00-05:00", end: "2027-01-15T22:00:00-05:00", all_day: false };
+    expect(suggestionText({ ...trip, mode: "WORK_TRAVEL", through: "2027-01-15" })).toBe("Train to Boston, Jan 15");
+    mount(mode({ source: "schedule", next_change_at: "2027-02-01T22:00:00Z" }));
+    fireEvent.click(screen.getByLabelText(/Life mode/));
+    expect(screen.getByText(/Next check: Mon 5:00 PM/)).toBeTruthy();
+  });
+});
+
 describe("ModeBadge", () => {
   afterEach(() => vi.unstubAllGlobals());
 
