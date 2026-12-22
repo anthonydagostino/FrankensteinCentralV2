@@ -27,6 +27,7 @@ from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
+from .services.modes.manager import ModeManager
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.trips import Trips
@@ -78,7 +79,9 @@ class AppState:
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
-    # ---- daily bank import (the importer is asked once a day; Firefly is re-read 90 seconds later)
+        # ---- daily bank import (the importer is asked once a day; Firefly is re-read 90 seconds later)
+        self.modes = ModeManager(self.db, spawn=self.spawn)
+
     def sync_configured(self) -> bool:
         s = self.settings
         integration = self.integrations.get("firefly")

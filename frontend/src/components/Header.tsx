@@ -9,6 +9,7 @@ import { useNow } from "../lib/useNow";
 import { useWide } from "../lib/useMedia";
 import { writeViewMode } from "../lib/glance";
 import { Clock } from "./Clock";
+import { ModeBadge } from "./ModeBadge";
 
 /**
  * The top bar. On a wide screen the sidebar carries the brand, the pages and the app links, so this is a thin strip:
@@ -45,6 +46,7 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
             {config?.features.mock_mode ? <span className="text-ink-500"> (mock data)</span> : ""}
           </div>
         )}
+        <ModeBadge readOnly={readOnly} />
         {!wide && (
           <nav className="order-last flex w-full items-center gap-1 sm:order-none sm:ml-4 sm:w-auto" aria-label="Pages">
             <NavLink to="/" end className={nav} onClick={() => writeViewMode("full")}>

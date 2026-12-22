@@ -38,6 +38,9 @@ import type {
   WithingsAuthStatus,
   WithingsData,
   LlmData,
+  ModeData,
+  OverrideUntil,
+  ModeName,
 } from "./types";
 
 const MIN = 60_000;
@@ -219,6 +222,31 @@ export function useBriefSend() {
     mutationFn: () => sendJson<{ ok: boolean; error: string | null }>("/api/brief/send", "POST"),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["brief"] }),
   });
+}
+
+export const useMode = () =>
+  useQuery<Envelope<ModeData>>({ queryKey: ["mode"], queryFn: () => getJson<Envelope<ModeData>>("/api/mode"), refetchInterval: 60_000 });
+
+export function useModeOverride() {
+  const qc = useQueryClient();
+  const settle = () => {
+    for (const queryKey of [["mode"], ["attention"], ["brief"]]) void qc.invalidateQueries({ queryKey });
+  };
+  const set = useMutation({
+    mutationFn: (body: { mode: ModeName; until?: OverrideUntil; date?: string }) => sendJson<Envelope<ModeData>>("/api/mode/override", "POST", body),
+    onSuccess: (env) => {
+      qc.setQueryData(["mode"], env);
+      settle();
+    },
+  });
+  const clear = useMutation({
+    mutationFn: () => sendJson<Envelope<ModeData>>("/api/mode/override", "DELETE"),
+    onSuccess: (env) => {
+      qc.setQueryData(["mode"], env);
+      settle();
+    },
+  });
+  return { set, clear };
 }
 
 export function useLogin() {

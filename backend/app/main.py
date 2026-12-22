@@ -37,6 +37,7 @@ from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
 from .routes import llm as llm_routes
+from .routes import modes as mode_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .routes import trips as trips_routes
@@ -105,6 +106,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ",".join(f"{n}:{'mock' if i.is_mocked() else ('live' if i.is_configured() else 'off')}" for n, i in state.integrations.items()),
     )
     await state.scheduler.start()
+    state.modes.evaluate("startup")
+    state.spawn(state.modes.loop())
     if state.sync_configured():
         state.spawn(state.sync_loop())
         log.info("daily bank import scheduled at %s local time", settings.firefly_sync_at)
@@ -134,6 +137,7 @@ app.include_router(oura_routes.router)
 app.include_router(withings_routes.router)
 app.include_router(fitness_routes.router)
 app.include_router(llm_routes.router)
+app.include_router(mode_routes.router)
 
 
 @app.exception_handler(Exception)
