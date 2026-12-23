@@ -46,6 +46,11 @@ cards:
     firefly_account_id: null
     annual_fee: 325
 
+cashback:                  # Discover 5% calendar (services/cashback.py)
+  firefly_account_match: "(?i)discover"   # regex on the Firefly account name
+  cap: 1500                                # combined purchases per quarter that earn 5%
+  calendar: {}                             # add or override quarters, e.g. {"2027Q2": [Restaurants, Wholesale clubs]}
+
 links:                     # quick launch tiles
   - { name: Firefly III, env_url: FIREFLY_VANITY_URL, icon: wallet }
   - { name: Plex, env_url: PLEX_PUBLIC_URL, icon: tv }

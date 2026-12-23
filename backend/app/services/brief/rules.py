@@ -349,6 +349,43 @@ def rule_training(w: World) -> dict[str, Any] | None:
     return action("training", "dumbbell", "warn" if t.streak_at_risk else "good", f"Lift: {session}", rest_of_day or None, *sources)
 
 
+# ------------------------------------------------------------------------- Discover 5%
+CASHBACK_NEW_QUARTER_DAYS = 7  # say which card to use for the first week of a quarter, then only when money goes elsewhere
+CASHBACK_DEADLINE_WARN_DAYS = 14
+
+
+def cashback_list(names: list[str]) -> str:
+    low = [n if n in ("Amazon", "Target") else n[0].lower() + n[1:] for n in names]
+    return low[0] if len(low) == 1 else ", ".join(low[:-1]) + " and " + low[-1]
+
+
+def rule_cashback(w: World) -> dict[str, Any] | None:
+    """Activating next quarter's categories is a one minute action; which card to reach for is a note, said in
+    the quarter's first week and whenever those categories are going on other cards."""
+    c = w.cashback
+    if c is None:
+        return None
+    if c.activate_label and c.activate_days is not None:
+        soon = c.activate_days <= CASHBACK_DEADLINE_WARN_DAYS
+        when = "today" if c.activate_days <= 0 else f"by {datetime.fromisoformat(c.activate_deadline or '').strftime('%b %-d')}"
+        return action(
+            "cashback",
+            "percent",
+            "warn" if soon else "info",
+            f"Activate Discover 5% for {c.activate_label}",
+            f"{cashback_list(c.activate_categories).capitalize()}; takes a minute at discover.com, {when}.",
+            "cashback",
+        )
+    if not c.categories or (c.day_of_quarter > CASHBACK_NEW_QUARTER_DAYS and c.elsewhere <= 0):
+        return None
+    detail = f"{money(c.spent)} of {money(c.cap)} at 5% so far this quarter."
+    if c.elsewhere > 0:
+        detail += f" {money(c.elsewhere)} in those categories went on other cards."
+    if not c.activated:
+        detail += " Not marked as activated here."
+    return note("cashback", "percent", "info", f"Use Discover for {cashback_list(c.categories)}", detail, "cashback")
+
+
 def rule_weigh(w: World) -> dict[str, Any] | None:
     t = w.training
     if t is None or t.weighed_today or t.trained_today or w.now_local.hour < 10 or w.evening:
@@ -544,5 +581,6 @@ RULES: tuple[Rule, ...] = (
     rule_bills,
     rule_stale_bank,
     rule_missing_credits,
+    rule_cashback,
     rule_weigh,
 )

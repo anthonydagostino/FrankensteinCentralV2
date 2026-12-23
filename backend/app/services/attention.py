@@ -10,6 +10,7 @@ from typing import Any
 from ..cache import Cache
 from ..util import local_tz as _local_tz
 from .body import health_signals, training_verdict
+from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
 from .scale import scale_insights
 
@@ -59,9 +60,26 @@ def build_attention(
     location: str | None = None,
     recurring: dict[str, Any] | None = None,
     fitness_settings: FitnessSettings | None = None,
+    cashback: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
+
+    # Discover 5%: a quarter whose activation window is open and whose button has not been pressed
+    quarter = needs_activation(cashback)
+    if quarter:
+        days = int(quarter["activation"]["days_to_deadline"])
+        cats = and_list([c["name"] for c in quarter["categories"]])
+        items.append(
+            _item(
+                "warning" if days <= DEADLINE_WARN_DAYS else "info",
+                "percent",
+                f"Activate Discover 5% for {quarter['label']}",
+                f"{cats[0].upper() + cats[1:]}. Takes a minute at discover.com; last day {quarter['activation']['deadline']}.",
+                "https://www.discover.com/credit-cards/cash-back/",
+                "cashback",
+            )
+        )
 
     # Weather alerts and badges
     weather = cache.data("weather") or {}

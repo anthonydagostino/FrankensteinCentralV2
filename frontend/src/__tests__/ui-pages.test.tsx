@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NewShell } from "../ui/Shell";
@@ -106,6 +106,53 @@ const ROUTES: Record<string, unknown> = {
         dismissable: false,
       },
     ],
+  }),
+  "/api/cashback": env("cashback", {
+    configured: true,
+    card: { id: "5", name: "Discover It" },
+    rate: "5",
+    quarter: {
+      key: "2026Q4",
+      label: "Q4 2026",
+      start: "2026-10-01",
+      end: "2026-12-31",
+      days_left: 9,
+      known: true,
+      categories: [
+        { name: "Entertainment", on_card: "0.00", elsewhere: "0.00" },
+        { name: "Restaurants", on_card: "40.00", elsewhere: "210.00" },
+        { name: "Utilities", on_card: "0.00", elsewhere: "180.00" },
+      ],
+      activation: { opens: "2026-09-01", deadline: "2026-12-14", open: false, days_to_deadline: -8, activated: true, activated_at: "2026-09-02T12:00:00Z" },
+      spent: "40.00",
+      cap: "1500.00",
+      cap_left: "1460.00",
+      cashback: "2.00",
+      elsewhere: "390.00",
+      elsewhere_missed: "15.60",
+      tip: "Use Discover for entertainment, restaurants and utilities",
+    },
+    next: {
+      key: "2027Q1",
+      label: "Q1 2027",
+      start: "2027-01-01",
+      end: "2027-03-31",
+      days_left: 99,
+      known: true,
+      categories: [
+        { name: "Grocery stores", on_card: "0.00", elsewhere: "0.00" },
+        { name: "Home improvement stores", on_card: "0.00", elsewhere: "0.00" },
+        { name: "Department stores", on_card: "0.00", elsewhere: "0.00" },
+      ],
+      activation: { opens: "2026-12-01", deadline: "2027-03-14", open: true, days_to_deadline: 82, activated: false, activated_at: null },
+      spent: "0.00",
+      cap: "1500.00",
+      cap_left: "1500.00",
+      cashback: "0.00",
+      elsewhere: "0.00",
+      elsewhere_missed: "0.00",
+      tip: "Use Discover for grocery stores, home improvement stores and department stores",
+    },
   }),
   "/api/finance/networth": env("networth", {
     days: 90,
@@ -230,6 +277,23 @@ describe("new interface", () => {
     expect(screen.getByRole("link", { name: "Life mode Office, open modes" })).toBeTruthy();
     // the day line has a text equivalent
     expect(screen.getByRole("list", { name: "Today on the day line" }).textContent).toContain("event: Team standup at 2:30 PM");
+  });
+
+  it("shows the Discover 5% quarter on the Money page and records activation with one tap", async () => {
+    mount("/money");
+    await screen.findByText("Discover 5%, Q4 2026");
+    expect(screen.getByText(/Use Discover for entertainment, restaurants and utilities until Dec 31/).textContent).toContain(
+      "$40 of $1,500 at 5% so far ($2 back); $390 in those categories went on other cards.",
+    );
+    expect(screen.getByText(/Q1 2027: grocery stores, home improvement stores and department stores/)).toBeTruthy();
+    const button = screen.getByRole("button", { name: "I activated Q1 2027" });
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: "Activated" })).toBeTruthy();
+    const calls = (fetch as unknown as { mock: { calls: [RequestInfo | URL, RequestInit | undefined][] } }).mock.calls;
+    await waitFor(() => expect(calls.some(([, init]) => init?.method === "POST")).toBe(true));
+    const post = calls.find(([, init]) => init?.method === "POST");
+    expect(String(post?.[0])).toContain("/api/cashback/activate");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ quarter: "2027Q1" });
   });
 
   it("shows a setup state, not a zero, for a tile with no data", async () => {

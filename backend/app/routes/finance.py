@@ -26,6 +26,27 @@ async def finance_networth(days: int = Query(90, ge=14, le=366), state: AppState
     return state.derived_envelope("networth", lambda: state.net_worth_history(days))
 
 
+@router.get("/cashback")
+async def cashback(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Discover 5% calendar: this quarter's categories and cap progress, the next quarter, and activation state."""
+    return state.derived_envelope("cashback", state.cashback)
+
+
+class ActivateBody(BaseModel):
+    quarter: str
+    activated: bool = True
+
+
+@router.post("/cashback/activate", dependencies=[Depends(require_write)])
+async def cashback_activate(body: ActivateBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Record that the quarter's categories were activated at Discover (or undo it)."""
+    try:
+        activated = state.set_cashback_activated(body.quarter, body.activated)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "activated": activated}
+
+
 @router.get("/finance/transactions")
 async def finance_transactions(limit: int = Query(15, ge=1, le=100), state: AppState = Depends(get_state)) -> dict[str, Any]:
     def build() -> dict[str, Any]:

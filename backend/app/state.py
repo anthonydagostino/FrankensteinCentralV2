@@ -23,6 +23,7 @@ from .services.benefits.engine import BenefitsEngine, strip_internal
 from .services.brief import brief_as_text, build_brief
 from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
+from .services.cashback import build as build_cashback
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
@@ -43,6 +44,7 @@ SYNC_LAST_KEY = "firefly_sync_last"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
+CASHBACK_KEY = "cashback_activated"  # {"2027Q1": iso timestamp}
 DISMISSED_KEEP_DAYS = 180  # a "got it" outlives anything the strip repeats; after this the entry is forgotten
 INTEREST_APY_KEY = "interest_apy_last"
 INTEREST_RETRY_SECONDS = 3600
@@ -322,6 +324,36 @@ class AppState:
         )
         return summary
 
+    # ---- Discover 5% calendar
+    def cashback_activated(self) -> dict[str, Any]:
+        stored = self.db.get_json(CASHBACK_KEY, dict) or {}
+        return {str(k): v for k, v in stored.items()}
+
+    def set_cashback_activated(self, quarter: str, activated: bool) -> dict[str, Any]:
+        quarter = quarter.upper()
+        if not (len(quarter) == 6 and quarter[:4].isdigit() and quarter[4] == "Q" and quarter[5] in "1234"):
+            raise ValueError(f"not a quarter: {quarter}")
+        stored = self.cashback_activated()
+        if activated:
+            stored[quarter] = iso(utcnow())
+        else:
+            stored.pop(quarter, None)
+        self.db.set_setting(CASHBACK_KEY, json.dumps(stored))
+        self._memo.pop("cashback", None)
+        return stored
+
+    def cashback(self) -> dict[str, Any] | None:
+        data = self.firefly_data()
+        if data is None:
+            return None
+        activated = self.cashback_activated()
+        result: dict[str, Any] = self._memoized(
+            "cashback",
+            (*self._firefly_key(), tuple(sorted(activated))),
+            lambda: build_cashback(self.config.cashback, data.get("accounts") or [], data.get("transactions") or [], today_local(), activated),
+        )
+        return result
+
     # ---- net worth over time
     def record_balances(self) -> None:
         """One balance row per account for today, replaced on every Firefly refresh so the day ends with its last reading."""
@@ -445,7 +477,8 @@ class AppState:
         benefits = self._safe("benefits", self.benefits_public)
         finance = self._safe("finance", self.finance_summary)
         recurring = self._safe("recurring", self.recurring)
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
+        cashback = self._safe("cashback", self.cashback)
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback)
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 
@@ -482,7 +515,15 @@ class AppState:
         finance = self._safe("finance", self.finance_summary)
         now = utcnow()
         return build_brief(
-            self.cache, finance, benefits, self.attention(location), now, location, self.settings.brief_commute_min, reactions=self.modes.reaction()
+            self.cache,
+            finance,
+            benefits,
+            self.attention(location),
+            now,
+            location,
+            self.settings.brief_commute_min,
+            reactions=self.modes.reaction(),
+            cashback=self._safe("cashback", self.cashback),
         )
 
     # ---- the morning push (ntfy)
