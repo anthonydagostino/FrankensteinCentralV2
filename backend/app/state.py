@@ -33,6 +33,7 @@ from .services.modes.manager import ModeManager
 from .services.modes.reactions import filter_attention, is_urgent
 from .services.networth import history as networth_history
 from .services.networth import snapshot_rows
+from .services.plans import Plans
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.trips import Trips
@@ -111,16 +112,29 @@ class AppState:
         self._memo: dict[str, tuple[tuple[Any, ...], Any]] = {}  # view name -> (key it was computed for, value)
         self.bucket = BucketList(db)
         self.trips = Trips(db, settings)
+        self.plans = Plans(db, settings)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
         # ---- daily bank import (the importer is asked once a day; Firefly is re-read 90 seconds later)
         self.modes = ModeManager(
             self.db,
-            calendar=lambda: calendar_tags.from_cache(self.cache, self.modes.settings()),
+            calendar=self._mode_calendar,
             suggestions=lambda now: calendar_tags.suggestions_from_cache(self.cache, self.modes.settings(), now),
             spawn=self.spawn,
         )
+
+    def _mode_calendar(self) -> tuple[list[Any], bool]:
+        """Tagged calendar events plus every planned trip, as the mode engine's calendar input."""
+        events, stale = calendar_tags.from_cache(self.cache, self.modes.settings())
+        return sorted([*events, *self.plans.calendar_modes()], key=lambda c: c.start), stale
+
+    async def warm_trip_weather(self) -> None:
+        """Scheduler hook after each weather refresh: the destination forecast for the next trip stays fresh for the brief."""
+        try:
+            await self.plans.view(utcnow())
+        except Exception as exc:
+            log.warning("trip weather failed: %s", exc.__class__.__name__)
 
     def sync_configured(self) -> bool:
         s = self.settings
@@ -478,7 +492,8 @@ class AppState:
         finance = self._safe("finance", self.finance_summary)
         recurring = self._safe("recurring", self.recurring)
         cashback = self._safe("cashback", self.cashback)
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback)
+        trip = self._safe("plans", self.plans.next_trip)
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip)
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 
@@ -524,6 +539,7 @@ class AppState:
             self.settings.brief_commute_min,
             reactions=self.modes.reaction(),
             cashback=self._safe("cashback", self.cashback),
+            trip=self._safe("plans", lambda: (self.plans.summary() or {}).get("next")),
         )
 
     # ---- the morning push (ntfy)

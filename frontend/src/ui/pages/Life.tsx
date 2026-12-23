@@ -1,7 +1,7 @@
-import { CalendarDays, CloudSun, Film, Globe2, TrainFront, Video } from "lucide-react";
+import { CalendarDays, CloudSun, Film, Globe2, Luggage, TrainFront, Video } from "lucide-react";
 import { Suspense, lazy } from "react";
 import type { PublicConfig } from "../../api/types";
-import { useCalendar, usePlex, useSubway, useTransit, useWeather } from "../../api/hooks";
+import { useCalendar, usePlans, usePlex, useSubway, useTransit, useWeather } from "../../api/hooks";
 import { dayRows, freeLabel } from "../../lib/calendar";
 import { useNow } from "../../lib/useNow";
 import { ClassicIsland } from "../components/ClassicIsland";
@@ -10,9 +10,12 @@ import { Bars } from "../components/Charts";
 import { Tile } from "../components/Tile";
 import { readEnvelope } from "../lib/tile";
 import { clock } from "../lib/words";
+import { KIND_LABEL, homeLine, tripDates, tripHeadline } from "../../lib/plans";
+import { formatDateOnly } from "../../lib/format";
 
 const GlobeWidget = lazy(() => import("../../widgets/Globe").then((m) => ({ default: m.GlobeWidget })));
 const BucketWidget = lazy(() => import("../../widgets/Bucket").then((m) => ({ default: m.BucketWidget })));
+const TripWidget = lazy(() => import("../../widgets/Trip").then((m) => ({ default: m.TripWidget })));
 
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" });
 
@@ -24,7 +27,10 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const transit = useTransit();
   const subway = useSubway();
   const plex = usePlex();
+  const plans = usePlans();
   const cal = calendar.data?.data;
+  const trip = plans.data?.data?.next ?? null;
+  const tripRead = readEnvelope(plans, { now, empty: !trip });
   const wx = weather.data?.data;
   const tr = transit.data?.data;
   const sub = subway.data?.data;
@@ -39,6 +45,37 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
     <div className="space-y-6 pt-2">
       <SectionTitle>Life</SectionTitle>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-start">
+        {trip && (
+          <Tile
+            title="Trip"
+            area="travel"
+            icon={Luggage}
+            state={tripRead.state}
+            problem={tripRead.problem}
+            updatedAt={tripRead.updatedAt}
+            now={now}
+            span={12}
+            answer={tripHeadline(trip)}
+            context={`${KIND_LABEL[trip.kind]}, ${tripDates(trip)}. ${
+              trip.packing.total - trip.packing.packed === 0 ? "All packed." : `${trip.packing.total - trip.packing.packed} of ${trip.packing.total} to pack.`
+            } ${trip.status === "away" || trip.back ? homeLine(trip) + "." : trip.depart || ""}`.trim()}
+          >
+            {trip.weather && trip.weather.daily.length > 0 && (
+              <ul className="scroll-x mt-3 flex gap-2 overflow-x-auto" aria-label={`Weather in ${trip.place}`}>
+                {trip.weather.daily.map((d) => (
+                  <li key={d.date} className="min-w-[72px] shrink-0 rounded-control bg-raised px-2 py-1.5 text-center">
+                    <p className="text-small text-txt2">{formatDateOnly(d.date, "EEE d")}</p>
+                    <p className="text-body tabular-nums text-txt">
+                      {d.hi === null ? "--" : `${Math.round(d.hi)}°`}
+                      <span className="text-txt2"> / {d.lo === null ? "--" : `${Math.round(d.lo)}°`}</span>
+                    </p>
+                    <p className="truncate text-small text-txt2">{d.pop >= 40 ? `${d.pop}% rain` : d.label}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Tile>
+        )}
         <Tile
           title="This week"
           area="schedule"
@@ -205,9 +242,14 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
       </div>
       <section aria-labelledby="places-title">
         <SectionTitle id="places-title" note={<Globe2 aria-hidden className="inline h-4 w-4" />}>
-          Places and the list
+          Trips, places and the list
         </SectionTitle>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ClassicIsland>
+            <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
+              <TripWidget readOnly={readOnly} />
+            </Suspense>
+          </ClassicIsland>
           <ClassicIsland>
             <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
               <GlobeWidget readOnly={readOnly} />

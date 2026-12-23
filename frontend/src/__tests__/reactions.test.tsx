@@ -76,6 +76,7 @@ describe("Dashboard follows the mode's row", () => {
         mode: "SICK",
         tiles: ["attention", "brief", "calendar"],
         hidden: [
+          "trip",
           "weather",
           "subway",
           "finance",

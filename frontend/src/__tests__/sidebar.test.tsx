@@ -100,6 +100,7 @@ describe("Sidebar under a life mode", () => {
       mode: "SICK",
       tiles: ["attention", "brief", "calendar"],
       hidden: [
+        "trip",
         "weather",
         "subway",
         "finance",

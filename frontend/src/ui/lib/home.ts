@@ -7,6 +7,7 @@ import type {
   CalendarData,
   FinanceSummary,
   OuraData,
+  PlannedTrip,
   TrainingData,
   TransitData,
   WeatherData,
@@ -209,12 +210,30 @@ export function trainsGlance(transit: TransitData | null | undefined, disruption
   return { answer, context: parts.join(". "), warn: next.some((d) => d.state === "delayed") || disruptions > 0 };
 }
 
-/** A flight or trip on the calendar within the window, for the trip tile and the coming-up list. */
-export function nextTrip(
-  calendar: CalendarData | null | undefined,
-  now: Date,
-  withinDays = 14,
-): { title: string; start: Date; location: string | null; days: number } | null {
+export interface TripGlance {
+  title: string;
+  start: Date;
+  location: string | null;
+  days: number;
+  /** Set when the trip is a planned one (the Life page's Trip card): items still to pack and where it is. */
+  packLeft?: number;
+  place?: string;
+  away?: boolean;
+}
+
+/** The planned trip first (it knows packing and the place), else a flight or trip on the calendar within the window. */
+export function nextTrip(calendar: CalendarData | null | undefined, now: Date, withinDays = 14, planned?: PlannedTrip | null): TripGlance | null {
+  if (planned && planned.status !== "past" && planned.days_until <= withinDays) {
+    return {
+      title: planned.name,
+      start: new Date(`${planned.starts}T00:00:00`),
+      location: planned.place,
+      days: Math.max(planned.days_until, 0),
+      packLeft: planned.packing.total - planned.packing.packed,
+      place: planned.place,
+      away: planned.status === "away",
+    };
+  }
   for (const day of calendar?.days ?? []) {
     for (const ev of day.events) {
       if (eventKind(ev) !== "travel") continue;
@@ -274,6 +293,12 @@ export function comingUp(
     }
   }
   if (trip)
-    rows.push({ key: "trip", when: trip.days, text: trip.title, detail: `${daysWords(trip.days)}${trip.location ? `, ${trip.location}` : ""}`, to: "/life" });
+    rows.push({
+      key: "trip",
+      when: trip.days,
+      text: trip.packLeft ? `${trip.title}, ${trip.packLeft} to pack` : trip.title,
+      detail: `${daysWords(trip.days)}${trip.location && trip.location !== trip.title ? `, ${trip.location}` : ""}`,
+      to: "/life",
+    });
   return rows.sort((a, b) => a.when - b.when).slice(0, limit);
 }

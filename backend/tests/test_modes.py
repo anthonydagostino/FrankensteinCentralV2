@@ -682,13 +682,12 @@ def test_reaction_defaults_follow_the_spec_and_list_what_is_not_built():
     assert "subway" in wfh["hidden"] and "subway" not in wfh["tiles"] and wfh["missing"] == ["lunch"] and wfh["workout_hint"] == "midday"
     assert "commute" in wfh["brief_drop"] and "subway" in wfh["brief_drop"]
     travel = resolve("WORK_TRAVEL", DEFAULTS)
-    assert (
-        travel["missing"] == ["expenses", "packing", "trip"] and travel["tiles"][:3] == ["cards", "calendar", "weather"] and travel["workout_hint"] == "hotel"
-    )
+    # the trip tile holds the packing list, the bag list, the return leg and the weather there (planned trips)
+    assert travel["missing"] == ["expenses"] and travel["tiles"][:4] == ["trip", "cards", "calendar", "weather"] and travel["workout_hint"] == "hotel"
     away = resolve("WEEKEND_AWAY", DEFAULTS)
-    assert away["missing"] == ["bag list", "return travel", "weather there"] and away["notification_level"] == "important"
+    assert away["missing"] == [] and away["tiles"][:3] == ["trip", "weather", "calendar"] and away["notification_level"] == "important"
     vacation = resolve("VACATION", DEFAULTS)
-    assert vacation["notification_level"] == "urgent" and vacation["tiles"][:2] == ["finance", "weather"] and "training" in vacation["hidden"]
+    assert vacation["notification_level"] == "urgent" and vacation["tiles"][:3] == ["trip", "finance", "weather"] and "training" in vacation["hidden"]
     sick = resolve("SICK", DEFAULTS)
     assert sick["tiles"] == ["attention", "brief", "calendar"] and sick["workout_hint"] == "paused" and sick["notification_level"] == "urgent"
     home = resolve("HOME", DEFAULTS)

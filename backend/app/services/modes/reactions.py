@@ -32,6 +32,7 @@ KNOWN_TILES: tuple[str, ...] = (
     "fitness",
     "oura",
     "withings",
+    "trip",
     "globe",
     "plex",
     "bucket",
@@ -40,7 +41,18 @@ KNOWN_TILES: tuple[str, ...] = (
     "health",
 )
 # what the spec calls a tile and what it is here
-ALIASES: dict[str, str] = {"commute": "subway", "budget": "finance", "urgent alerts": "attention", "evening workout": "training", "midday workout": "training"}
+ALIASES: dict[str, str] = {
+    "commute": "subway",
+    "budget": "finance",
+    "urgent alerts": "attention",
+    "evening workout": "training",
+    "midday workout": "training",
+    # the trip tile carries the packing list, the return leg and the weather there
+    "packing": "trip",
+    "bag list": "trip",
+    "return travel": "trip",
+    "weather there": "trip",
+}
 
 NotificationLevel = Literal["all", "important", "urgent"]
 WorkoutHint = Literal["normal", "evening", "midday", "hotel", "paused"]
@@ -125,6 +137,7 @@ DEFAULTS: dict[Mode, Reaction] = {
             "fitness",
             "oura",
             "withings",
+            "trip",
             "globe",
             "plex",
             "bucket",
@@ -197,7 +210,7 @@ def resolve(mode: Mode, table: dict[Mode, Reaction]) -> dict[str, Any]:
     wanted = [canonical(t) for t in r.tiles]
     hidden = {canonical(t) for t in r.hidden}
     missing = sorted({t for t in wanted if t not in KNOWN_TILES})
-    first = [t for t in wanted if t in KNOWN_TILES and t not in hidden]
+    first = list(dict.fromkeys(t for t in wanted if t in KNOWN_TILES and t not in hidden))
     rest = [t for t in KNOWN_TILES if t not in first and t not in hidden]
     return {
         "mode": mode,
