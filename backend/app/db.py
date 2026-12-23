@@ -40,6 +40,15 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+CREATE TABLE IF NOT EXISTS balance_snapshots (
+  date TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  name TEXT,
+  type TEXT,
+  balance TEXT NOT NULL,
+  include INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (date, account_id)
+);
 CREATE TABLE IF NOT EXISTS bucket_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,

@@ -97,6 +97,18 @@ const ROUTES: Record<string, unknown> = {
       { severity: "critical", icon: "box", title: "pihole is exited", detail: "Exited (1) 40 minutes ago", link: null, source: "containers", time: null },
     ],
   }),
+  "/api/finance/networth": env("networth", {
+    days: 90,
+    series: [
+      { date: "2026-12-20", net_worth: "5000.00", assets: "20000.00", liabilities: "15000.00" },
+      { date: "2026-12-21", net_worth: "5200.00", assets: "20200.00", liabilities: "15000.00" },
+      { date: "2026-12-22", net_worth: "5375.00", assets: "20375.00", liabilities: "15000.00" },
+    ],
+    change_7d: "375.00",
+    change_30d: "1100.00",
+    change_mtd: "420.00",
+    snapshot_days: 3,
+  }),
   "/api/finance/summary": env("finance", {
     currency: "USD",
     firefly_version: null,
