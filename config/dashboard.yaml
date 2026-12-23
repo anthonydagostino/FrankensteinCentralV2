@@ -68,3 +68,20 @@ ui:
   theme: dark
   accent: "#4ade80"        # "Frankenstein green"
   kiosk_rotate_seconds: 0  # 0 means no page rotation
+
+trips:                     # planned trips added once on startup (services/plans.py); edit or delete them on the dashboard after that
+  - key: dc-indoc-2027-01
+    name: DC indoc
+    place: Washington
+    region: District of Columbia
+    country: United States
+    country_code: US
+    lat: 38.9072
+    lon: -77.0369
+    starts: 2027-01-24
+    ends: 2027-01-29
+    kind: work
+    depart: "Amtrak 1:55 PM from Moynihan Train Hall, check-in after 4 PM"
+    back: "Amtrak 8:02 PM from Union Station, lands Moynihan"
+    notes: "The Watergate Hotel, 2650 Virginia Ave NW, 1-202-827-1600. Deluxe king, river view, 6 nights, checkout Sat until 11 AM. Indoc starts Monday 9 AM."
+    items: [Laptop bag, Train tickets on the phone, Hotel confirmation]

@@ -9,6 +9,7 @@ home, with nothing to put on the calendar. Rows live in SQLite (planned_trips, t
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -33,6 +34,7 @@ PACKING: dict[str, list[str]] = {
 }
 COLUMNS = ("name", "place", "region", "country", "country_code", "lat", "lon", "starts", "ends", "kind", "depart", "back", "notes")
 SEEDED_KEY = "plans_seeded"
+CONFIG_KEYS = "plans_config_keys"  # the config trips already added, so an edit or a delete on the dashboard sticks
 WEATHER_TTL = timedelta(hours=1)
 PACK_WINDOW_DAYS = 2  # the brief and the strip ask about packing this many days before departure
 
@@ -118,6 +120,28 @@ class Plans:
         self._weather_cache: dict[int, tuple[datetime, dict[str, Any]]] = {}
         if settings.is_mocked("trips"):
             self.seed_demo()
+
+    def seed_config(self, trips: list[Any]) -> list[dict[str, Any]]:
+        """Add each trip from config/dashboard.yaml the first time its key is seen; never twice, never after a delete."""
+        done = set(self.db.get_json(CONFIG_KEYS, list) or [])
+        added = []
+        for t in trips:
+            if t.key in done:
+                continue
+            body = {c: getattr(t, c) for c in COLUMNS}
+            body["starts"], body["ends"] = t.starts.isoformat(), t.ends.isoformat()
+            try:
+                trip = self.add(body)
+            except ValueError as exc:
+                log.warning("config trip %s skipped: %s", t.key, exc)
+                continue
+            for item in t.items:
+                self.add_item(trip["id"], item)
+            done.add(t.key)
+            added.append(self.get(trip["id"]))
+            log.info("planned trip %s added from config", t.key)
+        self.db.set_setting(CONFIG_KEYS, json.dumps(sorted(done)))
+        return added
 
     def seed_demo(self) -> None:
         if self.db.get_setting(SEEDED_KEY):
