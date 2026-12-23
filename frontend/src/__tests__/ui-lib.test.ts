@@ -82,6 +82,8 @@ describe("needs you", () => {
     link: null,
     source: "finance",
     time: null,
+    id: "i1",
+    dismissable: true,
     ...over,
   });
   const action = (over: Partial<BriefItem>): BriefItem => ({

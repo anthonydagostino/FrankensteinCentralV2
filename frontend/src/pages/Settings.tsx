@@ -1,4 +1,14 @@
-import { useDisconnect, useProviderAuth, usePublicConfig, useSaveSettings, useSettings, useStatus, type Provider } from "../api/hooks";
+import {
+  useAttention,
+  useDisconnect,
+  useProviderAuth,
+  usePublicConfig,
+  useRestoreAttention,
+  useSaveSettings,
+  useSettings,
+  useStatus,
+  type Provider,
+} from "../api/hooks";
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "../components/Bars";
 import { StatusDot } from "../components/Card";
@@ -58,6 +68,30 @@ function ProviderSection(props: { provider: Provider; label: string; title: stri
         </div>
       )}
     </section>
+  );
+}
+
+/** The chips the user said "got it" to, with one button that brings every one of them back. */
+function HiddenChips() {
+  const attention = useAttention();
+  const restore = useRestoreAttention();
+  const count = attention.data?.data?.dismissed ?? 0;
+  return (
+    <div className="text-xs text-ink-400">
+      Hidden alerts
+      <p className="mt-1 text-sm text-ink-200">
+        {count === 0 ? 'None. A chip\'s "got it" hides it until it says something new.' : `${count} hidden with "got it".`}
+      </p>
+      {count > 0 && (
+        <button
+          type="button"
+          onClick={() => restore.mutate()}
+          className={`mt-2 h-10 rounded-lg border border-ink-700 bg-ink-900/60 px-3 text-xs text-ink-300 hover:bg-ink-700 ${restore.isSuccess ? "confirm-pulse" : ""}`}
+        >
+          Show them again
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -147,6 +181,7 @@ export function SettingsPage() {
               Kiosk amounts are {cfg?.privacy.kiosk_hide_amounts ? "blurred" : "visible"} (config/dashboard.yaml, finance.kiosk_hide_amounts).
             </p>
           </div>
+          <HiddenChips />
         </div>
       </section>
 

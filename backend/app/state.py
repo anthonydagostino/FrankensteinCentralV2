@@ -18,7 +18,7 @@ from .db import Database
 from .integrations.firefly import trigger_importer
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
-from .services.attention import build_attention
+from .services.attention import build_attention, without_dismissed
 from .services.benefits.engine import BenefitsEngine, strip_internal
 from .services.brief import brief_as_text, build_brief
 from .services.bucket import BucketList
@@ -40,6 +40,8 @@ from .version import VERSION
 SYNC_LAST_KEY = "firefly_sync_last"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
+DISMISSED_KEY = "attention_dismissed"
+DISMISSED_KEEP_DAYS = 180  # a "got it" outlives anything the strip repeats; after this the entry is forgotten
 INTEREST_APY_KEY = "interest_apy_last"
 INTEREST_RETRY_SECONDS = 3600
 
@@ -411,12 +413,41 @@ class AppState:
             return None
 
     def attention(self, location: str | None = None) -> list[dict[str, Any]]:
-        """Items for the attention strip, built only from cached data so it never calls out."""
+        """Items for the attention strip, built only from cached data so it never calls out. What the user has
+        said "got it" to is left out here, so the brief, the push and every view agree."""
         benefits = self._safe("benefits", self.benefits_public)
         finance = self._safe("finance", self.finance_summary)
         recurring = self._safe("recurring", self.recurring)
         items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings())
+        items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
+
+    def attention_view(self, location: str | None = None) -> dict[str, Any]:
+        return {"items": self.attention(location), "dismissed": len(self.dismissed_attention())}
+
+    # ---- "got it": chips the user has waved away
+    def dismissed_attention(self) -> dict[str, dict[str, Any]]:
+        stored = self.db.get_json(DISMISSED_KEY, dict) or {}
+        cutoff = iso(utcnow() - timedelta(days=DISMISSED_KEEP_DAYS)) or ""
+        return {k: v for k, v in stored.items() if isinstance(v, dict) and str(v.get("at") or "") >= cutoff}
+
+    def dismiss_attention(self, item_id: str, location: str | None = None) -> dict[str, Any]:
+        """Hide one chip. Only an item the strip is showing right now can be dismissed, and never a critical one."""
+        match = next((i for i in self.attention(location) if i["id"] == item_id), None)
+        if match is None:
+            raise KeyError(item_id)
+        if not match["dismissable"]:
+            raise ValueError("a critical item cannot be dismissed")
+        stored = self.dismissed_attention()
+        stored[item_id] = {"at": iso(utcnow()), "title": match["title"], "source": match["source"]}
+        self.db.set_setting(DISMISSED_KEY, json.dumps(stored))
+        return stored[item_id]
+
+    def restore_attention(self) -> int:
+        """Bring every dismissed chip back."""
+        count = len(self.dismissed_attention())
+        self.db.set_setting(DISMISSED_KEY, "{}")
+        return count
 
     def brief(self, location: str | None = None) -> dict[str, Any]:
         """The daily brief, built from cached data only."""

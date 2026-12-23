@@ -36,6 +36,7 @@ const NEEDS: Need[] = [
     title: "Pi-hole stopped 40 minutes ago",
     detail: "DNS on the house runs through it",
     action: { label: "Restart", to: "/systems" },
+    dismissId: null,
   },
   {
     key: "b",
@@ -43,8 +44,9 @@ const NEEDS: Need[] = [
     title: "$300 hotel credit expires in 9 days",
     detail: "Amex Platinum, second half of the year",
     action: { label: "Open benefits", to: "/benefits" },
+    dismissId: null,
   },
-  { key: "c", level: "info", title: "Netflix went up to $17.99", detail: "Was $15.49 a month", action: { label: "See charges", to: "/money" } },
+  { key: "c", level: "info", title: "Netflix went up to $17.99", detail: "Was $15.49 a month", action: { label: "See charges", to: "/money" }, dismissId: "c" },
 ];
 
 /** Every component in every state, in the current theme, so a phase can be checked by eye and by the accessibility run. */

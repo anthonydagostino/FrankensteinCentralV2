@@ -1,5 +1,5 @@
 import { BedDouble, CalendarClock, CloudSun, Dumbbell, Plane, Scale, TrainFront, Wallet } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PublicConfig } from "../../api/types";
 import {
@@ -8,6 +8,7 @@ import {
   useBrief,
   useCalendar,
   useContainers,
+  useDismissAttention,
   useFinance,
   useMode,
   useOura,
@@ -41,7 +42,7 @@ function raise(base: TileState, level: "warning" | "urgent" | null): TileState {
 }
 
 /** Home: the day line and the sentence, Needs you, Today, Coming up, Systems. The first three never move; modes reorder the rest. */
-export function HomePage({ config }: { config?: PublicConfig; readOnly: boolean }) {
+export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly: boolean }) {
   const now = useNow(30_000);
   const location = config?.selected_location;
   const calendar = useCalendar(14);
@@ -81,7 +82,16 @@ export function HomePage({ config }: { config?: PublicConfig; readOnly: boolean 
         ? `${cal.next_event.title} at ${cal.next_event.location}`
         : null;
 
-  const needs = pickNeeds(attention.data?.data?.items, br?.actions);
+  const dismiss = useDismissAttention();
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  const needs = pickNeeds(
+    attention.data?.data?.items?.filter((it) => !gone.has(it.id)),
+    br?.actions,
+  );
+  const gotIt = (id: string) => {
+    setGone((prev) => new Set(prev).add(id));
+    dismiss.mutate({ id, location });
+  };
   const needsLoading = attention.isLoading && brief.isLoading;
 
   const money = moneyGlance(fin, now);
@@ -271,7 +281,7 @@ export function HomePage({ config }: { config?: PublicConfig; readOnly: boolean 
         mode={modeData ? MODE_LABEL[modeData.mode] : null}
       />
 
-      <NeedsYou items={needs} loading={needsLoading} />
+      <NeedsYou items={needs} loading={needsLoading} onDismiss={readOnly ? undefined : gotIt} />
 
       <section aria-labelledby="today-title">
         <SectionTitle id="today-title">Today</SectionTitle>

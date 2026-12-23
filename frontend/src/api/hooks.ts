@@ -179,6 +179,9 @@ export const useSaveFitnessSettings = () => useSend<Partial<FitnessSettings>, Fi
 export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT", "/api/fitness/muscle-map", FITNESS_KEYS);
 export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
 export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
+/** "Got it": hide one attention chip until it says something new. The brief reads the same list, so it refetches too. */
+export const useDismissAttention = () => useSend<{ id: string; location?: string }>("POST", "/api/attention/dismiss", [["attention"], ["brief"]]);
+export const useRestoreAttention = () => useSend("POST", "/api/attention/restore", [["attention"], ["brief"]]);
 
 export function useFinanceSync() {
   const qc = useQueryClient();

@@ -225,3 +225,21 @@ def test_version_comes_from_the_version_file_and_is_reported(client):
     assert client.get("/api/health").json()["version"] == expected  # no login needed: a curl at the box answers "what is deployed"
     client.post("/api/auth/login", json={"password": "x"})
     assert client.get("/api/config/public").json()["version"] == expected
+
+
+def test_got_it_hides_a_chip_until_it_says_something_new_and_never_a_critical_one(client):
+    client.post("/api/auth/login", json={"password": "x"})
+    data = client.get("/api/attention").json()["data"]
+    assert data["dismissed"] == 0 and all("id" in i and "dismissable" in i for i in data["items"])
+    plain = next(i for i in data["items"] if i["dismissable"])
+    critical = next((i for i in data["items"] if not i["dismissable"]), None)
+    # hidden on the strip and in the brief's view of it; the count says so
+    assert client.post("/api/attention/dismiss", json={"id": plain["id"]}).json() == {"ok": True, "dismissed": 1}
+    after = client.get("/api/attention").json()["data"]
+    assert after["dismissed"] == 1 and plain["id"] not in {i["id"] for i in after["items"]}
+    assert client.post("/api/attention/dismiss", json={"id": plain["id"]}).status_code == 404  # not on the strip any more
+    assert client.post("/api/attention/dismiss", json={"id": "nope"}).status_code == 404
+    if critical is not None:
+        assert client.post("/api/attention/dismiss", json={"id": critical["id"]}).status_code == 400
+    assert client.post("/api/attention/restore").json() == {"ok": True, "restored": 1, "dismissed": 0}
+    assert plain["id"] in {i["id"] for i in client.get("/api/attention").json()["data"]["items"]}

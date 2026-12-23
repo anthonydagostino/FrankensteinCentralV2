@@ -730,6 +730,8 @@ export interface ProbesData {
   checked_at: string;
 }
 export interface AttentionItem {
+  /** Stable for the same source and title, so a "got it" outlives the next rebuild. */
+  id: string;
   severity: "critical" | "warning" | "info";
   icon: string;
   title: string;
@@ -737,9 +739,13 @@ export interface AttentionItem {
   link: string | null;
   source: string;
   time: string | null;
+  /** False for a critical item: something broken is fixed, not waved away. */
+  dismissable: boolean;
 }
 export interface AttentionData {
   items: AttentionItem[];
+  /** How many chips the user has said "got it" to (Settings brings them back). */
+  dismissed: number;
 }
 
 // ---- config, status, settings
