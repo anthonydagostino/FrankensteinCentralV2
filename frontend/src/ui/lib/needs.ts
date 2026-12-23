@@ -8,6 +8,8 @@ export interface Need {
   title: string;
   detail: string | null;
   action: { label: string; to: string; external?: boolean } | null;
+  /** The attention item to dismiss with "got it", when the need is a chip that may be waved away. */
+  dismissId: string | null;
 }
 
 const LEVEL_RANK: Record<NeedLevel, number> = { urgent: 0, warning: 1, info: 2 };
@@ -74,6 +76,7 @@ export function pickNeeds(attention: AttentionItem[] | undefined, actions: Brief
       title: credits ?? plainTitle(it.title),
       detail: plainDetail(it.detail),
       action,
+      dismissId: it.dismissable ? it.id : null,
     });
   }
   for (const it of actions ?? []) {
@@ -81,7 +84,14 @@ export function pickNeeds(attention: AttentionItem[] | undefined, actions: Brief
     if (it.key === "commute") continue;
     const level: NeedLevel = it.tone === "bad" ? "urgent" : it.tone === "warn" ? "warning" : "info";
     const source = it.sources[0] ?? "";
-    out.push({ key: `b:${it.key}`, level, title: plainTitle(it.title), detail: plainDetail(it.detail), action: SOURCE_ACTION[source] ?? null });
+    out.push({
+      key: `b:${it.key}`,
+      level,
+      title: plainTitle(it.title),
+      detail: plainDetail(it.detail),
+      action: SOURCE_ACTION[source] ?? null,
+      dismissId: null,
+    });
   }
   // Benefit chips list every credit in one line; keep them but let real failures come first.
   out.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);

@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, CircleAlert, Info } from "lucide-react";
-import { LinkButton } from "./Button";
+import { useState } from "react";
+import { Button, LinkButton } from "./Button";
 import type { Need, NeedLevel } from "../lib/needs";
 
 const ICON: Record<NeedLevel, typeof Info> = { urgent: CircleAlert, warning: AlertTriangle, info: Info };
@@ -7,7 +8,24 @@ const COLOR: Record<NeedLevel, string> = { urgent: "text-urgent", warning: "text
 const WORD: Record<NeedLevel, string> = { urgent: "Urgent", warning: "Soon", info: "Note" };
 
 /** At most three items, each with one clear action. Empty collapses to one short line. */
-export function NeedsYou({ items, loading }: { items: Need[]; loading?: boolean }) {
+/** "Got it" on one row: the row leaves on the tap (a beat confirms it), the request follows. */
+function GotIt({ need, onDismiss }: { need: Need; onDismiss: (id: string) => void }) {
+  const [pulsed, setPulsed] = useState(false);
+  return (
+    <Button
+      icon={Check}
+      className={`shrink-0 px-0 ${pulsed ? "confirm-pulse" : ""}`}
+      aria-label={`Got it, hide: ${need.title}`}
+      title="Got it, hide this"
+      onClick={() => {
+        setPulsed(true);
+        if (need.dismissId) onDismiss(need.dismissId);
+      }}
+    />
+  );
+}
+
+export function NeedsYou({ items, loading, onDismiss }: { items: Need[]; loading?: boolean; onDismiss?: (id: string) => void }) {
   if (loading) {
     return (
       <section aria-label="Needs you" className="rounded-tile bg-surface p-4" style={{ minHeight: 64 }}>
@@ -46,6 +64,7 @@ export function NeedsYou({ items, loading }: { items: Need[]; loading?: boolean 
                   {n.action.label}
                 </LinkButton>
               )}
+              {onDismiss && n.dismissId && <GotIt need={n} onDismiss={onDismiss} />}
             </li>
           );
         })}

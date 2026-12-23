@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -25,8 +26,29 @@ CADENCE_NOUN = {
 }
 
 
+def item_id(source: str, title: str) -> str:
+    """A stable name for one chip: the same source and title mean the same thing, however often it is rebuilt."""
+    return hashlib.sha256(f"{source}|{title}".encode()).hexdigest()[:12]
+
+
 def _item(severity: str, icon: str, title: str, detail: str | None, link: str | None, source: str, ts: str | None = None) -> dict[str, Any]:
-    return {"severity": severity, "icon": icon, "title": title, "detail": detail, "link": link, "source": source, "time": ts}
+    # a critical item is something broken; it cannot be waved away, only fixed
+    return {
+        "id": item_id(source, title),
+        "severity": severity,
+        "icon": icon,
+        "title": title,
+        "detail": detail,
+        "link": link,
+        "source": source,
+        "time": ts,
+        "dismissable": severity != "critical",
+    }
+
+
+def without_dismissed(items: list[dict[str, Any]], dismissed: dict[str, Any]) -> list[dict[str, Any]]:
+    """The items the user has not said "got it" to. A critical item is never hidden, whatever was stored."""
+    return [i for i in items if i["id"] not in dismissed or i["severity"] == "critical"]
 
 
 def build_attention(

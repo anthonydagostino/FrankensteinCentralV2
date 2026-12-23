@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
+from pydantic import BaseModel
 
 from ..auth import require_read, require_write
 from ..cache import make_envelope
@@ -109,4 +110,26 @@ async def lockin(state: AppState = Depends(get_state)) -> dict[str, Any]:
 
 @router.get("/attention")
 async def attention(location: str | None = None, state: AppState = Depends(get_state)) -> dict[str, Any]:
-    return make_envelope("attention", {"items": state.attention(location)})
+    return make_envelope("attention", state.attention_view(location))
+
+
+class DismissBody(BaseModel):
+    id: str
+    location: str | None = None
+
+
+@router.post("/attention/dismiss", dependencies=[Depends(require_write)])
+async def attention_dismiss(body: DismissBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """ "Got it": hide one chip until it says something new. A critical item (something broken) stays."""
+    try:
+        state.dismiss_attention(body.id, body.location)
+    except KeyError:
+        raise HTTPException(404, "that item is not on the strip") from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return {"ok": True, "dismissed": len(state.dismissed_attention())}
+
+
+@router.post("/attention/restore", dependencies=[Depends(require_write)])
+async def attention_restore(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    return {"ok": True, "restored": state.restore_attention(), "dismissed": 0}

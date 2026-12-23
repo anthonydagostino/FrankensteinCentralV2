@@ -532,7 +532,19 @@ const seedAll = (qc: QueryClient) => {
   qc.setQueryData(
     ["attention", undefined],
     env("attention", {
-      items: [{ severity: "warning", icon: "receipt", title: "Netflix went up", detail: null, link: null, source: "recurring", time: null }],
+      items: [
+        {
+          severity: "warning",
+          icon: "receipt",
+          title: "Netflix went up",
+          detail: null,
+          link: null,
+          source: "recurring",
+          time: null,
+          id: "i1",
+          dismissable: true,
+        },
+      ],
     }),
   );
   qc.setQueryData(["calendar", 7], env("calendar", calendar));
