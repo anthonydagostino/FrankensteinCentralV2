@@ -31,6 +31,7 @@ def build_brief(
     location: str | None = None,
     commute_min: int = 60,
     reactions: dict[str, Any] | None = None,
+    cashback: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """`reactions` is the current life mode's row (services/modes/reactions.py): sections to lead with, sections
     to drop (never the critical ones) and the workout hint the training rule adds."""
@@ -45,6 +46,7 @@ def build_brief(
         commute_min,
         workout_hint=str(reactions.get("workout_hint") or "normal"),
         mode=str(reactions.get("mode") or "HOME"),
+        cashback=cashback,
     )
     drop = set(reactions.get("brief_drop") or [])
     items: list[dict[str, Any]] = []

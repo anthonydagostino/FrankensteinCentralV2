@@ -75,6 +75,14 @@ class CardConfig(StrictModel):
     annual_fee: Decimal = Decimal("0")
 
 
+class CashbackConfig(StrictModel):
+    """Discover 5% calendar tracking (services/cashback.py). `calendar` adds or overrides quarters, e.g. {"2027Q2": [...]}."""
+
+    firefly_account_match: str = "(?i)discover"
+    cap: Decimal = Decimal("1500")
+    calendar: dict[str, list[str]] = {}
+
+
 class LinkTile(StrictModel):
     name: str
     env_url: str
@@ -102,6 +110,7 @@ class DashboardConfig(StrictModel):
     calendar: CalendarConfig = CalendarConfig()
     finance: FinanceConfig = FinanceConfig()
     cards: list[CardConfig] = []
+    cashback: CashbackConfig = CashbackConfig()
     links: list[LinkTile] = []
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()

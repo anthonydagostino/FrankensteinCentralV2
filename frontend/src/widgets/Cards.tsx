@@ -1,10 +1,12 @@
-import { CreditCard } from "lucide-react";
-import { useCards } from "../api/hooks";
-import type { CardData } from "../api/types";
+import { Check, CreditCard, Percent } from "lucide-react";
+import { useState } from "react";
+import { useActivateCashback, useCards, useCashback } from "../api/hooks";
+import type { CardData, CashbackData, CashbackQuarter } from "../api/types";
 import { Card } from "../components/Card";
 import { FeeOffset } from "../components/FeeOffset";
 import { Money } from "../components/Money";
-import { formatDateOnly } from "../lib/format";
+import { categoryList, quarterToActivate } from "../lib/cashback";
+import { formatDateOnly, toNumber } from "../lib/format";
 
 function CardTile({ c }: { c: CardData }) {
   if (!c.configured) {
@@ -73,15 +75,99 @@ function CardTile({ c }: { c: CardData }) {
   );
 }
 
+function ActivateButton({ quarter }: { quarter: CashbackQuarter }) {
+  const activate = useActivateCashback();
+  const [pulsed, setPulsed] = useState(false);
+  const done = pulsed || quarter.activation.activated;
+  return (
+    <button
+      type="button"
+      disabled={done}
+      onClick={() => {
+        setPulsed(true);
+        activate.mutate({ quarter: quarter.key });
+      }}
+      className={`inline-flex h-10 items-center gap-1 rounded border border-ink-600 px-3 text-xs text-ink-200 hover:border-accent/50 disabled:opacity-70 ${pulsed ? "confirm-pulse" : ""}`}
+    >
+      {done ? <Check size={14} className="text-accent" /> : <Percent size={14} />}
+      {done ? "Activated" : `I activated ${quarter.label}`}
+    </button>
+  );
+}
+
+function DiscoverTile({ d }: { d: CashbackData }) {
+  if (!d.configured || !d.quarter) {
+    return (
+      <div className="rounded-lg border border-dashed border-ink-600 p-3 text-xs text-ink-400">
+        <div className="font-medium text-ink-200">Discover 5%</div>
+        {d.message ?? "No Discover account in Firefly."}
+      </div>
+    );
+  }
+  const q = d.quarter;
+  const pending = quarterToActivate(d.quarter, d.next);
+  const spent = toNumber(q.spent ?? "0");
+  const cap = toNumber(q.cap ?? "1500");
+  return (
+    <div className="rounded-lg bg-ink-800/60 p-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Percent size={16} className="text-ink-300" />
+          <span className="text-sm font-semibold text-ink-200">Discover 5%, {q.label}</span>
+        </div>
+        <span className="text-[11px] text-ink-400">{d.card?.name}</span>
+      </div>
+      {q.known ? (
+        <>
+          <p className="mt-2 text-xs text-ink-200">
+            {q.tip} until {formatDateOnly(q.end, "MMM d")}.
+          </p>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="text-ink-400">
+              <Money value={q.spent} /> of <Money value={q.cap} whole /> at 5%
+            </span>
+            <span className="text-accent">
+              <Money value={q.cashback} /> back
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-ink-700">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${cap > 0 ? Math.min(100, (spent / cap) * 100) : 0}%` }} />
+          </div>
+          {toNumber(q.elsewhere ?? "0") > 0 && (
+            <p className="mt-2 text-xs text-amber-300">
+              <Money value={q.elsewhere} /> in those categories went on other cards (about <Money value={q.elsewhere_missed} /> missed).
+            </p>
+          )}
+          {!q.activation.activated && !pending && <p className="mt-2 text-xs text-ink-400">Not marked as activated here.</p>}
+        </>
+      ) : (
+        <p className="mt-2 text-xs text-ink-400">
+          Discover has not published this quarter's categories here yet. Add them under cashback.calendar in dashboard.yaml.
+        </p>
+      )}
+      {pending && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-400/40 bg-amber-400/10 p-2 text-xs">
+          <span className="text-ink-200">
+            {pending.label}: {categoryList(pending)}. Activate by {formatDateOnly(pending.activation.deadline, "MMM d")}.
+          </span>
+          <ActivateButton quarter={pending} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CardsWidget() {
   const q = useCards();
+  const cashback = useCashback();
   return (
-    <Card title="Amex cards" query={q}>
+    <Card title="Cards" query={q}>
       {(d) => (
         <div className="space-y-3">
           {d.cards.map((c) => (
             <CardTile key={c.id} c={c} />
           ))}
+          {cashback.data?.data && <DiscoverTile d={cashback.data.data} />}
         </div>
       )}
     </Card>

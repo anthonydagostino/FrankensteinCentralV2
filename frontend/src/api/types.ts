@@ -203,6 +203,33 @@ export interface CardData {
   url?: string | null;
 }
 
+// ---- Discover 5% calendar
+export interface CashbackQuarter {
+  key: string;
+  label: string;
+  start: string;
+  end: string;
+  days_left: number;
+  known: boolean;
+  categories: { name: string; on_card: string; elsewhere: string }[];
+  activation: { opens: string; deadline: string; open: boolean; days_to_deadline: number; activated: boolean; activated_at: string | null };
+  spent?: string;
+  cap?: string;
+  cap_left?: string;
+  cashback?: string;
+  elsewhere?: string;
+  elsewhere_missed?: string;
+  tip?: string;
+}
+export interface CashbackData {
+  configured: boolean;
+  message?: string;
+  card: { id: string; name: string } | null;
+  rate?: string;
+  quarter?: CashbackQuarter;
+  next?: CashbackQuarter;
+}
+
 // ---- benefits
 export type BenefitStatus = "used" | "partial" | "pending" | "unused" | "expired_unused" | "expired_partial" | "manual";
 export interface PeriodResult {

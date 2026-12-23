@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from ...cache import Cache
 from ...util import local_tz, money_or_none, parse_iso
 from ..body import health_signals, training_verdict
+from ..cashback import needs_activation
 
 TRAVEL_WORDS = re.compile(
     r"\b(flight|fly|flying|airport|jfk|lga|ewr|amtrak|acela|trip|travel|vacation|hotel|airbnb|resort|cruise|road trip|boarding|check-in|checkin)\b",
@@ -393,6 +394,46 @@ class MoneyFacts:
         return sum((b.amount for b in self.bills_due), Decimal(0))
 
 
+@dataclass
+class CashbackFacts:
+    """Discover 5%: the quarter to activate (if any) and this quarter's categories and cap progress."""
+
+    activate_label: str | None  # "Q1 2027" when a window is open and the button is unpressed
+    activate_categories: list[str]
+    activate_deadline: str | None
+    activate_days: int | None
+    label: str
+    categories: list[str]
+    day_of_quarter: int
+    spent: Decimal
+    cap: Decimal
+    elsewhere: Decimal
+    activated: bool
+
+
+def cashback_facts(cashback: dict[str, Any] | None, today: str) -> CashbackFacts | None:
+    if not cashback or not cashback.get("configured"):
+        return None
+    pending = needs_activation(cashback)
+    q = cashback.get("quarter") or {}
+    if not q.get("known"):
+        return None
+    start = date.fromisoformat(q["start"])
+    return CashbackFacts(
+        activate_label=pending["label"] if pending else None,
+        activate_categories=[c["name"] for c in pending["categories"]] if pending else [],
+        activate_deadline=pending["activation"]["deadline"] if pending else None,
+        activate_days=int(pending["activation"]["days_to_deadline"]) if pending else None,
+        label=q["label"],
+        categories=[c["name"] for c in q["categories"]],
+        day_of_quarter=(date.fromisoformat(today) - start).days + 1,
+        spent=money_or_none(q.get("spent")) or Decimal(0),
+        cap=money_or_none(q.get("cap")) or Decimal(0),
+        elsewhere=money_or_none(q.get("elsewhere")) or Decimal(0),
+        activated=bool(q["activation"]["activated"]),
+    )
+
+
 BILL_WINDOW_DAYS = 7
 BENEFIT_WINDOW_DAYS = 14  # the same window the attention strip warns in, so the brief always speaks for it
 
@@ -444,6 +485,7 @@ class World:
     transit: TransitFacts | None
     subway: SubwayFacts | None
     money: MoneyFacts | None
+    cashback: CashbackFacts | None
     attention: list[dict[str, Any]]
     workout_hint: str = "normal"  # from the life mode's reactions row
     mode: str = "HOME"  # the life mode itself, for rules that depend on where you are
@@ -484,6 +526,7 @@ def build_world(
     commute_min: int,
     workout_hint: str = "normal",
     mode: str = "HOME",
+    cashback: dict[str, Any] | None = None,
 ) -> World:
     tz = local_tz()
     now_local = now.astimezone(tz)
@@ -509,6 +552,7 @@ def build_world(
         transit=transit_facts(cache.data("transit") or None),
         subway=subway_facts(cache.data("subway") or None),
         money=money_facts(finance, benefits),
+        cashback=cashback_facts(cashback, today),
         attention=list(attention),
         workout_hint=workout_hint,
         mode=mode,

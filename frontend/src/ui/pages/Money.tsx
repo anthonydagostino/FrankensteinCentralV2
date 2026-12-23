@@ -1,8 +1,13 @@
-import { ArrowUpRight, CreditCard, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
-import { useCards, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
+import { ArrowUpRight, Check, CreditCard, Percent, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
+import { useState } from "react";
+import { useActivateCashback, useCards, useCashback, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
+import type { CashbackData, CashbackQuarter } from "../../api/types";
+import { categoryList, quarterToActivate } from "../../lib/cashback";
+import { formatDateOnly } from "../../lib/format";
 import { useNow } from "../../lib/useNow";
 import { Money } from "../../components/Money";
 import { SectionTitle, Status } from "../components/Bits";
+import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
 import { moneyGlance } from "../lib/home";
@@ -10,11 +15,66 @@ import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
 import { agoWords, daysWords, dollars, sentence } from "../lib/words";
 
+function Activate({ quarter }: { quarter: CashbackQuarter }) {
+  const activate = useActivateCashback();
+  const [pulsed, setPulsed] = useState(false);
+  return (
+    <Button
+      look="primary"
+      icon={pulsed ? Check : Percent}
+      disabled={pulsed}
+      className={pulsed ? "confirm-pulse" : ""}
+      onClick={() => {
+        setPulsed(true);
+        activate.mutate({ quarter: quarter.key });
+      }}
+    >
+      {pulsed ? "Activated" : `I activated ${quarter.label}`}
+    </Button>
+  );
+}
+
+/** Discover 5%: the quarter's categories with cap progress, and the activation reminder for the quarter that needs it. */
+function Discover({ d }: { d: CashbackData }) {
+  if (!d.configured || !d.quarter) return null;
+  const q = d.quarter;
+  const pending = quarterToActivate(d.quarter, d.next);
+  return (
+    <div className="mt-3 border-t border-raised pt-3">
+      <p className="flex items-center gap-2 text-body font-semibold text-txt">
+        <Percent aria-hidden className="h-5 w-5 text-money" /> Discover 5%, {q.label}
+      </p>
+      {q.known ? (
+        <>
+          <p className="mt-1 text-body text-txt2">
+            {q.tip} until {formatDateOnly(q.end, "MMM d")}. {dollars(q.spent)} of {dollars(q.cap)} at 5% so far ({dollars(q.cashback)} back)
+            {Number(q.elsewhere) > 0 ? `; ${dollars(q.elsewhere)} in those categories went on other cards` : ""}.
+          </p>
+          <div className="mt-2">
+            <Progress value={Number(q.spent)} max={Number(q.cap)} area="money" label={`Spent ${dollars(q.spent)} of the ${dollars(q.cap)} cap at 5%`} />
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-body text-txt2">This quarter's categories are not in the calendar yet. Add them under cashback.calendar in dashboard.yaml.</p>
+      )}
+      {pending && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-tile bg-raised p-3">
+          <p className="text-body text-txt">
+            {pending.label}: {categoryList(pending)}. Activate at Discover by {formatDateOnly(pending.activation.deadline, "MMM d")}.
+          </p>
+          <Activate quarter={pending} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Money: safe to spend, budgets, bills, accounts, cards, recurring charges and the latest transactions. */
 export function MoneyPage() {
   const now = useNow(60_000);
   const finance = useFinance();
   const cards = useCards();
+  const cashback = useCashback();
   const recurring = useRecurring();
   const transactions = useTransactions(15);
   const fin = finance.data?.data;
@@ -226,6 +286,7 @@ export function MoneyPage() {
             ))}
             {cards.data?.data?.cards.length === 0 && <li className="py-2 text-body text-txt2">No cards set up.</li>}
           </ul>
+          {cashback.data?.data && <Discover d={cashback.data.data} />}
         </section>
         <section aria-labelledby="recurring-title" className="rounded-tile bg-surface p-4">
           <h2 id="recurring-title" className="flex items-center gap-2 text-body font-semibold">

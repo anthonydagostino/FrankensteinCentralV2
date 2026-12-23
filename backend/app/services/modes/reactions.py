@@ -64,6 +64,7 @@ BRIEF_KEYS = (
     "bills",
     "finance-stale",
     "missing-credit",
+    "cashback",
     "weigh",
 )
 
@@ -109,7 +110,7 @@ DEFAULTS: dict[Mode, Reaction] = {
         hidden=["commute", "containers", "vault", "health", "recurring", "training", "fitness"],
         notification_level="urgent",
         brief_first=["trip", "shortfall", "bills"],
-        brief_drop=["commute", "trip_home", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credit", "missing-credit"],
+        brief_drop=["commute", "trip_home", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credit", "missing-credit", "cashback"],
     ),
     "SICK": Reaction(
         tiles=["attention", "brief", "calendar"],
