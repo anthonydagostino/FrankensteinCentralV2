@@ -15,37 +15,38 @@ import type {
   FinanceSummary,
   FitnessData,
   FitnessSettings,
+  LlmData,
+  LocationTokenReply,
   Me,
+  ModeData,
+  ModeHistory,
+  ModeName,
+  ModeSettings,
   MuscleMap,
   MuscleMapInput,
+  NetWorthData,
   OuraData,
+  OverrideUntil,
   PlaceHit,
   PlexData,
   ProbesData,
   PublicConfig,
   RecurringData,
   SettingsData,
+  SimulateBody,
+  SimulateResult,
   StatusRow,
   SubwayData,
   TrainingData,
-  TripsData,
   TransactionRow,
   TransitData,
+  TripsData,
   UnclassifiedData,
   VaultData,
   Visit,
   VisitInput,
   WeatherData,
   WithingsData,
-  LlmData,
-  ModeData,
-  ModeHistory,
-  ModeSettings,
-  SimulateBody,
-  SimulateResult,
-  OverrideUntil,
-  ModeName,
-  LocationTokenReply,
 } from "./types";
 
 const MIN = 60_000;
@@ -108,6 +109,7 @@ export const useCalendar = (days = 7) => useEnvelope<CalendarData>(["calendar", 
 export const useFinance = () => useEnvelope<FinanceSummary>(["finance"], "/api/finance/summary", 5 * MIN);
 export const useTransactions = (limit = 15) =>
   useEnvelope<{ transactions: TransactionRow[] }>(["transactions", limit], `/api/finance/transactions?limit=${limit}`, 5 * MIN);
+export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
 export const useCards = () => useEnvelope<{ cards: CardData[] }>(["cards"], "/api/cards", 5 * MIN);
 export const useBenefits = (year?: number) => useEnvelope<BenefitsData>(["benefits", year], `/api/benefits${year ? `?year=${year}` : ""}`, 5 * MIN);

@@ -153,6 +153,21 @@ export interface FinanceSummary {
   links: Record<string, string>;
   privacy_default: boolean;
 }
+export interface NetWorthPoint {
+  date: string;
+  net_worth: string;
+  assets: string;
+  liabilities: string;
+}
+/** Net worth per day: today's balances walked back through the transactions, plus the daily snapshots the box keeps. */
+export interface NetWorthData {
+  days: number;
+  series: NetWorthPoint[];
+  change_7d: string | null;
+  change_30d: string | null;
+  change_mtd: string | null;
+  snapshot_days: number;
+}
 export interface TransactionRow {
   journal_id: number;
   group_id: string;

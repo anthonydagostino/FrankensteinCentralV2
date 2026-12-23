@@ -1,11 +1,12 @@
-import { ArrowUpRight, CreditCard, Receipt, Repeat, Wallet } from "lucide-react";
-import { useCards, useFinance, useRecurring, useTransactions } from "../../api/hooks";
+import { ArrowUpRight, CreditCard, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
+import { useCards, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
 import { useNow } from "../../lib/useNow";
 import { Money } from "../../components/Money";
 import { SectionTitle, Status } from "../components/Bits";
-import { Progress } from "../components/Charts";
+import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
 import { moneyGlance } from "../lib/home";
+import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
 import { agoWords, daysWords, dollars, sentence } from "../lib/words";
 
@@ -19,6 +20,9 @@ export function MoneyPage() {
   const fin = finance.data?.data;
   const glance = moneyGlance(fin, now);
   const read = readEnvelope(finance, { now });
+  const networth = useNetWorth(90);
+  const nw = networth.data?.data ?? null;
+  const worthPoints = (nw?.series ?? []).map((p) => ({ x: p.date, y: Math.round(Number(p.net_worth)) }));
   const budgets = fin?.budgets ?? [];
   const bills = (fin?.bills ?? []).slice().sort((a, b) => a.days - b.days);
   const rec = recurring.data?.data;
@@ -75,6 +79,26 @@ export function MoneyPage() {
             fin
               ? `Last month by this day: ${dollars(fin.last_month_same_day)}${fin.pace ? `, ${fin.pace_pct ?? ""}% ${fin.pace === "ahead" ? "more" : "less"} than last month` : ""}`
               : undefined
+          }
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <Tile
+          title="Net worth"
+          area="money"
+          icon={TrendingUp}
+          state={read.state}
+          problem={read.problem}
+          updatedAt={read.updatedAt}
+          now={now}
+          span={12}
+          answer={fin ? <Money value={fin.net_worth} whole /> : undefined}
+          context={nw ? netWorthWords(nw) : "History builds up from the first day the box runs."}
+          chart={
+            worthPoints.length > 1 ? (
+              <Trend area="money" label={`Net worth over the last ${nw?.days ?? 90} days`} points={worthPoints} height={72} />
+            ) : undefined
           }
         />
       </div>

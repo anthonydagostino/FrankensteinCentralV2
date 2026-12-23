@@ -20,6 +20,12 @@ async def finance_summary(state: AppState = Depends(get_state)) -> dict[str, Any
     return state.derived_envelope("finance", state.finance_summary)
 
 
+@router.get("/finance/networth")
+async def finance_networth(days: int = Query(90, ge=14, le=366), state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Net worth per day: today's balances walked back through the transactions, plus the daily snapshots the box keeps."""
+    return state.derived_envelope("networth", lambda: state.net_worth_history(days))
+
+
 @router.get("/finance/transactions")
 async def finance_transactions(limit: int = Query(15, ge=1, le=100), state: AppState = Depends(get_state)) -> dict[str, Any]:
     def build() -> dict[str, Any]:

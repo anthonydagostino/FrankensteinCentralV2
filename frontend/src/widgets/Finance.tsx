@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, ExternalLink, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useFinance, useFinanceSync, useTransactions } from "../api/hooks";
+import { useFinance, useFinanceSync, useNetWorth, useTransactions } from "../api/hooks";
 import type { AccountRow, FinanceSummary, TransactionRow } from "../api/types";
 import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
@@ -9,6 +9,7 @@ import { Money } from "../components/Money";
 import { SectionLabel } from "../components/SectionLabel";
 import { TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
 import { formatDateOnly, formatMoney, toNumber } from "../lib/format";
+import { netWorthChange } from "../lib/networth";
 import { usePrivacy } from "../lib/privacyContext";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
@@ -87,6 +88,9 @@ function Transactions({ rows }: { rows: TransactionRow[] }) {
 
 export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncEnabled: boolean }) {
   const tx = useTransactions(15);
+  const networth = useNetWorth(90);
+  const nw = networth.data?.data ?? null;
+  const worth = useMemo(() => (nw?.series ?? []).map((p) => ({ date: p.date, value: toNumber(p.net_worth) })), [nw]);
   const sync = useFinanceSync();
   const { blurred } = usePrivacy();
   const [showAll, setShowAll] = useState(false);
@@ -128,7 +132,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Net worth" value={<Money value={data.net_worth} whole strong />} href={data.links.accounts} />
+        <Tile label="Net worth" value={<Money value={data.net_worth} whole strong />} href={data.links.accounts} sub={netWorthChange(nw) ?? undefined} />
         <Tile
           label="Spent this month"
           value={<Money value={data.mtd_spend} whole />}
@@ -152,7 +156,34 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
           sub={`${data.bills.length} due in 14 days`}
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-lg bg-ink-800/40 p-3">
+          <SectionLabel>Net worth, last {nw?.days ?? 90} days</SectionLabel>
+          <div className={`h-24 ${blurred ? "privacy-blur" : ""}`}>
+            {worth.length > 1 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={worth} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="worth" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#4ade80" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="date" hide />
+                  <YAxis hide domain={["auto", "auto"]} />
+                  <Tooltip
+                    {...TOOLTIP_PROPS}
+                    labelFormatter={(l) => formatDateOnly(String(l), "MMM d")}
+                    formatter={(v: number) => [formatMoney(v, { whole: true }), "Net worth"]}
+                  />
+                  <Area type="monotone" dataKey="value" stroke="#4ade80" fill="url(#worth)" strokeWidth={1.5} isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="pt-8 text-center text-xs text-ink-400">{networth.isLoading ? "Loading" : "No history yet"}</p>
+            )}
+          </div>
+        </div>
         <div className="rounded-lg bg-ink-800/40 p-3">
           <SectionLabel>Daily spend, last 30 days</SectionLabel>
           <div className={`h-24 ${blurred ? "privacy-blur" : ""}`}>

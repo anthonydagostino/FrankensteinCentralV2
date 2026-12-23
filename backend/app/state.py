@@ -30,6 +30,8 @@ from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSet
 from .services.modes import calendar_tags
 from .services.modes.manager import ModeManager
 from .services.modes.reactions import filter_attention, is_urgent
+from .services.networth import history as networth_history
+from .services.networth import snapshot_rows
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.trips import Trips
@@ -319,6 +321,31 @@ class AppState:
             lambda: build_summary(data, self.config, self.settings.firefly_vanity_url, now.date(), now),
         )
         return summary
+
+    # ---- net worth over time
+    def record_balances(self) -> None:
+        """One balance row per account for today, replaced on every Firefly refresh so the day ends with its last reading."""
+        data = self.firefly_data()
+        rows = snapshot_rows((data or {}).get("accounts") or [], today_local())
+        if rows:
+            self.db.executemany("INSERT OR REPLACE INTO balance_snapshots (date, account_id, name, type, balance, include) VALUES (?, ?, ?, ?, ?, ?)", rows)
+
+    def net_worth_history(self, days: int = 90) -> dict[str, Any] | None:
+        data = self.firefly_data()
+        if data is None:
+            return None
+        snapshots = [
+            dict(r)
+            for r in self.db.fetchall(
+                "SELECT date, account_id, type, balance, include FROM balance_snapshots WHERE date >= ?", ((today_local() - timedelta(days=days)).isoformat(),)
+            )
+        ]
+        result: dict[str, Any] = self._memoized(
+            f"networth:{days}",
+            (*self._firefly_key(), len(snapshots)),
+            lambda: networth_history(data.get("accounts") or [], data.get("transactions") or [], snapshots, today_local(), days),
+        )
+        return result
 
     def recurring_ignored(self) -> set[str]:
         raw = self.db.get_setting("recurring_ignore") or ""
