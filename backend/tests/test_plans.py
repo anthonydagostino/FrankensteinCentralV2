@@ -177,3 +177,44 @@ def test_the_brief_asks_to_pack_then_says_the_day_and_the_weather_there():
     assert not [
         c for c in build_attention(cache_with(), None, None, morning.astimezone(UTC), trip=plan(date(2027, 1, 9), morning.date(), 10)) if c["source"] == "plans"
     ]
+
+
+def test_config_trips_are_added_once_and_stay_deleted(tmp_path):
+    from app.config_loader import PlannedTripConfig
+    from app.db import Database
+    from app.services.plans import CONFIG_KEYS, Plans
+
+    db = Database(str(tmp_path / "cfg.db"))
+    settings = get_settings()
+    cfg = [
+        PlannedTripConfig(
+            key="dc", place="Washington", lat=38.9, lon=-77.0, starts=date(2027, 1, 24), ends=date(2027, 1, 29), kind="work", items=["Laptop bag"]
+        )
+    ]
+    plans = Plans(db, settings)
+    added = plans.seed_config(cfg)
+    assert [t["name"] for t in added] == ["Washington"]
+    trip = added[0]
+    assert trip["kind"] == "work" and "Laptop bag" in [i["item"] for i in trip["items"]]
+    assert trip["packing"]["total"] == len(PACKING["base"]) + len(PACKING["work"]) + 1
+    # a restart adds nothing; a delete on the dashboard is not undone by the next restart
+    assert Plans(db, settings).seed_config(cfg) == []
+    plans.delete(trip["id"])
+    assert Plans(db, settings).seed_config(cfg) == [] and db.get_json(CONFIG_KEYS, list) == ["dc"]
+    # a new key is picked up; a bad one is skipped and reported, not fatal
+    more = [*cfg, PlannedTripConfig(key="bad", place="Nowhere", lat=0, lon=0, starts=date(2027, 3, 2), ends=date(2027, 3, 1))]
+    assert Plans(db, settings).seed_config(more) == []
+    more = [*cfg, PlannedTripConfig(key="lisbon", place="Lisbon", lat=38.7, lon=-9.1, starts=date(2027, 5, 1), ends=date(2027, 5, 8))]
+    assert [t["place"] for t in Plans(db, settings).seed_config(more)] == ["Lisbon"]
+
+
+def test_the_shipped_config_trips_validate():
+    from pathlib import Path
+
+    from app.config_loader import load_dashboard_config
+
+    cfg = load_dashboard_config(Path(__file__).resolve().parents[2] / "config" / "dashboard.yaml")
+    keys = [t.key for t in cfg.trips]
+    assert len(keys) == len(set(keys))
+    for t in cfg.trips:
+        assert t.ends >= t.starts and t.place

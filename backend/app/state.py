@@ -113,6 +113,8 @@ class AppState:
         self.bucket = BucketList(db)
         self.trips = Trips(db, settings)
         self.plans = Plans(db, settings)
+        if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips
+            self.plans.seed_config(config.trips)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 

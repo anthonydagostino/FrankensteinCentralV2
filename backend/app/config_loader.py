@@ -103,6 +103,26 @@ class UiConfig(StrictModel):
     kiosk_rotate_seconds: int = 0
 
 
+class PlannedTripConfig(StrictModel):
+    """A trip added once on startup (services/plans.py); after that it is edited on the dashboard, not here."""
+
+    key: str  # unique; the dashboard remembers which keys it has already added
+    place: str
+    lat: float
+    lon: float
+    starts: date
+    ends: date
+    kind: Literal["work", "weekend", "vacation"] = "vacation"
+    name: str = ""
+    region: str | None = None
+    country: str | None = None
+    country_code: str | None = None
+    depart: str = ""
+    back: str = ""
+    notes: str = ""
+    items: list[str] = []  # packing items on top of the template for the kind
+
+
 class DashboardConfig(StrictModel):
     owner_name: str = "Anthony"
     timezone: str = "America/New_York"
@@ -114,6 +134,14 @@ class DashboardConfig(StrictModel):
     links: list[LinkTile] = []
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()
+    trips: list[PlannedTripConfig] = []
+
+    @model_validator(mode="after")
+    def _trip_keys_unique(self) -> DashboardConfig:
+        keys = [t.key for t in self.trips]
+        if len(keys) != len(set(keys)):
+            raise ValueError("trips: every key must be unique")
+        return self
 
 
 # --------------------------------------------------------------------------
