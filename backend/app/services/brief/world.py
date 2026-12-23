@@ -434,6 +434,59 @@ def cashback_facts(cashback: dict[str, Any] | None, today: str) -> CashbackFacts
     )
 
 
+@dataclass
+class TripFacts:
+    """A planned trip: the one you are on, or the next one coming."""
+
+    name: str
+    place: str
+    status: str  # upcoming or away
+    days_until: int
+    day_of: int | None
+    days_left: int | None
+    nights: int
+    starts: str
+    ends: str
+    depart: str
+    back: str
+    unpacked: int
+    total: int
+    weather_days: list[dict[str, Any]]  # daily rows at the destination inside the forecast window
+
+    def weather_line(self, today: str) -> str | None:
+        """ "62° to 71°, light rain" for the trip's first day (or today while away), from the destination forecast."""
+        target = today if self.status == "away" else self.starts
+        row = next((d for d in self.weather_days if d.get("date") == target), None) or (self.weather_days[0] if self.weather_days else None)
+        if not row or row.get("hi") is None:
+            return None
+        when = "today" if row.get("date") == today else f"on {datetime.fromisoformat(row['date']).strftime('%a')}"
+        rain = ", rain likely" if (row.get("pop") or 0) >= RAIN_POP else ""
+        return f"{self.place} {when}: {round(row['lo'])}° to {round(row['hi'])}°, {str(row.get('label') or '').lower()}{rain}"
+
+
+def trip_facts(trip: dict[str, Any] | None) -> TripFacts | None:
+    if not trip or trip.get("status") not in ("upcoming", "away"):
+        return None
+    packing = trip.get("packing") or {}
+    weather = trip.get("weather") or {}
+    return TripFacts(
+        name=str(trip.get("name") or trip.get("place") or "trip"),
+        place=str(trip.get("place") or trip.get("name") or "there"),
+        status=str(trip["status"]),
+        days_until=int(trip.get("days_until") or 0),
+        day_of=trip.get("day_of"),
+        days_left=trip.get("days_left"),
+        nights=int(trip.get("nights") or 0),
+        starts=str(trip.get("starts")),
+        ends=str(trip.get("ends")),
+        depart=str(trip.get("depart") or ""),
+        back=str(trip.get("back") or ""),
+        unpacked=int(packing.get("total") or 0) - int(packing.get("packed") or 0),
+        total=int(packing.get("total") or 0),
+        weather_days=list(weather.get("daily") or []),
+    )
+
+
 BILL_WINDOW_DAYS = 7
 BENEFIT_WINDOW_DAYS = 14  # the same window the attention strip warns in, so the brief always speaks for it
 
@@ -486,6 +539,7 @@ class World:
     subway: SubwayFacts | None
     money: MoneyFacts | None
     cashback: CashbackFacts | None
+    trip: TripFacts | None
     attention: list[dict[str, Any]]
     workout_hint: str = "normal"  # from the life mode's reactions row
     mode: str = "HOME"  # the life mode itself, for rules that depend on where you are
@@ -527,6 +581,7 @@ def build_world(
     workout_hint: str = "normal",
     mode: str = "HOME",
     cashback: dict[str, Any] | None = None,
+    trip: dict[str, Any] | None = None,
 ) -> World:
     tz = local_tz()
     now_local = now.astimezone(tz)
@@ -553,6 +608,7 @@ def build_world(
         subway=subway_facts(cache.data("subway") or None),
         money=money_facts(finance, benefits),
         cashback=cashback_facts(cashback, today),
+        trip=trip_facts(trip),
         attention=list(attention),
         workout_hint=workout_hint,
         mode=mode,

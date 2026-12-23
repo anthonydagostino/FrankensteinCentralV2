@@ -14,6 +14,7 @@ import { ContainersWidget } from "../widgets/Containers";
 import { FinanceWidget } from "../widgets/Finance";
 import { FitnessWidget } from "../widgets/Fitness";
 import { GlobeWidget } from "../widgets/Globe";
+import { TripWidget } from "../widgets/Trip";
 import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
@@ -28,7 +29,7 @@ const BLURB: Record<SectionKey, string> = {
   today: "What needs attention, the schedule, the sky and the trains.",
   money: "Where the month stands, what recurs, and what the cards owe you.",
   body: "Training, sleep and recovery, the scale, and which muscles got worked.",
-  life: "Places you have been, things still to do, and what is on Plex.",
+  life: "The next trip, places you have been, things still to do, and what is on Plex.",
   home: "The box itself: containers, the vault and the services behind them.",
 };
 
@@ -114,7 +115,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     },
     {
       id: "life",
-      left: [tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
+      left: [tile("trip", <TripWidget readOnly={readOnly} />), tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
       right: [tile("bucket", <BucketWidget readOnly={readOnly} />)],
     },
     {

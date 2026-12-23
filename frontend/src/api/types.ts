@@ -657,6 +657,66 @@ export interface PlaceHit {
 }
 export type VisitInput = Omit<Visit, "id" | "created_at">;
 
+// ---- planned trips
+export type TripKind = "work" | "weekend" | "vacation";
+export interface TripItem {
+  id: number;
+  trip_id: number;
+  item: string;
+  packed: boolean;
+  position: number;
+}
+export interface TripWeather {
+  current: WeatherCurrent | null;
+  daily: WeatherDay[];
+  units: string;
+  fetched_at: string | null;
+}
+export interface PlannedTrip {
+  id: number;
+  name: string;
+  place: string;
+  region: string | null;
+  country: string | null;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+  starts: string;
+  ends: string;
+  kind: TripKind;
+  depart: string;
+  back: string;
+  notes: string;
+  created_at: string;
+  items: TripItem[];
+  packing: { total: number; packed: number };
+  status: "upcoming" | "away" | "past";
+  days_until: number;
+  day_of: number | null;
+  days_left: number | null;
+  nights: number;
+  mode: ModeName;
+}
+export interface PlansData {
+  trips: PlannedTrip[];
+  next: (PlannedTrip & { weather: TripWeather | null }) | null;
+}
+export interface TripInput {
+  name?: string;
+  place: string;
+  region?: string | null;
+  country?: string | null;
+  country_code?: string | null;
+  lat: number;
+  lon: number;
+  starts: string;
+  ends: string;
+  kind: TripKind;
+  depart?: string;
+  back?: string;
+  notes?: string;
+}
+
 // ---- containers
 export interface ContainerRow {
   id: string;

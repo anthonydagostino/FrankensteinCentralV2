@@ -12,6 +12,7 @@ import {
   useFinance,
   useMode,
   useOura,
+  usePlans,
   useProbes,
   useSubway,
   useTraining,
@@ -56,6 +57,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const transit = useTransit();
   const subway = useSubway();
   const benefits = useBenefitsSummary();
+  const plans = usePlans();
   const containers = useContainers();
   const vault = useVault();
   const probes = useProbes();
@@ -100,7 +102,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const sleep = sleepGlance(ou);
   const trains = trainsGlance(transit.data?.data, subway.data?.data?.disruptions ?? 0, subway.data?.data?.alerts.flatMap((a) => a.routes) ?? []);
   const wxGlance = weatherGlance(wx, br, now);
-  const trip = nextTrip(cal, now);
+  const trip = nextTrip(cal, now, 14, plans.data?.data?.next);
   const traveling = modeData?.mode === "WORK_TRAVEL" || modeData?.mode === "VACATION" || modeData?.mode === "WEEKEND_AWAY";
 
   const moneyRead = readEnvelope(finance, { now, empty: !!fin && fin.left_to_spend === null && fin.bills.length === 0 });
@@ -264,8 +266,18 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
         span={8}
         className="col-span-2"
         tinted
-        answer={trip ? (trip.days === 0 ? `${trip.title} today` : `${trip.title} ${daysWords(trip.days)}`) : undefined}
-        context={trip ? `${clock(trip.start)}${trip.location ? `, ${trip.location}` : ""}. Bookings and tasks live on the calendar.` : undefined}
+        answer={trip ? (trip.away ? `In ${trip.place}` : trip.days === 0 ? `${trip.title} today` : `${trip.title} ${daysWords(trip.days)}`) : undefined}
+        context={
+          trip
+            ? trip.packLeft !== undefined
+              ? trip.away
+                ? "Weather there and the way home are on the Life page."
+                : trip.packLeft === 0
+                  ? "All packed. The weather there is on the Life page."
+                  : `${trip.packLeft} thing${trip.packLeft === 1 ? "" : "s"} left to pack.`
+              : `${clock(trip.start)}${trip.location ? `, ${trip.location}` : ""}. Bookings and tasks live on the calendar.`
+            : undefined
+        }
       />
     ),
   ].filter(Boolean);

@@ -12,6 +12,7 @@ from ..util import local_tz as _local_tz
 from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
+from .plans import PACK_WINDOW_DAYS
 from .scale import scale_insights
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
@@ -61,9 +62,18 @@ def build_attention(
     recurring: dict[str, Any] | None = None,
     fitness_settings: FitnessSettings | None = None,
     cashback: dict[str, Any] | None = None,
+    trip: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
+
+    # A planned trip leaving within two days with things still to pack
+    if trip and trip.get("status") == "upcoming" and int(trip.get("days_until") or 99) <= PACK_WINDOW_DAYS:
+        packing = trip.get("packing") or {}
+        left = int(packing.get("total") or 0) - int(packing.get("packed") or 0)
+        if left > 0:
+            when = {0: "today", 1: "tomorrow"}.get(int(trip["days_until"]), f"in {trip['days_until']} days")
+            items.append(_item("info", "luggage", f"Pack for {trip.get('place')}: {left} left", f"{trip.get('name')} leaves {when}.", None, "plans"))
 
     # Discover 5%: a quarter whose activation window is open and whose button has not been pressed
     quarter = needs_activation(cashback)

@@ -180,8 +180,37 @@ def rule_outdoor_event(w: World) -> dict[str, Any] | None:
 
 
 # ------------------------------------------------------------------------- going places
+PACK_WINDOW_DAYS = 2
+
+
+def rule_planned_trip(w: World) -> dict[str, Any] | None:
+    """A planned trip: packing in the two days before it (with the forecast there), and a daily note while away."""
+    t = w.trip
+    if t is None:
+        return None
+    weather = t.weather_line(w.today)
+    if t.status == "upcoming":
+        if t.days_until > PACK_WINDOW_DAYS:
+            return None
+        when = {0: "today", 1: "tomorrow"}.get(t.days_until, f"in {t.days_until} days")
+        leg = f" {t.depart}." if t.depart else ""
+        detail = f"{t.name} {when}, {plural(t.nights, 'night')}.{leg}" + (f" {weather}." if weather else "")
+        if t.unpacked > 0:
+            return action("trip", "luggage", "warn" if t.days_until <= 1 else "info", f"Pack for {t.place}: {t.unpacked} of {t.total} left", detail, "plans")
+        return action("trip", "luggage", "info", f"Packed for {t.place}, charge the portable battery", detail, "plans")
+    home = datetime.fromisoformat(t.ends).strftime("%A")
+    back = f" {t.back}." if t.back else ""
+    last = t.days_left == 0
+    title = f"Last day in {t.place}, home today" if last else f"Day {t.day_of} of {t.nights + 1} in {t.place}"
+    detail = (f"{weather}. " if weather else "") + (f"Home {home}.{back}" if not last else back.strip() or "Safe travels.")
+    return note("trip", "plane", "info", title, detail, "plans")
+
+
 def rule_trip(w: World) -> dict[str, Any] | None:
     """Travel on the calendar today or tomorrow: charge and pack before it, check in for a flight."""
+    planned = rule_planned_trip(w)
+    if planned is not None:
+        return planned
     today = [e for e in w.day.travel if e.end > w.now]
     tomorrow = w.tomorrow.travel
     ev: Event | None

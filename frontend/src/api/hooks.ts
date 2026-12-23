@@ -29,6 +29,8 @@ import type {
   OuraData,
   OverrideUntil,
   PlaceHit,
+  PlannedTrip,
+  PlansData,
   PlexData,
   ProbesData,
   PublicConfig,
@@ -41,6 +43,8 @@ import type {
   TrainingData,
   TransactionRow,
   TransitData,
+  TripInput,
+  TripItem,
   TripsData,
   UnclassifiedData,
   VaultData,
@@ -128,6 +132,7 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
 /** City lookup for a new pin: nothing is asked until two characters are typed. */
 export const usePlaceSearch = (q: string) =>
@@ -285,6 +290,41 @@ export function useBucketMutations() {
 export const useDisconnect = (provider: Provider) => useSend("POST", `/api/${provider}/auth/disconnect`, [[`${provider}-auth`], [provider], ["status"]]);
 
 /** Add, edit or delete a visited place. */
+export function usePlanMutations() {
+  const qc = useQueryClient();
+  const onSettled = () => refresh(qc, [["plans"], ["mode"], ["attention"], ["brief"]]);
+  const patchItem = (id: number, packed: boolean) =>
+    qc.setQueryData<Envelope<PlansData>>(["plans"], (env) => {
+      if (!env?.data) return env;
+      const fix = <T extends PlannedTrip>(t: T): T => {
+        const items = t.items.map((i) => (i.id === id ? { ...i, packed } : i));
+        return { ...t, items, packing: { total: items.length, packed: items.filter((i) => i.packed).length } };
+      };
+      return { ...env, data: { trips: env.data.trips.map(fix), next: env.data.next ? fix(env.data.next) : null } };
+    });
+  const add = useMutation({ mutationFn: (body: TripInput) => sendJson<{ ok: boolean; trip: PlannedTrip }>("/api/plans", "POST", body), onSettled });
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: Partial<TripInput> & { id: number }) => sendJson<{ ok: boolean; trip: PlannedTrip }>(`/api/plans/${id}`, "PATCH", body),
+    onSettled,
+  });
+  const remove = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/plans/${id}`, "DELETE"), onSettled });
+  const setPacked = useMutation({
+    mutationFn: ({ id, packed }: { id: number; packed: boolean }) => sendJson<{ ok: boolean; item: TripItem }>(`/api/plans/items/${id}`, "PATCH", { packed }),
+    onMutate: ({ id, packed }) => patchItem(id, packed),
+    onSettled: () => refresh(qc, [["plans"], ["attention"], ["brief"]]),
+  });
+  const addItem = useMutation({
+    mutationFn: ({ tripId, item }: { tripId: number; item: string }) =>
+      sendJson<{ ok: boolean; item: TripItem }>(`/api/plans/${tripId}/items`, "POST", { item }),
+    onSettled: () => refresh(qc, [["plans"]]),
+  });
+  const removeItem = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/plans/items/${id}`, "DELETE"),
+    onSettled: () => refresh(qc, [["plans"]]),
+  });
+  return { add, update, remove, setPacked, addItem, removeItem };
+}
+
 export function useTripMutations() {
   const qc = useQueryClient();
   const patch = (fn: (visits: Visit[]) => Visit[]) =>
