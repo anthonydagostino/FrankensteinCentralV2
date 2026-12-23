@@ -46,23 +46,24 @@ NotificationLevel = Literal["all", "important", "urgent"]
 WorkoutHint = Literal["normal", "evening", "midday", "hotel", "paused"]
 # brief rule keys (services/brief/rules.py)
 BRIEF_KEYS = (
-    "weather_alert",
+    "weather-alert",
     "health",
     "trip",
     "commute",
     "clothing",
-    "outdoor_event",
+    "outdoor",
     "air",
     "bedtime",
-    "money_shortfall",
+    "shortfall",
     "training",
-    "credits",
+    "credit",
     "sleep",
     "tomorrow",
     "subway",
+    "trip_home",
     "bills",
-    "stale_bank",
-    "missing_credits",
+    "finance-stale",
+    "missing-credit",
     "weigh",
 )
 
@@ -80,12 +81,12 @@ class Reaction(BaseModel):
 
 DEFAULTS: dict[Mode, Reaction] = {
     "HOME": Reaction(),
-    "OFFICE": Reaction(tiles=["commute", "calendar", "training"], brief_first=["commute", "subway", "training"], workout_hint="evening"),
+    "OFFICE": Reaction(tiles=["commute", "calendar", "training"], brief_first=["commute", "trip_home", "subway", "training"], workout_hint="evening"),
     "WFH": Reaction(
         tiles=["calendar", "lunch", "training"],
         hidden=["commute"],
-        brief_first=["training", "outdoor_event"],
-        brief_drop=["commute", "subway", "clothing"],
+        brief_first=["training", "outdoor"],
+        brief_drop=["commute", "trip_home", "subway", "clothing"],
         workout_hint="midday",
     ),
     "WORK_TRAVEL": Reaction(
@@ -93,22 +94,22 @@ DEFAULTS: dict[Mode, Reaction] = {
         hidden=["commute", "containers", "vault", "health"],
         notification_level="important",
         brief_first=["trip", "bedtime", "tomorrow"],
-        brief_drop=["commute", "subway", "clothing", "weigh"],
+        brief_drop=["commute", "trip_home", "subway", "clothing", "weigh"],
         workout_hint="hotel",
     ),
     "WEEKEND_AWAY": Reaction(
         tiles=["bag list", "return travel", "weather there", "weather", "calendar"],
         hidden=["commute", "containers", "vault", "health", "recurring"],
         notification_level="important",
-        brief_first=["trip", "weather_alert", "outdoor_event"],
-        brief_drop=["commute", "subway", "bedtime", "weigh"],
+        brief_first=["trip", "weather-alert", "outdoor"],
+        brief_drop=["commute", "trip_home", "subway", "bedtime", "weigh"],
     ),
     "VACATION": Reaction(
         tiles=["trip", "budget", "weather there", "weather", "finance"],
         hidden=["commute", "containers", "vault", "health", "recurring", "training", "fitness"],
         notification_level="urgent",
-        brief_first=["trip", "money_shortfall", "bills"],
-        brief_drop=["commute", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credits", "missing_credits"],
+        brief_first=["trip", "shortfall", "bills"],
+        brief_drop=["commute", "trip_home", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credit", "missing-credit"],
     ),
     "SICK": Reaction(
         tiles=["attention", "brief", "calendar"],
@@ -136,9 +137,9 @@ DEFAULTS: dict[Mode, Reaction] = {
             "commute",
             "subway",
             "clothing",
-            "outdoor_event",
-            "credits",
-            "missing_credits",
+            "outdoor",
+            "credit",
+            "missing-credit",
             "weigh",
             "bedtime",
         ],  # training stays: it says the workout is paused

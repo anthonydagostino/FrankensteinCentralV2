@@ -129,7 +129,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         if (!sectionVisible(s.id, reaction)) return null;
         return (
           <Section key={s.id} id={s.id}>
-            {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} saidBy={brief.data?.data?.sources} />}
+            {s.id === "today" && !hidden.has("attention") && <AttentionStrip location={location} saidBy={brief.data?.data?.sources} readOnly={readOnly} />}
             <Columns left={s.left} right={s.right} reaction={reaction} />
           </Section>
         );

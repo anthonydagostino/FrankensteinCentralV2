@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { AttentionItem } from "../api/types";
 import { attentionClass, briefHue } from "../lib/ui";
 import { AttentionStrip } from "../widgets/Attention";
@@ -14,8 +14,20 @@ const items: AttentionItem[] = [
     link: "/finance",
     source: "recurring",
     time: null,
+    id: "i1",
+    dismissable: true,
   },
-  { severity: "critical", icon: "cloud-lightning", title: "Tornado Warning", detail: "until 5 PM", link: null, source: "weather", time: null },
+  {
+    severity: "critical",
+    icon: "cloud-lightning",
+    title: "Tornado Warning",
+    detail: "until 5 PM",
+    link: null,
+    source: "weather",
+    time: null,
+    id: "i2",
+    dismissable: false,
+  },
 ];
 
 describe("AttentionStrip", () => {
@@ -28,13 +40,39 @@ describe("AttentionStrip", () => {
       fetched_at: null,
       stale: false,
       error: null,
-      data: { items },
+      data: { items, dismissed: 0 },
       setup_hint: [],
     });
     renderWithProviders(<AttentionStrip />, qc, { blurred: true });
     expect(screen.getByText("Netflix went up to $17.99").className).toContain("privacy-blur");
     expect(screen.getByText("Was $15.49 per month").className).toContain("privacy-blur");
     expect(screen.getByText("Tornado Warning").className).not.toContain("privacy-blur");
+  });
+
+  it("got it hides a chip on the click and sends the dismissal; a critical chip has no got it", async () => {
+    const calls: [string, string, unknown][] = [];
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      calls.push([init?.method ?? "GET", input, init?.body]);
+      return new Response('{"ok":true,"dismissed":1}', { status: 200 });
+    });
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["attention", undefined], {
+      module: "attention",
+      status: "ok",
+      configured: true,
+      fetched_at: null,
+      stale: false,
+      error: null,
+      data: { items, dismissed: 0 },
+      setup_hint: [],
+    });
+    renderWithProviders(<AttentionStrip readOnly={false} />, qc, { blurred: false });
+    expect(screen.queryByLabelText("Got it, hide: Tornado Warning")).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByLabelText("Got it, hide: Netflix went up to $17.99")));
+    expect(screen.queryByText("Netflix went up to $17.99")).toBeNull();
+    expect(screen.getByText("Tornado Warning")).toBeTruthy();
+    expect(calls).toContainEqual(["POST", "/api/attention/dismiss", JSON.stringify({ id: "i1" })]);
+    vi.unstubAllGlobals();
   });
 
   it("leaves out what the brief already says, and disappears rather than saying all clear", () => {
@@ -46,7 +84,7 @@ describe("AttentionStrip", () => {
       fetched_at: null,
       stale: false,
       error: null,
-      data: { items },
+      data: { items, dismissed: 0 },
       setup_hint: [],
     });
     const first = renderWithProviders(<AttentionStrip saidBy={["weather"]} />, qc, { blurred: false });

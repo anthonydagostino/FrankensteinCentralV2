@@ -214,23 +214,54 @@ def rule_commute(w: World) -> dict[str, Any] | None:
     minutes_until = int((must_leave - w.now).total_seconds() // 60)
     disrupted = w.subway.routes if w.subway else []
     train = w.transit.latest_before(w.now, must_leave) if w.transit else None
+    # a cancelled train that would have been the pick (later than the one chosen) is the thing to know
+    cancelled = [d for d in (w.transit.cancelled_before(w.now, must_leave) if w.transit else []) if train is None or d.departs > train.departs]
     if train is not None:
         sources.append("transit")
         minutes_until = int((train.departs - w.now).total_seconds() // 60)
         title = f"Take the {clock(train.departs, w.tz)} from {w.transit.origin if w.transit else 'home'}"
-        detail = f"{ev.title} at {clock(ev.start, w.tz)}" + (f", via {train.via}" if train.via else "")
+        detail = f"{ev.title} at {clock(ev.start, w.tz)}" + (f", via {train.via}" if train.via else "") + (f", track {train.track}" if train.track else "")
         if train.delay_min:
             detail += f". Running {train.delay_min} min late"
     else:
+        if cancelled:
+            sources.append("transit")
         title = f"Leave by {clock(must_leave, w.tz)} for {ev.title}"
         detail = f"{ev.title} at {clock(ev.start, w.tz)}{' at ' + ev.location if ev.location else ''}"
+    if cancelled:
+        detail += f". The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} cancelled"
     if minutes_until <= LAST_TRAIN_NOTE_MIN:
         detail += f". {minutes_until} min from now"
     if disrupted:
         sources.append("subway")
         detail += f". The {'/'.join(disrupted)} {'is' if len(disrupted) == 1 else 'are'} delayed, allow extra time"
-    tone = "warn" if minutes_until <= 20 or disrupted or (train is not None and train.delay_min) else "info"
-    return action("commute", "train-front", tone, title, detail + ".", *sources)
+    tone = "warn" if minutes_until <= 20 or disrupted or cancelled or (train is not None and train.delay_min) else "info"
+    return action("commute", "train-front", tone, title, detail + ".", *sorted(set(sources)))
+
+
+def rule_trip_home(w: World) -> dict[str, Any] | None:
+    """In the afternoon of a day you went in: the next trains home, and the one that is cancelled or late."""
+    t = w.transit
+    if t is None or not t.inbound or w.evening or w.now_local.hour < MORNING_END_HOUR:
+        return None
+    if w.mode != "OFFICE" and not w.day.went_out(w.now):
+        return None
+    nxt = t.next_home(w.now)
+    cancelled = t.cancelled_home(w.now)
+    if not nxt and not cancelled:
+        return None
+    parts = [f"{clock(d.departs, w.tz)}" + (f" on track {d.track}" if d.track else "") for d in nxt]
+    title = f"Home from {t.destination}: " + (", then ".join(parts) if parts else "no train in the next while")
+    bits = []
+    if cancelled:
+        bits.append(f"The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} cancelled")
+    late = [d for d in nxt if d.delay_min]
+    if late:
+        bits.append(f"The {clock(late[0].departs, w.tz)} is running {late[0].delay_min} min late")
+    if nxt and nxt[0].via:
+        bits.append(f"Change at {nxt[0].via}")
+    tone = "warn" if cancelled or late else "info"
+    return note("trip_home", "train-front", tone, title, ". ".join(bits) + "." if bits else None, "transit")
 
 
 def rule_subway(w: World) -> dict[str, Any] | None:
@@ -509,6 +540,7 @@ RULES: tuple[Rule, ...] = (
     rule_sleep,
     rule_tomorrow,
     rule_subway,
+    rule_trip_home,
     rule_bills,
     rule_stale_bank,
     rule_missing_credits,

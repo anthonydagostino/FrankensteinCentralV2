@@ -94,7 +94,17 @@ const ROUTES: Record<string, unknown> = {
   }),
   "/api/attention": env("attention", {
     items: [
-      { severity: "critical", icon: "box", title: "pihole is exited", detail: "Exited (1) 40 minutes ago", link: null, source: "containers", time: null },
+      {
+        severity: "critical",
+        icon: "box",
+        title: "pihole is exited",
+        detail: "Exited (1) 40 minutes ago",
+        link: null,
+        source: "containers",
+        time: null,
+        id: "i1",
+        dismissable: false,
+      },
     ],
   }),
   "/api/finance/networth": env("networth", {

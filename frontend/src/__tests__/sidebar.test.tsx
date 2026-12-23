@@ -30,7 +30,7 @@ describe("readings", () => {
   it("spend color only on trouble, and say what the number means", () => {
     const attention = { items: [{ severity: "warning" }, { severity: "critical" }] } as AttentionData;
     expect(todayReading(undefined, attention)).toMatchObject({ value: "1 alert", tone: "bad" });
-    expect(todayReading(undefined, { items: [] })).toMatchObject({ value: null, tone: "none" });
+    expect(todayReading(undefined, { items: [], dismissed: 0 })).toMatchObject({ value: null, tone: "none" });
     const finance = { left_to_spend: "566.00", bills: [{ paid: false, days: 3, amount: "10" }] } as unknown as FinanceSummary;
     expect(moneyReading(finance)).toMatchObject({ value: "$566", tone: "warn", money: true });
     expect(moneyReading({ ...finance, left_to_spend: "-20", bills: [] })).toMatchObject({ tone: "bad" });
