@@ -89,6 +89,9 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
     state.scheduler.on_success("firefly", state.invalidate_benefits)
     state.scheduler.on_success("firefly", state.record_balances)
     state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
+    # planned trips read the destination forecast through the weather integration and refresh it with it
+    state.plans.weather = state.integrations.get("weather")
+    state.scheduler.on_success("weather", state.warm_trip_weather)
     return state
 
 
