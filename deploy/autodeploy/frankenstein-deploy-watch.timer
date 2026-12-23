@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy FrankensteinCentral within a minute of a merge to main
+
+[Timer]
+OnBootSec=2min
+# counted from when the last check finished, so a long build is never started twice
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

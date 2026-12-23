@@ -1,0 +1,14 @@
+# Deploys within a minute of a merge to main: runs frankenstein-deploy --if-moved. Fired by frankenstein-deploy-watch.timer.
+[Unit]
+Description=FrankensteinCentral: deploy main if it moved
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__DEPLOY_USER__
+WorkingDirectory=__REPO__
+# its own copy of the script, so it never overwrites the one a running morning deploy is reading
+RuntimeDirectory=frankenstein-deploy-watch
+ExecStart=/bin/bash -c 'cp __REPO__/deploy/autodeploy/frankenstein-deploy /run/frankenstein-deploy-watch/run && exec bash /run/frankenstein-deploy-watch/run --if-moved __REPO__ __URL__'
+TimeoutStartSec=30min

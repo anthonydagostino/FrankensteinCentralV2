@@ -1,18 +1,32 @@
 #!/usr/bin/env bash
-# frankenstein-deploy <checkout> [dashboard url]: fetch main, fast-forward the checkout if it moved, and rebuild
-# the stack unless /api/health already reports the checkout's VERSION. Then wait until it does.
-# Run by frankenstein-deploy.timer every morning (deploy/autodeploy/install.sh); safe to run by hand any time.
+# frankenstein-deploy [--if-moved] <checkout> [dashboard url]: fetch main, fast-forward the checkout if it moved,
+# and rebuild the stack unless /api/health already reports the checkout's VERSION. Then wait until it does.
+# --if-moved stops quietly when main has not moved, so a failed build is not retried every minute (the morning
+# run retries it). Run by frankenstein-deploy-watch.timer every minute with --if-moved, so a merge to main is
+# live a few minutes later, and by frankenstein-deploy.timer every morning without it (deploy/autodeploy/install.sh);
+# safe to run by hand any time.
 set -euo pipefail
-REPO="${1:?usage: frankenstein-deploy <checkout dir> [dashboard url]}"
+IF_MOVED=0
+if [ "${1:-}" = --if-moved ]; then IF_MOVED=1; shift; fi
+REPO="${1:?usage: frankenstein-deploy [--if-moved] <checkout dir> [dashboard url]}"
 HEALTH="${2:-http://127.0.0.1:8088}"; HEALTH="${HEALTH%/}/api/health"
 cd "$REPO"
+# the watch and the morning run share one lock, so two builds never run at once
+exec 9>"$(git rev-parse --absolute-git-dir)/frankenstein-deploy.lock"
+if ! flock -n 9; then
+  [ "$IF_MOVED" = 1 ] || echo "another deploy is running; leaving it to that one"
+  exit 0
+fi
 running() { curl -fsS --max-time 3 "$HEALTH" 2>/dev/null | sed -nE 's/.*"version": ?"([^"]+)".*/\1/p'; }
 before="$(git rev-parse HEAD)"
 git fetch -q origin main
 after="$(git rev-parse origin/main)"
+[ "$IF_MOVED" = 1 ] && [ "$before" = "$after" ] && exit 0
 if [ "$before" != "$after" ]; then
   # fast-forward only: a checkout with its own commits is somebody's work in progress, not something to merge over
   if ! git merge-base --is-ancestor HEAD origin/main; then
+    # the watch would say this every minute; the morning run says it once a day
+    [ "$IF_MOVED" = 1 ] && exit 0
     echo "$REPO has commits that are not on main (${before:0:7}); not deploying over them" >&2
     exit 1
   fi
