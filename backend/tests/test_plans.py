@@ -61,6 +61,12 @@ def test_a_plan_is_validated_and_counted_down():
             clean_trip(bad)
 
 
+def test_the_destination_forecast_goes_through_the_weather_integration(state: AppState):
+    # the live path: Plans asks the weather integration (fixture in mock mode) and the scheduler keeps it warm
+    assert state.plans.weather is state.integrations["weather"]
+    assert state.warm_trip_weather in state.scheduler.after_success.get("weather", [])
+
+
 def test_mock_mode_seeds_one_demo_trip_with_a_packing_list(state: AppState):
     trips = state.plans.all()
     assert len(trips) == 1 and trips[0]["name"] == "Lisbon" and trips[0]["kind"] == "vacation"
