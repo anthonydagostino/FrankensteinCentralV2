@@ -59,18 +59,18 @@ nodes:
     notes: Second shelf, 1U. Unmanaged, so no VLANs and nothing to log into; a link light per port is all it says.
     ports: ["1 to 8: from the patch panel"]
     plugs:
-      - { port: "1", to: patch, label: "jumper from panel port 1, link light on" }
+      - { port: "1", to: patch, label: jumper from panel port 1 }
       - { port: "2", to: patch, label: jumper from panel port 2 }
-      - { port: "3", to: patch, label: jumper from panel port 3 }
+      - { port: "3", to: patch, label: "jumper from panel port 3, link light on" }
       - { port: "4", to: patch, label: jumper from panel port 4 }
       - { port: "5", to: patch, label: jumper from panel port 5 }
       - { port: "6", to: patch, label: jumper from panel port 6 }
-      - { port: "7", to: patch, label: jumper from panel port 7 }
+      - { port: "7", to: patch, label: "jumper from panel port 7, link light on" }
       - { port: "8", to: patch, label: "jumper from panel port 8, link light on" }
   - id: optiplex
     kind: server
     name: OptiPlex
-    model: Dell OptiPlex micro, Ubuntu, Docker
+    model: Dell OptiPlex 3040 micro, Ubuntu, Docker
     group: rack
     pos: [2, 5]
     ip: 192.168.1.185
@@ -84,7 +84,7 @@ nodes:
   - id: shelf
     kind: adapter
     name: Bottom shelf
-    model: vented shelf, spare gray Cat6 coiled, RJ45 tool
+    model: vented shelf, the spare blue run with its loose plug, RJ45 tool
     group: rack
     pos: [2, 7]
     notes: The coiled gray cable is the spare run; the white tool is the keystone punch.
@@ -130,7 +130,7 @@ nodes:
   - id: tower
     kind: pc
     name: Main PC
-    model: Windows tower, on the floor under the desk
+    model: ASUS tower, Windows, GeForce GTX 1060, on the floor under the desk
     group: floor
     pos: [10, 6]
     notes: Daily driver. Three monitors on it; the OptiPlex is reached from here over SSH (antdag3@optiplex).
@@ -138,21 +138,28 @@ nodes:
   - id: mon-left
     kind: monitor
     name: Monitor 1
-    model: over the rack; beach wallpaper, the SSH terminal lives here
+    model: Samsung, over the rack; Claude Code in the browser
     group: desk
     pos: [8, 1]
   - id: mon-mid
     kind: monitor
     name: Monitor 2
-    model: Claude Code, the browser
+    model: AOC; the League client
     group: desk
     pos: [10, 1]
   - id: mon-right
     kind: monitor
     name: Monitor 3
-    model: video, the TV screen
+    model: AOC; video, the TV screen
     group: desk
     pos: [12, 1]
+  - id: gamecube
+    kind: console
+    name: GameCube
+    model: Nintendo GameCube, silver, with the purple controller
+    group: desk
+    pos: [10, 3]
+    notes: Far left corner of the desk, by the kiosk arm. Not on the network; it plays on whichever screen it is plugged into.
   - id: keyboard
     kind: input
     name: Keyboard
@@ -176,7 +183,7 @@ nodes:
   - id: mon-kiosk
     kind: monitor
     name: Kiosk monitor, far left
-    model: the OptiPlex's screen, on an arm
+    model: Samsung on an arm, the OptiPlex's screen
     sleep: "23:00"
     wake: "07:00"
     group: desk
@@ -221,12 +228,45 @@ links:
 photos:
   - src: /homelab/rack.jpg
     title: The rack
-    caption: Patch panel, switch and OptiPlex under monitor 1; the USB-C adapter and the spare gray run on the desk.
+    caption: Patch panel, switch and OptiPlex 3040, with the USB-C adapter run and the spare blue run coming down the front.
     hotspots:
-      - { node: mon-left, box: [0.2, 0.0, 0.8, 0.19] }
-      - { node: patch, box: [0.2, 0.27, 0.55, 0.13] }
-      - { node: switch, box: [0.29, 0.4, 0.4, 0.07] }
-      - { node: optiplex, box: [0.27, 0.47, 0.43, 0.1] }
-      - { node: shelf, box: [0.38, 0.6, 0.37, 0.13] }
-      - { node: speakers, box: [0.86, 0.385, 0.12, 0.28] }
-      - { node: usbc, box: [0.27, 0.7, 0.14, 0.16] }
+      - { node: mon-left, box: [0.0, 0.0, 0.22, 0.12] }
+      - { node: patch, box: [0.19, 0.22, 0.48, 0.12] }
+      - { node: switch, box: [0.33, 0.355, 0.33, 0.055] }
+      - { node: optiplex, box: [0.3, 0.41, 0.37, 0.09] }
+      - { node: shelf, box: [0.3, 0.5, 0.42, 0.12] }
+      - { node: usbc, box: [0.35, 0.62, 0.1, 0.16] }
+      - { node: speakers, box: [0.8, 0.28, 0.14, 0.18] }
+      - { node: keyboard, box: [0.84, 0.85, 0.16, 0.15] }
+  - src: /homelab/desk.jpg
+    title: The desk
+    caption: The whole desk at night; the kiosk on its arm at the far left, the rack under monitor 1, the GameCube in the corner, the tower on the floor.
+    hotspots:
+      - { node: mon-kiosk, box: [0.0, 0.08, 0.16, 0.21] }
+      - { node: mon-left, box: [0.165, 0.08, 0.235, 0.19] }
+      - { node: mon-mid, box: [0.4, 0.04, 0.275, 0.22] }
+      - { node: mon-right, box: [0.68, 0.04, 0.3, 0.24] }
+      - { node: optiplex, box: [0.18, 0.24, 0.15, 0.17] }
+      - { node: speakers, box: [0.33, 0.26, 0.045, 0.12] }
+      - { node: gamecube, box: [0.02, 0.32, 0.1, 0.1] }
+      - { node: keyboard, box: [0.3, 0.42, 0.25, 0.06] }
+      - { node: tower, box: [0.05, 0.7, 0.12, 0.24] }
+  - src: /homelab/corner.jpg
+    title: The corner
+    caption: The kiosk on its arm, the rack, the GameCube, the tower, and the GTX 1060 box under the desk.
+    hotspots:
+      - { node: mon-kiosk, box: [0.34, 0.0, 0.22, 0.2] }
+      - { node: mon-left, box: [0.56, 0.0, 0.3, 0.17] }
+      - { node: mon-mid, box: [0.86, 0.0, 0.14, 0.17] }
+      - { node: gamecube, box: [0.39, 0.26, 0.12, 0.1] }
+      - { node: optiplex, box: [0.57, 0.22, 0.2, 0.16] }
+      - { node: keyboard, box: [0.76, 0.39, 0.24, 0.08] }
+      - { node: tower, box: [0.43, 0.6, 0.17, 0.3] }
+  - src: /homelab/close.jpg
+    title: Up close
+    caption: Monitor 1 and 2 with the speakers either side, and the phone on the desk.
+    hotspots:
+      - { node: mon-left, box: [0.0, 0.0, 0.34, 0.27] }
+      - { node: mon-mid, box: [0.35, 0.0, 0.65, 0.37] }
+      - { node: speakers, box: [0.12, 0.3, 0.14, 0.27] }
+      - { node: phone, box: [0.12, 0.59, 0.16, 0.12] }

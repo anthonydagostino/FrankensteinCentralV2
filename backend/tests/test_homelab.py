@@ -60,8 +60,11 @@ def test_plugs_schedules_and_photo_hotspots_are_checked(tmp_path):
     assert [p.port for p in switch.plugs] == [str(i) for i in range(1, 9)] and all(p.to == "patch" for p in switch.plugs)
     kiosk = next(n for n in cfg.nodes if n.id == "mon-kiosk")
     assert (kiosk.sleep, kiosk.wake) == ("23:00", "07:00")
-    assert cfg.photos and cfg.photos[0].src == "/homelab/rack.jpg" and (ROOT / "frontend" / "public" / "homelab" / "rack.jpg").exists()
-    assert {s.node for s in cfg.photos[0].hotspots} <= {n.id for n in cfg.nodes}
+    assert [p.src for p in cfg.photos] == ["/homelab/rack.jpg", "/homelab/desk.jpg", "/homelab/corner.jpg", "/homelab/close.jpg"]
+    for photo in cfg.photos:
+        assert (ROOT / "frontend" / "public" / photo.src.lstrip("/")).exists(), photo.src
+        assert {s.node for s in photo.hotspots} <= {n.id for n in cfg.nodes}
+    assert next(n for n in cfg.nodes if n.id == "gamecube").kind == "console"
     bad = tmp_path / "homelab.yaml"
     bad.write_text("nodes:\n  - {id: a, kind: switch, name: A, pos: [0, 0], plugs: [{port: '1', to: nowhere}]}\n")
     with pytest.raises(ConfigError, match="unknown node nowhere"):

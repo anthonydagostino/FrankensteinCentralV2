@@ -73,6 +73,7 @@ export const KIND_WORD: Record<HomelabNodeKind, string> = {
   adapter: "Adapter",
   audio: "Speakers",
   input: "Input",
+  console: "Console",
   service: "Service",
 };
 
@@ -89,6 +90,7 @@ export const KIND_COLOR: Record<HomelabNodeKind, string> = {
   adapter: "#94a3b8",
   audio: "#f472b6",
   input: "#94a3b8",
+  console: "#a78bfa",
   service: "#38bdf8",
 };
 

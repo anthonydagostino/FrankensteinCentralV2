@@ -16,6 +16,7 @@ import {
   Speaker,
   Image as ImageIcon,
   Camera,
+  Gamepad2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
@@ -59,6 +60,7 @@ const ICON: Record<HomelabNodeKind, LucideIcon> = {
   adapter: Plug,
   audio: Speaker,
   input: Keyboard,
+  console: Gamepad2,
   service: HardDrive,
 };
 

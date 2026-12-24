@@ -99,6 +99,7 @@ const data: HomelabData = {
         { node: "box", box: [0.2, 0.5, 0.3, 0.1] },
       ],
     },
+    { src: "/homelab/desk.jpg", title: "The desk", caption: "", hotspots: [{ node: "mon", box: [0.1, 0.1, 0.3, 0.2] }] },
   ],
   links: [
     { from: "switch", to: "box", kind: "ethernet", label: "blue Cat6", from_port: "8", to_port: "" },
@@ -274,6 +275,12 @@ describe("The photo", () => {
     expect(screen.getByText("Under monitor 1.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "OptiPlex" }));
     expect(screen.getByRole("dialog", { name: "OptiPlex details" }).textContent).toContain("Runs everything.");
+    // more than one photo gives tabs; switching closes the card and swaps the picture and its hotspots
+    fireEvent.click(screen.getByRole("tab", { name: "The desk" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("group", { name: "Photo: The desk" }).querySelector("image")?.getAttribute("href")).toBe("/homelab/desk.jpg");
+    expect(screen.getByRole("button", { name: "Monitor 4" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "OptiPlex" })).toBeNull();
   });
 });
 
