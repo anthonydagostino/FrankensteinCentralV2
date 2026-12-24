@@ -1,11 +1,30 @@
-import { Cpu, Globe, HardDrive, Laptop, Layers, Monitor, Network, Pencil, Plug, Router, Server, Smartphone, Speaker, Keyboard, X } from "lucide-react";
+import {
+  Cpu,
+  Globe,
+  HardDrive,
+  Keyboard,
+  Laptop,
+  Layers,
+  Map as MapIcon,
+  Monitor,
+  Network,
+  Pencil,
+  Plug,
+  Router,
+  Server,
+  Smartphone,
+  Speaker,
+  Image as ImageIcon,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useContainers, useHomelab, useProbes } from "../api/hooks";
-import type { HomelabData, HomelabNode, HomelabNodeKind } from "../api/types";
+import type { HomelabData, HomelabNodeKind } from "../api/types";
 import { Card } from "../components/Card";
-import { CANVAS, KIND_COLOR, KIND_WORD, LINK_STYLE, cardBox, cardHeight, connectionWords, connections, groupBox, linkPath, nodeBox } from "../lib/homelab";
+import { CANVAS, KIND_COLOR, KIND_WORD, LINK_STYLE, groupBox, linkPath, liveFor, nodeBox, readView, storeView, type HomelabView } from "../lib/homelab";
+import { HomelabDetail } from "./HomelabDetail";
+import { HomelabScene } from "./HomelabScene";
 
 const ICON: Record<HomelabNodeKind, LucideIcon> = {
   internet: Globe,
@@ -22,86 +41,6 @@ const ICON: Record<HomelabNodeKind, LucideIcon> = {
   input: Keyboard,
   service: HardDrive,
 };
-
-type Live = { dot: "ok" | "bad" | null; line: string | null };
-
-/** What the live checks say about a node: containers for the box, a probe for a service. */
-function liveFor(node: HomelabNode, containers: ReturnType<typeof useContainers>["data"], probes: ReturnType<typeof useProbes>["data"]): Live {
-  if (node.kind === "server" && containers?.data) {
-    const s = containers.data.summary;
-    return { dot: s.unhealthy || s.restarting ? "bad" : "ok", line: `${s.running} of ${s.total} containers running` };
-  }
-  if (node.probe && probes?.data) {
-    const p = probes.data.probes.find((x) => x.name === node.probe);
-    if (p) return { dot: p.ok ? "ok" : "bad", line: p.ok ? `up${p.latency_ms !== null ? `, ${p.latency_ms} ms` : ""}` : p.error || "down" };
-  }
-  return { dot: null, line: null };
-}
-
-function Detail({ node, data, live, onClose }: { node: HomelabNode; data: HomelabData; live: Live; onClose: () => void }) {
-  const conns = connections(node, data.links, data.nodes);
-  const b = cardBox(nodeBox(node), 320, cardHeight(node, conns.length));
-  return (
-    <foreignObject x={b.x} y={b.y} width={b.w} height={b.h} className="overflow-visible">
-      <div
-        className="rise-in h-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-3 text-xs text-ink-300 shadow-xl"
-        style={{ borderColor: KIND_COLOR[node.kind] }}
-        role="dialog"
-        aria-label={`${node.name} details`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="text-sm font-semibold text-ink-100">{node.name}</div>
-            <div className="text-ink-400">
-              {KIND_WORD[node.kind]}
-              {node.model ? `, ${node.model}` : ""}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close details"
-            className="-mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-400 hover:text-ink-100"
-          >
-            <X size={16} />
-          </button>
-        </div>
-        {(node.ip || node.hostname || node.port) && (
-          <div className="mt-1 font-mono text-ink-200">{[node.hostname, node.ip, node.port ? `port ${node.port}` : null].filter(Boolean).join(" · ")}</div>
-        )}
-        {live.line && <div className={`mt-1 ${live.dot === "bad" ? "text-rose-300" : "text-emerald-300"}`}>{live.line}</div>}
-        {node.notes && <p className="mt-2 text-ink-300">{node.notes}</p>}
-        {node.ports.length > 0 && (
-          <ul className="mt-2 list-disc space-y-0.5 pl-4">
-            {node.ports.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        )}
-        {Object.keys(node.specs).length > 0 && (
-          <dl className="mt-2 space-y-0.5">
-            {Object.entries(node.specs).map(([k, v]) => (
-              <div key={k} className="flex gap-2">
-                <dt className="shrink-0 text-ink-500">{k}</dt>
-                <dd className="min-w-0">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {conns.length > 0 && (
-          <ul className="mt-2 space-y-0.5 border-t border-ink-800 pt-2">
-            {conns.map((c, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <span className="inline-block h-0.5 w-4 shrink-0" style={{ backgroundColor: LINK_STYLE[c.link.kind].color }} aria-hidden />
-                {connectionWords(c)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </foreignObject>
-  );
-}
 
 export function HomelabMap({ data }: { data: HomelabData }) {
   const containers = useContainers();
@@ -214,7 +153,7 @@ export function HomelabMap({ data }: { data: HomelabData }) {
             </g>
           );
         })}
-        {sel && <Detail node={sel} data={data} live={liveFor(sel, containers.data, probes.data)} onClose={() => setSelected(null)} />}
+        {sel && <HomelabDetail node={sel} data={data} live={liveFor(sel, containers.data, probes.data)} at={nodeBox(sel)} onClose={() => setSelected(null)} />}
       </svg>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-500">
         {Object.entries(LINK_STYLE).map(([k, s]) => (
@@ -233,11 +172,41 @@ export function HomelabMap({ data }: { data: HomelabData }) {
   );
 }
 
+/** One toggle: the desk as it stands, or the wiring map. Both open the same details on a click. */
+function Views({ data }: { data: HomelabData }) {
+  const [view, setView] = useState<HomelabView>(readView);
+  const [pulsed, setPulsed] = useState(false);
+  const swap = (v: HomelabView) => {
+    setView(v);
+    storeView(v);
+    setPulsed(true);
+  };
+  const tab = (v: HomelabView, label: string, Icon: typeof MapIcon) => (
+    <button
+      type="button"
+      onClick={() => swap(v)}
+      aria-pressed={view === v}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs ${view === v ? "bg-ink-800 text-ink-100" : "text-ink-400 hover:text-ink-200"}`}
+    >
+      <Icon size={14} className={view === v ? "icon-in" : undefined} key={`${v}-${view === v}`} /> {label}
+    </button>
+  );
+  return (
+    <div className="space-y-2">
+      <div className={`flex gap-1 ${pulsed ? "confirm-pulse" : ""}`} onAnimationEnd={() => setPulsed(false)} role="tablist" aria-label="View">
+        {tab("setup", "The setup", ImageIcon)}
+        {tab("map", "Wiring map", MapIcon)}
+      </div>
+      {view === "setup" ? <HomelabScene data={data} /> : <HomelabMap data={data} />}
+    </div>
+  );
+}
+
 export function HomelabWidget() {
   const q = useHomelab();
   return (
     <Card title="Hardware and network" icon={<Network size={16} />} query={q}>
-      {(d) => <HomelabMap data={d} />}
+      {(d) => <Views data={d} />}
     </Card>
   );
 }
