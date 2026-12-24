@@ -362,9 +362,9 @@ const CABLES: { from: string; to: string; d: string; kind: keyof typeof LINK_STY
   { from: "tower", to: "mon-right", kind: "display", d: "M 1175 470 C 1175 400, 910 420, 910 294" },
   { from: "tower", to: "speakers", kind: "audio", d: "M 1175 470 C 1175 440, 422 480, 422 430" },
   { from: "tower", to: "keyboard", kind: "usb", d: "M 1175 470 C 1175 445, 850 460, 850 428" },
-  { from: "switch", to: "tower", kind: "ethernet", d: "M 1200 470 C 1200 440, 374 470, 374 280" },
+  { from: "tower", to: "patch", kind: "ethernet", d: "M 1200 470 C 1200 440, 380 470, 376 226" },
   { from: "optiplex", to: "mon-kiosk", kind: "display", d: "M 186 324 C 100 324, 40 300, 10 202" },
-  { from: "switch", to: "optiplex", kind: "ethernet", d: "M 374 282 C 380 300, 380 300, 374 322" },
+  { from: "optiplex", to: "patch", kind: "ethernet", d: "M 374 322 C 384 300, 384 250, 374 226" },
   { from: "router", to: "patch", kind: "ethernet", d: "M 60 602 C 60 500, 60 300, 186 212" },
   { from: "isp", to: "router", kind: "ethernet", d: "M 75 498 L 75 566" },
 ];

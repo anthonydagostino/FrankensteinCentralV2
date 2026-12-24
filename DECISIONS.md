@@ -143,3 +143,6 @@ One line per choice the spec left open, in the order they were made.
 - The drawing follows the photos: monitor 1 shows the browser with Claude Code, monitor 2 a grid of champion tiles, the tower says ASUS with the GPU box beside it, the GameCube sits on the desk under the kiosk arm, and a string of lights runs along the wall because it does in the photo.
 - The wide desk photo is cropped to drop the ceiling; every photo is resized to 1400px and stripped of EXIF before it ships in `frontend/public/homelab/`.
 
+## Everything lands on the patch panel (2.24.1)
+- Anthony confirmed the topology: the router, the OptiPlex and the main PC all run to the back of the patch panel, and the switch's only cables are the eight front jumpers. The yaml links and the drawn cables now say so (OptiPlex to panel, main PC to panel, panel to switch), instead of the OptiPlex and the PC plugging into the switch directly. Which rear port carries which run is still "fill in".
+
