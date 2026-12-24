@@ -16,6 +16,7 @@ import type {
   FinanceSummary,
   FitnessData,
   FitnessSettings,
+  HomelabData,
   LlmData,
   LocationTokenReply,
   Me,
@@ -136,6 +137,7 @@ export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MI
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
+export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
 /** City lookup for a new pin: nothing is asked until two characters are typed. */

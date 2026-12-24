@@ -7,6 +7,7 @@ import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BriefWidget } from "../widgets/Brief";
 import { BucketWidget } from "../widgets/Bucket";
+import { HomelabWidget } from "../widgets/Homelab";
 import { SalaryWidget } from "../widgets/Salary";
 import { OuraWidget } from "../widgets/Oura";
 import { CalendarWidget } from "../widgets/Calendar";
@@ -31,7 +32,7 @@ const BLURB: Record<SectionKey, string> = {
   money: "Where the month stands, what recurs, what the cards owe you, and what you earn.",
   body: "Training, sleep and recovery, the scale, and which muscles got worked.",
   life: "The next trip, places you have been, things still to do, and what is on Plex.",
-  home: "The box itself: containers, the vault and the services behind them.",
+  home: "The box itself: containers, the vault, the services behind them, and the map of what is wired to what.",
 };
 
 /**
@@ -121,7 +122,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     },
     {
       id: "home",
-      left: [tile("containers", <ContainersWidget readOnly={readOnly} />)],
+      left: [tile("containers", <ContainersWidget readOnly={readOnly} />), tile("homelab", <HomelabWidget />)],
       right: [tile("vault", <VaultWidget />), tile("health", <ServiceHealthRow />)],
     },
   ];

@@ -145,6 +145,69 @@ class DashboardConfig(StrictModel):
 
 
 # --------------------------------------------------------------------------
+# homelab.yaml: the hardware map drawn on the Systems page
+# --------------------------------------------------------------------------
+NodeKind = Literal["internet", "router", "patch", "switch", "server", "pc", "laptop", "phone", "monitor", "adapter", "audio", "input", "service"]
+LinkKind = Literal["ethernet", "display", "usb", "audio", "wifi", "tailscale", "power"]
+GRID_COLS, GRID_ROWS = 14, 9
+
+
+class HomelabGroup(StrictModel):
+    id: str
+    name: str
+    detail: str = ""
+    cells: tuple[int, int, int, int]  # column, row, width, height
+
+
+class HomelabNode(StrictModel):
+    id: str
+    kind: NodeKind
+    name: str
+    model: str = ""
+    group: str | None = None
+    pos: tuple[int, int]
+    ip: str | None = None
+    hostname: str | None = None
+    port: int | None = None
+    probe: str | None = None  # a probe name from dashboard.yaml, so the box lights up with the live check
+    notes: str = ""
+    ports: list[str] = []
+    specs: dict[str, str] = {}
+
+
+class HomelabLink(StrictModel):
+    from_: str = Field(alias="from")
+    to: str
+    kind: LinkKind = "ethernet"
+    label: str = ""
+    from_port: str = ""
+    to_port: str = ""
+
+
+class HomelabConfig(StrictModel):
+    groups: list[HomelabGroup] = []
+    nodes: list[HomelabNode] = []
+    links: list[HomelabLink] = []
+
+    @model_validator(mode="after")
+    def _consistent(self) -> HomelabConfig:
+        ids = [n.id for n in self.nodes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("nodes: every id must be unique")
+        groups = {g.id for g in self.groups}
+        for n in self.nodes:
+            if n.group is not None and n.group not in groups:
+                raise ValueError(f"node {n.id}: unknown group {n.group}")
+            if not (0 <= n.pos[0] < GRID_COLS and 0 <= n.pos[1] < GRID_ROWS):
+                raise ValueError(f"node {n.id}: pos must be within {GRID_COLS} columns and {GRID_ROWS} rows")
+        for link in self.links:
+            for end in (link.from_, link.to):
+                if end not in ids:
+                    raise ValueError(f"link {link.from_} to {link.to}: unknown node {end}")
+        return self
+
+
+# --------------------------------------------------------------------------
 # benefits.yaml
 # --------------------------------------------------------------------------
 Period = Literal["monthly", "quarterly", "semiannual", "annual", "multi_year"]
@@ -269,6 +332,24 @@ def get_dashboard_config() -> DashboardConfig:
     from .settings import get_settings
 
     return load_dashboard_config(get_settings().config_dir / "dashboard.yaml")
+
+
+def load_homelab_config(path: Path) -> HomelabConfig:
+    """Parse and validate homelab.yaml; a missing file is an empty map, not an error."""
+    if not path.exists():
+        return HomelabConfig()
+    data = _load_yaml(path)
+    try:
+        return HomelabConfig.model_validate(data)
+    except ValidationError as exc:
+        raise ConfigError(_format_validation_error(path, exc)) from exc
+
+
+@lru_cache
+def get_homelab_config() -> HomelabConfig:
+    from .settings import get_settings
+
+    return load_homelab_config(get_settings().config_dir / "homelab.yaml")
 
 
 @lru_cache

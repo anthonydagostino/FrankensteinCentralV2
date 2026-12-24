@@ -1,12 +1,16 @@
-import { ExternalLink, RotateCw, Server, ShieldCheck } from "lucide-react";
+import { ExternalLink, Network, RotateCw, Server, ShieldCheck } from "lucide-react";
+import { Suspense, lazy } from "react";
 import { useContainers, useProbes, useRestartContainer, useVault } from "../../api/hooks";
 import { useNow } from "../../lib/useNow";
+import { ClassicIsland } from "../components/ClassicIsland";
 import { Button, LinkButton } from "../components/Button";
 import { SectionTitle, Status } from "../components/Bits";
 import { systemsSummary } from "../lib/systems";
 import { Tile } from "../components/Tile";
 import { readEnvelope } from "../lib/tile";
 import { agoWords } from "../lib/words";
+
+const HomelabWidget = lazy(() => import("../../widgets/Homelab").then((m) => ({ default: m.HomelabWidget })));
 
 /** Systems: every container with a restart, the vault, and the service checks. Healthy rows stay quiet. */
 export function SystemsPage({ readOnly }: { readOnly: boolean }) {
@@ -152,6 +156,17 @@ export function SystemsPage({ readOnly }: { readOnly: boolean }) {
           <p className="mt-2 text-small text-txt2">Checked {agoWords(pr.checked_at, now)}.</p>
         </section>
       )}
+
+      <section aria-labelledby="homelab-title">
+        <SectionTitle id="homelab-title" note={<Network aria-hidden className="inline h-4 w-4" />}>
+          Hardware and network
+        </SectionTitle>
+        <ClassicIsland>
+          <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
+            <HomelabWidget />
+          </Suspense>
+        </ClassicIsland>
+      </section>
     </div>
   );
 }

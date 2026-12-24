@@ -626,6 +626,46 @@ export interface BucketData {
   done: number;
 }
 
+// ---- the hardware map (config/homelab.yaml)
+export type HomelabNodeKind =
+  "internet" | "router" | "patch" | "switch" | "server" | "pc" | "laptop" | "phone" | "monitor" | "adapter" | "audio" | "input" | "service";
+export type HomelabLinkKind = "ethernet" | "display" | "usb" | "audio" | "wifi" | "tailscale" | "power";
+export interface HomelabGroup {
+  id: string;
+  name: string;
+  detail: string;
+  cells: [number, number, number, number];
+}
+export interface HomelabNode {
+  id: string;
+  kind: HomelabNodeKind;
+  name: string;
+  model: string;
+  group: string | null;
+  pos: [number, number];
+  ip: string | null;
+  hostname: string | null;
+  port: number | null;
+  probe: string | null;
+  notes: string;
+  ports: string[];
+  specs: Record<string, string>;
+}
+export interface HomelabLink {
+  from: string;
+  to: string;
+  kind: HomelabLinkKind;
+  label: string;
+  from_port: string;
+  to_port: string;
+}
+export interface HomelabData {
+  groups: HomelabGroup[];
+  nodes: HomelabNode[];
+  links: HomelabLink[];
+  edit: string;
+}
+
 // ---- salary progression
 export interface SalaryEntry {
   id: number;
