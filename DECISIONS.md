@@ -146,3 +146,6 @@ One line per choice the spec left open, in the order they were made.
 ## Everything lands on the patch panel (2.24.1)
 - Anthony confirmed the topology: the router, the OptiPlex and the main PC all run to the back of the patch panel, and the switch's only cables are the eight front jumpers. The yaml links and the drawn cables now say so (OptiPlex to panel, main PC to panel, panel to switch), instead of the OptiPlex and the PC plugging into the switch directly. Which rear port carries which run is still "fill in".
 
+## Full screen for the pictures (2.25.0)
+- The setup, the wiring map and the photo view each get a full screen button in their toolbar. It uses the browser's Fullscreen API where it exists, so the picture takes the whole monitor; where it does not (iPhone Safari), the picture becomes a fixed overlay over the page. Escape or the button leaves either way. The SVG keeps its aspect ratio and grows to fill the screen; pan and zoom and the detail cards work the same inside full screen.
+
