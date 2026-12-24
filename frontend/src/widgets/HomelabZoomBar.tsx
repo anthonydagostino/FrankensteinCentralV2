@@ -1,4 +1,5 @@
-import { Download, Maximize2, Minus, Plus } from "lucide-react";
+import { Download, Expand, Maximize2, Minus, Plus, Shrink } from "lucide-react";
+import { useState } from "react";
 
 /** The small bar under a picture: zoom in, out, fit, and a PNG download. Wheel zoom needs Ctrl or Cmd so the page still scrolls. */
 export function HomelabZoomBar({
@@ -7,12 +8,16 @@ export function HomelabZoomBar({
   onOut,
   onReset,
   onDownload,
+  full,
+  onFull,
 }: {
   scale: number;
   onIn: () => void;
   onOut: () => void;
   onReset: () => void;
   onDownload?: () => void;
+  full?: boolean;
+  onFull?: () => void;
 }) {
   const btn =
     "inline-flex h-10 w-10 items-center justify-center rounded-lg border border-ink-700 text-ink-300 hover:border-accent/50 hover:text-ink-100 disabled:opacity-40";
@@ -33,7 +38,31 @@ export function HomelabZoomBar({
           <Download size={14} />
         </button>
       )}
-      <span className="ml-2 hidden sm:inline">Ctrl + wheel or pinch to zoom, drag to pan</span>
+      {onFull && <FullscreenButton full={full} onFull={onFull} />}
+      <span className="ml-2 hidden sm:inline">{full ? "Esc leaves full screen. " : ""}Ctrl + wheel or pinch to zoom, drag to pan</span>
     </div>
+  );
+}
+
+const BTN = "inline-flex h-10 w-10 items-center justify-center rounded-lg border border-ink-700 text-ink-300 hover:border-accent/50 hover:text-ink-100";
+
+/** Full screen on, full screen off. The icon crossfades and the button beats once on press. */
+export function FullscreenButton({ full, onFull }: { full?: boolean; onFull: () => void }) {
+  const [pulsed, setPulsed] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setPulsed(true);
+        onFull();
+      }}
+      onAnimationEnd={() => setPulsed(false)}
+      aria-label={full ? "Exit full screen" : "Full screen"}
+      title={full ? "Exit full screen (Esc)" : "Full screen"}
+      aria-pressed={!!full}
+      className={`${BTN} ${pulsed ? "confirm-pulse" : ""}`}
+    >
+      {full ? <Shrink size={14} className="icon-in" key="shrink" /> : <Expand size={14} className="icon-in" key="expand" />}
+    </button>
   );
 }

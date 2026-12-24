@@ -3,7 +3,9 @@ import type { KeyboardEvent } from "react";
 import { useContainers, useProbes } from "../api/hooks";
 import type { HomelabData, HomelabPhoto as Photo } from "../api/types";
 import { KIND_COLOR, liveFor } from "../lib/homelab";
+import { useFullscreen } from "../lib/useFullscreen";
 import { HomelabDetail } from "./HomelabDetail";
+import { FullscreenButton } from "./HomelabZoomBar";
 
 const W = 1400;
 
@@ -15,6 +17,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [ratio, setRatio] = useState(0.75);
+  const { attach: attachRoot, on: full, toggle: toggleFull, rootClass, pictureClass } = useFullscreen();
   const photo: Photo | undefined = data.photos[which];
   const src = photo?.src;
   useEffect(() => {
@@ -43,7 +46,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
   const sel = selected ? byId.get(selected) : undefined;
   const selSpot = sel ? photo.hotspots.find((s) => s.node === sel.id) : undefined;
   return (
-    <div className="space-y-2">
+    <div ref={attachRoot} className={rootClass} data-fullscreen={full ? "on" : undefined}>
       {data.photos.length > 1 && (
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Photo">
           {data.photos.map((p, i) => (
@@ -60,13 +63,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
           ))}
         </div>
       )}
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full select-none rounded-lg"
-        role="group"
-        aria-label={`Photo: ${photo.title}`}
-        onClick={() => setSelected(null)}
-      >
+      <svg viewBox={`0 0 ${W} ${H}`} className={pictureClass} role="group" aria-label={`Photo: ${photo.title}`} onClick={() => setSelected(null)}>
         <image href={photo.src} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
         {photo.hotspots.map((spot, i) => {
           const node = byId.get(spot.node);
@@ -126,7 +123,13 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
           />
         )}
       </svg>
-      {photo.caption && <p className="text-[11px] text-ink-500">{photo.caption}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {photo.caption && <p className="text-[11px] text-ink-500">{photo.caption}</p>}
+        <div className="flex items-center gap-2 text-[11px] text-ink-500">
+          {full && <span className="hidden sm:inline">Esc leaves full screen</span>}
+          <FullscreenButton full={full} onFull={toggleFull} />
+        </div>
+      </div>
     </div>
   );
 }

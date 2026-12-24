@@ -254,6 +254,16 @@ describe("Hardware and network card", () => {
     expect(screen.getByRole("group", { name: "Hardware and network map" }).getAttribute("viewBox")).not.toBe("0 0 1400 648");
     fireEvent.click(screen.getByRole("button", { name: "Fit the whole picture" }));
     expect(screen.getByRole("group", { name: "Hardware and network map" }).getAttribute("viewBox")).toBe("0 0 1400 648");
+    // full screen: with no Fullscreen API (jsdom) the picture becomes a fixed overlay; Escape or the button leaves
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    const root = document.querySelector("[data-fullscreen=on]");
+    expect(root?.className).toContain("fixed inset-0");
+    expect(screen.getByRole("button", { name: "Exit full screen" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector("[data-fullscreen=on]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
+    expect(document.querySelector("[data-fullscreen=on]")).toBeNull();
   });
   it("shows a service's container in its details", () => {
     mount();
@@ -303,6 +313,7 @@ describe("The setup picture", () => {
     fireEvent.click(screen.getByRole("button", { name: "pihole" }));
     expect(screen.getByRole("dialog", { name: "pihole details" }).textContent).toContain("Exited (0)");
     expect(screen.getByRole("button", { name: "Download as PNG" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
     // the toggle swaps to the map and remembers it
     fireEvent.click(screen.getByRole("button", { name: "Wiring map" }));
     expect(screen.getByRole("group", { name: "Hardware and network map" })).toBeTruthy();

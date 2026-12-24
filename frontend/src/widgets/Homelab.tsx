@@ -41,6 +41,7 @@ import {
   type HomelabView,
 } from "../lib/homelab";
 import { useNow } from "../lib/useNow";
+import { useFullscreen } from "../lib/useFullscreen";
 import { usePanZoom } from "../lib/usePanZoom";
 import { HomelabDetail } from "./HomelabDetail";
 import { HomelabPhotoView } from "./HomelabPhoto";
@@ -71,6 +72,7 @@ export function HomelabMap({ data, now = new Date() }: { data: HomelabData; now?
   const [hover, setHover] = useState<string | null>(null);
   const [pulsed, setPulsed] = useState<string | null>(null);
   const { attach, viewBox, handlers, cursor, scale, zoomIn, zoomOut, reset, dragged, download } = usePanZoom(CANVAS);
+  const { attach: attachRoot, on: full, toggle: toggleFull, rootClass, pictureClass } = useFullscreen();
   const byId = new Map(data.nodes.map((n) => [n.id, n]));
   const focus = selected ?? hover;
   const touches = (id: string) =>
@@ -89,13 +91,13 @@ export function HomelabMap({ data, now = new Date() }: { data: HomelabData; now?
   };
   const sel = selected ? byId.get(selected) : undefined;
   return (
-    <div className="space-y-2">
+    <div ref={attachRoot} className={rootClass} data-fullscreen={full ? "on" : undefined}>
       <svg
         ref={attach}
         viewBox={viewBox}
         {...handlers}
-        style={{ touchAction: "pan-y", cursor: cursor }}
-        className="h-auto w-full select-none"
+        style={{ touchAction: "pan-y", cursor }}
+        className={pictureClass}
         role="group"
         aria-label="Hardware and network map"
         onClick={() => !dragged() && setSelected(null)}
@@ -188,7 +190,15 @@ export function HomelabMap({ data, now = new Date() }: { data: HomelabData; now?
           <HomelabDetail node={sel} data={data} live={liveFor(sel, containers.data, probes.data, now)} at={nodeBox(sel)} onClose={() => setSelected(null)} />
         )}
       </svg>
-      <HomelabZoomBar scale={scale} onIn={zoomIn} onOut={zoomOut} onReset={reset} onDownload={() => download("homelab-map.png")} />
+      <HomelabZoomBar
+        scale={scale}
+        onIn={zoomIn}
+        onOut={zoomOut}
+        onReset={reset}
+        onDownload={() => download("homelab-map.png")}
+        full={full}
+        onFull={toggleFull}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-500">
         {Object.entries(LINK_STYLE).map(([k, s]) => (
           <span key={k} className="inline-flex items-center gap-1.5">

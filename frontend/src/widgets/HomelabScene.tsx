@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useContainers, useProbes } from "../api/hooks";
 import type { HomelabData, HomelabNode } from "../api/types";
 import { KIND_COLOR, LINK_STYLE, clockWords, liveFor, screenOff, shortLine, type Box, type Live } from "../lib/homelab";
+import { useFullscreen } from "../lib/useFullscreen";
 import { usePanZoom } from "../lib/usePanZoom";
 import { HomelabDetail } from "./HomelabDetail";
 import { HomelabZoomBar } from "./HomelabZoomBar";
@@ -379,6 +380,7 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
   const [hover, setHover] = useState<string | null>(null);
   const [pulsed, setPulsed] = useState<string | null>(null);
   const { attach, viewBox, handlers, cursor, scale, zoomIn, zoomOut, reset, dragged, download } = usePanZoom(SCENE);
+  const { attach: attachRoot, on: full, toggle: toggleFull, rootClass, pictureClass } = useFullscreen();
   const byId = new Map([...data.nodes, ...extras].map((n) => [n.id, n]));
   const drawn = new Set<string>();
   const focus = selected ?? hover;
@@ -461,13 +463,13 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
     );
   };
   return (
-    <div className="space-y-2">
+    <div ref={attachRoot} className={rootClass} data-fullscreen={full ? "on" : undefined}>
       <svg
         ref={attach}
         viewBox={viewBox}
         {...handlers}
-        style={{ touchAction: "pan-y", cursor: cursor }}
-        className="h-auto w-full select-none rounded-lg"
+        style={{ touchAction: "pan-y", cursor }}
+        className={pictureClass}
         role="group"
         aria-label="The desk, front on"
         onClick={() => !dragged() && setSelected(null)}
@@ -603,7 +605,15 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
         </g>
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <HomelabZoomBar scale={scale} onIn={zoomIn} onOut={zoomOut} onReset={reset} onDownload={() => download("homelab-setup.png")} />
+        <HomelabZoomBar
+          scale={scale}
+          onIn={zoomIn}
+          onOut={zoomOut}
+          onReset={reset}
+          onDownload={() => download("homelab-setup.png")}
+          full={full}
+          onFull={toggleFull}
+        />
         {(data.nodes.some((n) => !drawn.has(n.id)) || extras.length > 6) && (
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-500">
             <span>Not in the picture:</span>
