@@ -27,9 +27,19 @@ SEED: list[dict[str, Any]] = [
     {"starts": "2025-01-01", "base": "77680", "age": 23},
     {"starts": "2025-03-01", "base": "84018", "age": 23},
     {"starts": "2026-01-01", "base": "84863", "age": 24},
-    {"starts": "2026-02-01", "base": "90939", "stipend": "18000", "age": 24, "note": "Housing stipend on top"},
-    {"starts": "2027-02-01", "base": "175000", "bonus": "10000", "equity": "70000", "age": 25, "note": "New role: base, sign-on bonus, RSUs"},
+    {"starts": "2026-02-01", "base": "90939", "age": 24},
+    {
+        "starts": "2027-01-01",
+        "base": "175000",
+        "bonus": "10000",
+        "equity": "70000",
+        "stipend": "18000",
+        "age": 25,
+        "note": "New role: base, sign-on bonus, RSUs, housing stipend",
+    },
 ]
+# 2.20.0 seeded the stipend on the wrong row and the new role a month late; rows still exactly like that are corrected once
+OLD_SEED_FIX = "salary_seed_fix_2027"
 DEMO: list[dict[str, Any]] = [
     {"starts": "2024-07-01", "base": "70000", "age": 22},
     {"starts": "2025-07-01", "base": "80000", "age": 23},
@@ -93,7 +103,25 @@ def pct_change(new: Decimal, old: Decimal) -> float | None:
 class Salary:
     def __init__(self, db: Database, settings: Settings) -> None:
         self.db = db
+        if not settings.mock_mode:
+            self.fix_old_seed()
         self.seed_once(DEMO if settings.mock_mode else SEED)
+
+    def fix_old_seed(self) -> None:
+        """Move the stipend from the Feb 2026 row to the new role and start that role in Jan 2027, once, and only while
+        both rows still read exactly as 2.20.0 seeded them; a row Anthony already edited is left alone."""
+        if self.db.get_setting(OLD_SEED_FIX):
+            return
+        done = set(self.db.get_json(SEEDED_KEY, list) or [])
+        if "2027-02-01" in done:
+            done.add("2027-01-01")  # the corrected row replaces the old one; never offer it a second time
+            self.db.set_setting(SEEDED_KEY, json.dumps(sorted(done)))
+            old = self.db.fetchone("SELECT id FROM salary_entries WHERE starts = '2026-02-01' AND base = '90939' AND stipend = '18000'")
+            new = self.db.fetchone("SELECT id FROM salary_entries WHERE starts = '2027-02-01' AND base = '175000' AND stipend = '0'")
+            if old is not None and new is not None:
+                self.db.execute("UPDATE salary_entries SET stipend = '0', note = '' WHERE id = ?", (old["id"],))
+                self.db.execute("UPDATE salary_entries SET stipend = '18000', starts = '2027-01-01', note = ? WHERE id = ?", (SEED[-1]["note"], new["id"]))
+        self.db.set_setting(OLD_SEED_FIX, "1")
 
     def seed_once(self, rows: list[dict[str, Any]]) -> None:
         """Insert each seed row the first time its start date is seen; never again, even after a delete."""
