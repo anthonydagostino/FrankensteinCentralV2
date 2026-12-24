@@ -74,16 +74,24 @@ const PARTS: Part[] = [
       <g>
         <rect x={274} y={150} width={14} height={70} fill="#0f172a" stroke={EDGE} />
         <Monitor x={150} y={40} w={262} h={152} label="Monitor 1, over the rack">
-          <rect x={158} y={48} width={246} height={118} fill="url(#sky)" />
-          <rect x={158} y={130} width={246} height={36} fill="url(#sand)" />
-          <rect x={250} y={70} width={140} height={78} rx={2} fill="#0b0b0b" stroke="#334155" />
-          <rect x={256} y={76} width={110} height={3} fill="#cbd5e1" />
-          <rect x={256} y={83} width={80} height={3} fill="#cbd5e1" opacity={0.7} />
-          <rect x={256} y={90} width={120} height={3} fill="#cbd5e1" opacity={0.7} />
-          <rect x={256} y={97} width={60} height={3} fill="#cbd5e1" opacity={0.7} />
-          <rect x={256} y={104} width={96} height={3} fill="#cbd5e1" opacity={0.7} />
-          <rect x={256} y={116} width={110} height={3} fill="#86efac" />
-          <rect x={370} y={115} width={5} height={5} fill="#86efac" />
+          <rect x={158} y={48} width={246} height={118} fill="#15171c" />
+          <rect x={158} y={48} width={246} height={10} fill="#1c1f26" />
+          <rect x={158} y={58} width={52} height={108} fill="#1c1f26" />
+          <rect x={164} y={64} width={36} height={3} rx={1} fill="#64748b" />
+          <rect x={164} y={72} width={40} height={2.5} rx={1} fill="#475569" />
+          <rect x={164} y={79} width={30} height={2.5} rx={1} fill="#475569" />
+          <rect x={164} y={86} width={38} height={2.5} rx={1} fill="#475569" />
+          <rect x={220} y={66} width={120} height={3} rx={1} fill="#94a3b8" />
+          <rect x={220} y={74} width={150} height={2.5} rx={1} fill="#86efac" />
+          <rect x={220} y={80} width={110} height={2.5} rx={1} fill="#86efac" opacity={0.7} />
+          <rect x={220} y={86} width={140} height={2.5} rx={1} fill="#86efac" opacity={0.7} />
+          <rect x={220} y={96} width={160} height={40} rx={3} fill="#0b0b0b" stroke="#334155" />
+          <rect x={226} y={102} width={100} height={2.5} fill="#cbd5e1" />
+          <rect x={226} y={108} width={130} height={2.5} fill="#cbd5e1" opacity={0.7} />
+          <rect x={226} y={114} width={80} height={2.5} fill="#cbd5e1" opacity={0.7} />
+          <rect x={226} y={120} width={120} height={2.5} fill="#cbd5e1" opacity={0.7} />
+          <rect x={226} y={126} width={60} height={2.5} fill="#cbd5e1" opacity={0.7} />
+          <rect x={220} y={146} width={160} height={10} rx={5} fill="#1f2937" stroke="#334155" />
         </Monitor>
       </g>
     ),
@@ -93,21 +101,21 @@ const PARTS: Part[] = [
     box: { x: 440, y: 110, w: 300, h: 184 },
     draw: () => (
       <Monitor x={440} y={114} w={300} h={176} label="Monitor 2">
-        <rect x={448} y={122} width={284} height={142} fill="#15171c" />
-        <rect x={448} y={122} width={60} height={142} fill="#1c1f26" />
-        <rect x={454} y={130} width={40} height={4} rx={1} fill="#64748b" />
-        <rect x={454} y={140} width={46} height={3} rx={1} fill="#475569" />
-        <rect x={454} y={148} width={34} height={3} rx={1} fill="#475569" />
-        <rect x={454} y={156} width={44} height={3} rx={1} fill="#475569" />
-        <rect x={520} y={134} width={190} height={4} rx={1} fill="#94a3b8" />
-        <rect x={520} y={144} width={160} height={3} rx={1} fill="#64748b" />
-        <rect x={520} y={152} width={200} height={3} rx={1} fill="#64748b" />
-        <rect x={520} y={160} width={120} height={3} rx={1} fill="#64748b" />
-        <rect x={520} y={176} width={200} height={28} rx={4} fill="#1f2937" />
-        <rect x={528} y={186} width={100} height={3} rx={1} fill="#cbd5e1" />
-        <rect x={520} y={214} width={190} height={3} rx={1} fill="#64748b" />
-        <rect x={520} y={222} width={150} height={3} rx={1} fill="#64748b" />
-        <rect x={520} y={246} width={200} height={12} rx={6} fill="#1f2937" stroke="#334155" />
+        <rect x={448} y={122} width={284} height={142} fill="url(#league)" />
+        <rect x={448} y={122} width={284} height={14} fill="#0b1020" opacity={0.6} />
+        <rect x={456} y={127} width={60} height={4} rx={1} fill="#94a3b8" />
+        {Array.from({ length: 10 }, (_, i) => {
+          const col = i % 5;
+          const row = Math.floor(i / 5);
+          const tint = ["#7c3aed", "#2563eb", "#db2777", "#f59e0b", "#0ea5e9", "#ef4444", "#22c55e", "#a855f7", "#f97316", "#14b8a6"][i];
+          return (
+            <g key={i}>
+              <rect x={458 + col * 54} y={142 + row * 58} width={46} height={46} rx={3} fill={tint} opacity={0.75} />
+              <rect x={458 + col * 54} y={174 + row * 58} width={46} height={14} fill="#0b1020" opacity={0.7} />
+              <rect x={464 + col * 54} y={179 + row * 58} width={30} height={3} rx={1} fill="#e2e8f0" opacity={0.8} />
+            </g>
+          );
+        })}
       </Monitor>
     ),
   },
@@ -238,6 +246,16 @@ const PARTS: Part[] = [
         <circle cx={1140} cy={498} r={3} fill="#f8fafc" />
         <rect x={1160} y={494} width={30} height={5} rx={2} fill="#1f2937" />
         <rect x={1160} y={503} width={30} height={5} rx={2} fill="#1f2937" />
+        <text x={1175} y={676} textAnchor="middle" fill="#64748b" fontSize={9} letterSpacing={1}>
+          ASUS
+        </text>
+        <rect x={1240} y={600} width={60} height={92} rx={3} fill="#0a0a0a" stroke="#1f2937" />
+        <text x={1270} y={640} textAnchor="middle" fill="#4ade80" fontSize={6} fontWeight={700}>
+          GEFORCE
+        </text>
+        <text x={1270} y={650} textAnchor="middle" fill="#4ade80" fontSize={6}>
+          GTX 1060
+        </text>
         {Array.from({ length: 6 }, (_, i) => (
           <rect key={i} x={1130} y={540 + i * 20} width={90} height={2} fill="#1f2937" />
         ))}
@@ -289,6 +307,22 @@ const PARTS: Part[] = [
         <rect x={1276} y={376} width={26} height={52} rx={5} fill="#0b0e14" stroke="#fbbf24" />
         <rect x={1280} y={382} width={18} height={40} rx={2} fill="#162033" />
         <circle cx={1289} cy={388} r={1.5} fill="#4ade80" />
+      </g>
+    ),
+  },
+  {
+    id: "gamecube",
+    box: { x: -150, y: 372, w: 90, h: 58 },
+    draw: () => (
+      <g>
+        <rect x={-140} y={386} width={64} height={44} rx={5} fill="#9ca3af" stroke="#6b7280" />
+        <rect x={-134} y={380} width={52} height={8} rx={3} fill="#a1a1aa" stroke="#6b7280" />
+        <circle cx={-108} cy={394} r={7} fill="#71717a" stroke="#52525b" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <circle key={i} cx={-130 + i * 14} cy={420} r={3} fill="#3f3f46" />
+        ))}
+        <path d="M -76 414 C -70 420, -68 426, -66 430" fill="none" stroke="#52525b" strokeWidth={1.5} />
+        <rect x={-66} y={416} width={16} height={12} rx={4} fill="#7c3aed" />
       </g>
     ),
   },
@@ -447,13 +481,9 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
             <stop offset="0" stopColor="#3b2a1a" />
             <stop offset="1" stopColor="#2a1d12" />
           </linearGradient>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3b82f6" />
-            <stop offset="1" stopColor="#93c5fd" />
-          </linearGradient>
-          <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#d6b98c" />
-            <stop offset="1" stopColor="#b08a5a" />
+          <linearGradient id="league" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1e3a8a" />
+            <stop offset="1" stopColor="#0f172a" />
           </linearGradient>
           <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#ffffff" stopOpacity={0.08} />
@@ -472,6 +502,13 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
           </filter>
         </defs>
         <rect width={SCENE.w} height={520} fill="url(#wall)" />
+        <path d="M 0 30 Q 200 70, 400 36 T 800 40 T 1200 34 T 1600 44" fill="none" stroke="#1f2937" strokeWidth={1.5} />
+        {Array.from({ length: 14 }, (_, i) => {
+          const x = 60 + i * 112;
+          const y = 36 + 12 * Math.sin(i * 1.3) + 14;
+          const tint = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#f472b6"][i % 5];
+          return <circle key={i} cx={x} cy={y} r={3.5} fill={tint} filter="url(#glow)" opacity={0.9} />;
+        })}
         <rect y={520} width={SCENE.w} height={200} fill="url(#floor)" />
         <line x1={0} y1={520} x2={SCENE.w} y2={520} stroke="#0a0d12" strokeWidth={2} />
         <g transform={`translate(${SHIFT}, 0)`}>
@@ -487,10 +524,10 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
               </g>
             ))}
           </g>
-          <rect x={100} y={452} width={1290} height={14} fill="#000" opacity={0.3} />
-          <rect x={100} y={430} width={1290} height={22} rx={4} fill="#d8d4cb" />
-          <rect x={100} y={448} width={1290} height={6} fill="#b9b3a7" />
-          <rect x={130} y={454} width={22} height={200} fill="#2a2f3a" />
+          <rect x={-200} y={452} width={1590} height={14} fill="#000" opacity={0.3} />
+          <rect x={-200} y={430} width={1590} height={22} rx={4} fill="#d8d4cb" />
+          <rect x={-200} y={448} width={1590} height={6} fill="#b9b3a7" />
+          <rect x={-170} y={454} width={22} height={200} fill="#2a2f3a" />
           <rect x={1338} y={454} width={22} height={200} fill="#2a2f3a" />
           {PARTS.map((p) => {
             const node = byId.get(p.id);

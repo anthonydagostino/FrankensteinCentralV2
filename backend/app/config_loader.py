@@ -147,7 +147,7 @@ class DashboardConfig(StrictModel):
 # --------------------------------------------------------------------------
 # homelab.yaml: the hardware map drawn on the Systems page
 # --------------------------------------------------------------------------
-NodeKind = Literal["internet", "router", "patch", "switch", "server", "pc", "laptop", "phone", "monitor", "adapter", "audio", "input", "service"]
+NodeKind = Literal["internet", "router", "patch", "switch", "server", "pc", "laptop", "phone", "monitor", "adapter", "audio", "input", "console", "service"]
 LinkKind = Literal["ethernet", "display", "usb", "audio", "wifi", "tailscale", "power"]
 GRID_COLS, GRID_ROWS = 14, 9
 

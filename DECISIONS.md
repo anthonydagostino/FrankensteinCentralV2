@@ -137,3 +137,9 @@ One line per choice the spec left open, in the order they were made.
 - One status line above the picture: containers running, services answering, and whether the kiosk is awake, refreshed every 30 seconds.
 - The rack photo ships in `frontend/public/homelab/`, resized and stripped of EXIF (PIL `exif_transpose`, then a crop), so nothing but the picture is served.
 
+## Four photos of the setup (2.24.0)
+- The Photo view now carries four pictures on tabs: the rack, the whole desk, the corner, and up close. Hotspots are fractions of each picture, so a node can appear in several photos; keys are by index so the same node twice in one photo is fine.
+- The clearer photos corrected the yaml: the OptiPlex is a 3040, monitor 1 is the Samsung showing Claude Code, monitor 2 the AOC on the League client, monitor 3 the AOC on video, the tower is an ASUS with a GeForce GTX 1060 (its AORUS box lives under the desk), and the switch's link lights are on ports 3, 7 and 8. A GameCube sits on the far left corner of the desk, so a `console` node kind exists with a gamepad icon; it has no links because it is not on the network.
+- The drawing follows the photos: monitor 1 shows the browser with Claude Code, monitor 2 a grid of champion tiles, the tower says ASUS with the GPU box beside it, the GameCube sits on the desk under the kiosk arm, and a string of lights runs along the wall because it does in the photo.
+- The wide desk photo is cropped to drop the ceiling; every photo is resized to 1400px and stripped of EXIF before it ships in `frontend/public/homelab/`.
+

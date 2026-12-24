@@ -68,7 +68,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
         onClick={() => setSelected(null)}
       >
         <image href={photo.src} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
-        {photo.hotspots.map((spot) => {
+        {photo.hotspots.map((spot, i) => {
           const node = byId.get(spot.node);
           if (!node) return null;
           const b = box(spot.box);
@@ -76,7 +76,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
           const live = liveFor(node, containers.data, probes.data, now);
           return (
             <g
-              key={spot.node}
+              key={`${i}-${spot.node}`}
               role="button"
               tabIndex={0}
               aria-label={node.name}
@@ -105,7 +105,7 @@ export function HomelabPhotoView({ data, now }: { data: HomelabData; now: Date }
                 strokeDasharray={on ? undefined : "6 5"}
               />
               <g transform={`translate(${b.x + 8}, ${b.y + 8})`}>
-                <rect width={Math.min(b.w - 16, node.name.length * 7.2 + 22)} height={22} rx={6} fill="#0b1020" fillOpacity={0.85} />
+                <rect width={node.name.length * 7.2 + (live.dot ? 28 : 16)} height={22} rx={6} fill="#0b1020" fillOpacity={0.85} />
                 {live.dot && <circle cx={11} cy={11} r={4} fill={live.dot === "ok" ? "#4ade80" : "#f87171"} />}
                 <text x={live.dot ? 20 : 8} y={15} fill="#e2e8f0" fontSize={12} fontWeight={600}>
                   {node.name}

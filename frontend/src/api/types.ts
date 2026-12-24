@@ -628,7 +628,7 @@ export interface BucketData {
 
 // ---- the hardware map (config/homelab.yaml)
 export type HomelabNodeKind =
-  "internet" | "router" | "patch" | "switch" | "server" | "pc" | "laptop" | "phone" | "monitor" | "adapter" | "audio" | "input" | "service";
+  "internet" | "router" | "patch" | "switch" | "server" | "pc" | "laptop" | "phone" | "monitor" | "adapter" | "audio" | "input" | "console" | "service";
 export type HomelabLinkKind = "ethernet" | "display" | "usb" | "audio" | "wifi" | "tailscale" | "power";
 export interface HomelabGroup {
   id: string;
