@@ -647,9 +647,19 @@ export interface HomelabNode {
   hostname: string | null;
   port: number | null;
   probe: string | null;
+  container: string | null;
+  sleep: string | null;
+  wake: string | null;
   notes: string;
   ports: string[];
+  plugs: { port: string; to: string | null; label: string }[];
   specs: Record<string, string>;
+}
+export interface HomelabPhoto {
+  src: string;
+  title: string;
+  caption: string;
+  hotspots: { node: string; box: [number, number, number, number] }[];
 }
 export interface HomelabLink {
   from: string;
@@ -663,6 +673,7 @@ export interface HomelabData {
   groups: HomelabGroup[];
   nodes: HomelabNode[];
   links: HomelabLink[];
+  photos: HomelabPhoto[];
   edit: string;
 }
 

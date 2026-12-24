@@ -136,6 +136,15 @@ html[data-backdrop="black"] .panel-surface {
       transform: translateY(0);
     }
   }
+  /* A lit cable in the hardware map: a slow dash crawl so the eye follows where the link goes */
+  @keyframes homelab-flow {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+  .homelab-flow {
+    animation: homelab-flow 1.2s linear infinite;
+  }
   .rise-in {
     animation: rise-in 240ms ease-out both;
   }

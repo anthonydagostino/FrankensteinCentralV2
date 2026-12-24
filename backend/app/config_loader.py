@@ -159,6 +159,17 @@ class HomelabGroup(StrictModel):
     cells: tuple[int, int, int, int]  # column, row, width, height
 
 
+class Plug(StrictModel):
+    """What is on one port of a switch or a patch panel; `to` is a node id, so the port lights up and traces to it."""
+
+    port: str
+    to: str | None = None
+    label: str = ""
+
+
+Clock = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
+
+
 class HomelabNode(StrictModel):
     id: str
     kind: NodeKind
@@ -170,9 +181,32 @@ class HomelabNode(StrictModel):
     hostname: str | None = None
     port: int | None = None
     probe: str | None = None  # a probe name from dashboard.yaml, so the box lights up with the live check
+    container: str | None = None  # a Docker container name, so the box shows its state, image and uptime
+    sleep: Clock | None = None  # a monitor that goes dark on a schedule (the kiosk), in America/New_York
+    wake: Clock | None = None
     notes: str = ""
     ports: list[str] = []
+    plugs: list[Plug] = []
     specs: dict[str, str] = {}
+
+
+class PhotoHotspot(StrictModel):
+    node: str
+    box: tuple[float, float, float, float]  # left, top, width, height as fractions of the photo
+
+    @model_validator(mode="after")
+    def _inside(self) -> PhotoHotspot:
+        x, y, w, h = self.box
+        if not (0 <= x <= 1 and 0 <= y <= 1 and 0 < w <= 1 - x + 1e-9 and 0 < h <= 1 - y + 1e-9):
+            raise ValueError(f"hotspot {self.node}: box must be fractions inside the photo")
+        return self
+
+
+class HomelabPhoto(StrictModel):
+    src: str  # served from the built frontend, e.g. /homelab/rack.jpg
+    title: str
+    caption: str = ""
+    hotspots: list[PhotoHotspot] = []
 
 
 class HomelabLink(StrictModel):
@@ -188,6 +222,7 @@ class HomelabConfig(StrictModel):
     groups: list[HomelabGroup] = []
     nodes: list[HomelabNode] = []
     links: list[HomelabLink] = []
+    photos: list[HomelabPhoto] = []
 
     @model_validator(mode="after")
     def _consistent(self) -> HomelabConfig:
@@ -204,6 +239,16 @@ class HomelabConfig(StrictModel):
             for end in (link.from_, link.to):
                 if end not in ids:
                     raise ValueError(f"link {link.from_} to {link.to}: unknown node {end}")
+        for n in self.nodes:
+            for plug in n.plugs:
+                if plug.to is not None and plug.to not in ids:
+                    raise ValueError(f"node {n.id} port {plug.port}: unknown node {plug.to}")
+            if (n.sleep is None) != (n.wake is None):
+                raise ValueError(f"node {n.id}: sleep and wake go together")
+        for photo in self.photos:
+            for spot in photo.hotspots:
+                if spot.node not in ids:
+                    raise ValueError(f"photo {photo.title}: unknown node {spot.node}")
         return self
 
 

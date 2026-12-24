@@ -52,3 +52,28 @@ def test_the_route_serves_the_map_to_the_kiosk_too(tmp_path):
     assert body["data"]["edit"] == "config/homelab.yaml"
     assert any(n["id"] == "optiplex" and n["ip"] == "192.168.1.185" for n in body["data"]["nodes"])
     assert all("from" in link for link in body["data"]["links"])
+
+
+def test_plugs_schedules_and_photo_hotspots_are_checked(tmp_path):
+    cfg = load_homelab_config(ROOT / "config" / "homelab.yaml")
+    switch = next(n for n in cfg.nodes if n.id == "switch")
+    assert [p.port for p in switch.plugs] == [str(i) for i in range(1, 9)] and all(p.to == "patch" for p in switch.plugs)
+    kiosk = next(n for n in cfg.nodes if n.id == "mon-kiosk")
+    assert (kiosk.sleep, kiosk.wake) == ("23:00", "07:00")
+    assert cfg.photos and cfg.photos[0].src == "/homelab/rack.jpg" and (ROOT / "frontend" / "public" / "homelab" / "rack.jpg").exists()
+    assert {s.node for s in cfg.photos[0].hotspots} <= {n.id for n in cfg.nodes}
+    bad = tmp_path / "homelab.yaml"
+    bad.write_text("nodes:\n  - {id: a, kind: switch, name: A, pos: [0, 0], plugs: [{port: '1', to: nowhere}]}\n")
+    with pytest.raises(ConfigError, match="unknown node nowhere"):
+        load_homelab_config(bad)
+    bad.write_text("nodes:\n  - {id: a, kind: monitor, name: A, pos: [0, 0], sleep: '23:00'}\n")
+    with pytest.raises(ConfigError, match="sleep and wake go together"):
+        load_homelab_config(bad)
+    bad.write_text("nodes:\n  - {id: a, kind: monitor, name: A, pos: [0, 0], sleep: '25:00', wake: '07:00'}\n")
+    with pytest.raises(ConfigError):
+        load_homelab_config(bad)
+    bad.write_text(
+        "nodes:\n  - {id: a, kind: pc, name: A, pos: [0, 0]}\nphotos:\n  - {src: /x.jpg, title: X, hotspots: [{node: a, box: [0.9, 0.9, 0.5, 0.1]}]}\n"
+    )
+    with pytest.raises(ConfigError, match="inside the photo"):
+        load_homelab_config(bad)
