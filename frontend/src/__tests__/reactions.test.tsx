@@ -94,6 +94,7 @@ describe("Dashboard follows the mode's row", () => {
           "containers",
           "vault",
           "health",
+          "homelab",
         ],
       }),
     );

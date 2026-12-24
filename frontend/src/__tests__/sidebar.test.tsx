@@ -118,6 +118,7 @@ describe("Sidebar under a life mode", () => {
         "containers",
         "vault",
         "health",
+        "homelab",
       ],
       missing: [],
       notification_level: "urgent",

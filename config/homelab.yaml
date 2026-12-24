@@ -1,0 +1,199 @@
+# The physical homelab and how it is wired, drawn on the Systems page (and the dashboard's systems section).
+# Edit freely: nodes are boxes, links are lines, groups are the dashed areas. Positions are grid cells (14 across, 9 down); a box is almost two cells wide, so use even columns.
+# Kinds: internet, router, patch, switch, server, pc, laptop, phone, monitor, adapter, audio, input, service.
+# Link kinds: ethernet, display, usb, audio, wifi, tailscale, power.
+# Anything marked "fill in" is a guess from the photos. Keep secrets out of this file: it is served to the kiosk session.
+
+groups:
+  - id: wan
+    name: Internet
+    cells: [0, 0, 2, 9]
+  - id: rack
+    name: Enmane desktop rack
+    detail: Open frame, 4 post, on the desk under the far left monitor. Top to bottom, 1U each, with a vented shelf at the bottom.
+    cells: [2, 0, 4, 9]
+  - id: desk
+    name: Desk, left to right
+    detail: Four monitors in a row. The far left one hangs on an arm over the rack and belongs to the OptiPlex; the other three are the main PC's.
+    cells: [6, 0, 8, 5]
+  - id: floor
+    name: Under the desk and away
+    detail: The Windows tower on the floor, a laptop when it is docked, and the phone on the tailnet from anywhere.
+    cells: [6, 5, 8, 4]
+
+nodes:
+  - id: isp
+    kind: internet
+    name: Internet
+    model: ISP (fill in)
+    group: wan
+    pos: [0, 1]
+  - id: router
+    kind: router
+    name: Router
+    model: fill in the model
+    group: wan
+    pos: [0, 4]
+    notes: Hands out 192.168.1.x on the LAN. The gray run from it ends on the back of the patch panel.
+    ports: ["WAN: modem", "LAN: gray Cat6 to the patch panel"]
+
+  - id: patch
+    kind: patch
+    name: Patch panel
+    model: Enmane 8 port Cat6 keystone, 1U
+    group: rack
+    pos: [2, 1]
+    notes: Top of the rack. All eight ports are patched down to the switch with short blue Cat6 jumpers, so the panel is the only place a cable ever lands twice.
+    ports: ["1 to 8: blue jumpers to switch ports 1 to 8", "back: the gray run from the router, the drop to the USB-C adapter"]
+  - id: switch
+    kind: switch
+    name: Switch
+    model: TP-Link TL-SG108, 8 port gigabit, unmanaged
+    group: rack
+    pos: [2, 3]
+    notes: Second shelf, 1U. Unmanaged, so no VLANs and nothing to log into; a link light per port is all it says.
+    ports: ["1 to 8: from the patch panel", "lit in the photo: 1 and 8 (fill in what is on each)"]
+  - id: optiplex
+    kind: server
+    name: OptiPlex
+    model: Dell OptiPlex micro, Ubuntu, Docker
+    group: rack
+    pos: [2, 5]
+    ip: 192.168.1.185
+    hostname: optiplex
+    notes: Third shelf. Runs everything on this page. Deploys itself from main within a minute of a merge, and again at 6:55 AM. Goes dark at 11 PM and wakes at 7 AM with the kiosk screen.
+    ports: ["Ethernet: blue to the switch", "DisplayPort or HDMI: the far left monitor (kiosk)", "USB 3: free on the front"]
+    specs:
+      OS: Ubuntu Server, systemd timers for deploy and kiosk
+      Docker: frankenstein-central, socket-proxy, Lock-In, Ollama, Firefly III, Vaultwarden
+      Dashboard: http://192.168.1.185:8088 on the LAN, Tailscale Serve on 8443
+  - id: shelf
+    kind: adapter
+    name: Bottom shelf
+    model: vented shelf, spare gray Cat6 coiled, RJ45 tool
+    group: rack
+    pos: [2, 7]
+    notes: The coiled gray cable is the spare run; the white tool is the keystone punch.
+
+  - id: dash
+    kind: service
+    name: FrankensteinCentral
+    model: this dashboard, container frankenstein-central
+    group: rack
+    pos: [4, 2]
+    port: 8088
+    notes: FastAPI and the built React app in one container. Reads Docker through the socket proxy (read only, no POST).
+  - id: lockin
+    kind: service
+    name: Lock-In
+    model: container lockin, port 8090
+    group: rack
+    pos: [4, 4]
+    port: 8090
+    probe: Lock-In
+    notes: Training log. Shares the lockin Docker network with the dashboard.
+  - id: ollama
+    kind: service
+    name: Ollama
+    model: container ollama, port 11434, CPU only
+    group: rack
+    pos: [4, 6]
+    port: 11434
+    notes: Local model behind the chat page. About 7 tokens a second on the OptiPlex CPU.
+  - id: firefly
+    kind: service
+    name: Firefly III
+    model: money, with the data importer
+    group: rack
+    pos: [4, 8]
+    probe: Firefly III
+    notes: Bank transactions, budgets, bills. Vaultwarden runs beside it (probe named Vaultwarden).
+
+  - id: tower
+    kind: pc
+    name: Main PC
+    model: Windows tower, on the floor under the desk
+    group: floor
+    pos: [10, 6]
+    notes: Daily driver. Three monitors on it; the OptiPlex is reached from here over SSH (antdag3@optiplex).
+    ports: ["Ethernet: blue to the switch (fill in the port)", "3 display outputs", "USB: keyboard, speakers"]
+  - id: mon-left
+    kind: monitor
+    name: Monitor 1
+    model: beach wallpaper, the SSH terminal lives here
+    group: desk
+    pos: [8, 1]
+  - id: mon-mid
+    kind: monitor
+    name: Monitor 2
+    model: Claude Code, the browser
+    group: desk
+    pos: [10, 1]
+  - id: mon-right
+    kind: monitor
+    name: Monitor 3
+    model: video, the TV screen
+    group: desk
+    pos: [12, 1]
+  - id: keyboard
+    kind: input
+    name: Keyboard
+    model: wireless ergonomic
+    group: desk
+    pos: [8, 3]
+  - id: speakers
+    kind: audio
+    name: Speakers
+    model: Insignia 2.0 desktop, blue power LED
+    group: desk
+    pos: [12, 3]
+  - id: usbc
+    kind: adapter
+    name: USB-C Ethernet
+    model: USB-C gigabit adapter on the desk
+    group: desk
+    pos: [6, 3]
+    notes: A patch panel drop ends in this adapter, so a laptop plugs into the wired LAN in one move.
+
+  - id: mon-kiosk
+    kind: monitor
+    name: Kiosk monitor, far left
+    model: the OptiPlex's screen, on an arm over the rack
+    group: desk
+    pos: [6, 1]
+    notes: Driven by the OptiPlex. Chromium full screen on /kiosk with a read only cookie. Off at 11 PM, on at 7 AM.
+  - id: laptop
+    kind: laptop
+    name: Laptop
+    model: fill in; plugs into the USB-C adapter when docked
+    group: floor
+    pos: [6, 7]
+    notes: Wired to the LAN through the USB-C adapter on the desk whenever it is here; on the tailnet otherwise.
+  - id: phone
+    kind: phone
+    name: Phone
+    model: iPhone, Tailscale
+    group: floor
+    pos: [12, 7]
+    notes: Opens the dashboard over the tailnet from anywhere; location arrive and leave events come from here.
+
+links:
+  - { from: isp, to: router, kind: ethernet, label: WAN }
+  - { from: router, to: patch, kind: ethernet, label: gray Cat6 run, to_port: back }
+  - { from: patch, to: switch, kind: ethernet, label: 8 blue jumpers, from_port: 1 to 8, to_port: 1 to 8 }
+  - { from: switch, to: optiplex, kind: ethernet, label: blue Cat6 }
+  - { from: switch, to: tower, kind: ethernet, label: blue Cat6 (fill in the port) }
+  - { from: patch, to: usbc, kind: ethernet, label: drop to the desk }
+  - { from: usbc, to: laptop, kind: usb, label: "USB-C, when docked" }
+  - { from: optiplex, to: dash, kind: usb, label: docker }
+  - { from: optiplex, to: lockin, kind: usb, label: docker }
+  - { from: optiplex, to: ollama, kind: usb, label: docker }
+  - { from: optiplex, to: firefly, kind: usb, label: docker }
+  - { from: optiplex, to: mon-kiosk, kind: display, label: kiosk screen }
+  - { from: tower, to: mon-left, kind: display }
+  - { from: tower, to: mon-mid, kind: display }
+  - { from: tower, to: mon-right, kind: display }
+  - { from: tower, to: keyboard, kind: usb }
+  - { from: tower, to: speakers, kind: audio }
+  - { from: phone, to: optiplex, kind: tailscale, label: "tailnet, to the dashboard" }
+  - { from: tower, to: optiplex, kind: tailscale, label: SSH over the LAN }

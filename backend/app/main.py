@@ -40,6 +40,7 @@ from .routes import bucket as bucket_routes
 from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
+from .routes import homelab as homelab_routes
 from .routes import llm as llm_routes
 from .routes import location as location_routes
 from .routes import modes as mode_routes
@@ -145,6 +146,7 @@ for _routes in (
     bucket_routes,
     trips_routes,
     plans_routes,
+    homelab_routes,
     salary_routes,
     brief_routes,
     oura_routes,
