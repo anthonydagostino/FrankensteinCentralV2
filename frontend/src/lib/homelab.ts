@@ -1,4 +1,4 @@
-import type { HomelabLink, HomelabLinkKind, HomelabNode, HomelabNodeKind } from "../api/types";
+import type { ContainersData, Envelope, HomelabLink, HomelabLinkKind, HomelabNode, HomelabNodeKind, ProbesData } from "../api/types";
 
 /** The drawing grid: 14 columns and 9 rows of cells; a node box spans most of two columns. */
 export const CELL_W = 100;
@@ -110,10 +110,45 @@ export function connectionWords(c: { link: HomelabLink; other: HomelabNode; port
 }
 
 /** Where the expanded card goes so it stays inside the canvas: right of the box when there is room, else left; above when near the bottom. */
-export function cardBox(b: Box, w: number, h: number): Box {
-  const x = b.x + w <= CANVAS.w - 4 ? b.x : Math.max(4, b.x + b.w - w);
-  const y = b.y + h <= CANVAS.h - 4 ? b.y : Math.max(4, b.y + b.h - h);
+export function cardBox(b: Box, w: number, h: number, canvas: { w: number; h: number } = CANVAS): Box {
+  const x = b.x + w <= canvas.w - 4 ? b.x : Math.max(4, b.x + b.w - w);
+  const y = b.y + h <= canvas.h - 4 ? b.y : Math.max(4, b.y + b.h - h);
   return { x, y, w, h };
+}
+
+export interface Live {
+  dot: "ok" | "bad" | null;
+  line: string | null;
+}
+
+/** What the live checks say about a node: containers for the box, a probe for a service. */
+export function liveFor(node: HomelabNode, containers: Envelope<ContainersData> | undefined, probes: Envelope<ProbesData> | undefined): Live {
+  if (node.kind === "server" && containers?.data) {
+    const s = containers.data.summary;
+    return { dot: s.unhealthy || s.restarting ? "bad" : "ok", line: `${s.running} of ${s.total} containers running` };
+  }
+  if (node.probe && probes?.data) {
+    const p = probes.data.probes.find((x) => x.name === node.probe);
+    if (p) return { dot: p.ok ? "ok" : "bad", line: p.ok ? `up${p.latency_ms !== null ? `, ${p.latency_ms} ms` : ""}` : p.error || "down" };
+  }
+  return { dot: null, line: null };
+}
+
+export type HomelabView = "setup" | "map";
+const VIEW_KEY = "fc.homelab.view";
+export function readView(): HomelabView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "map" ? "map" : "setup";
+  } catch {
+    return "setup";
+  }
+}
+export function storeView(v: HomelabView): void {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* private mode */
+  }
 }
 
 /** The height a card needs for its lines, so the box fits the text instead of guessing. */

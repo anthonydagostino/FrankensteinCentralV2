@@ -77,7 +77,8 @@ const data: HomelabData = {
   ],
 };
 
-function mount() {
+function mount(view: "map" | "setup" = "map") {
+  localStorage.setItem("fc.homelab.view", view);
   const qc = testClient();
   qc.setQueryData(["homelab"], envelope("homelab", data));
   qc.setQueryData(
@@ -136,5 +137,25 @@ describe("Hardware and network card", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Switch, Switch" }), { key: "Enter" });
     expect(screen.getByRole("dialog", { name: "Switch details" }).textContent).toContain("1 to 8");
     expect(screen.getByText(/edit config\/homelab.yaml/)).toBeTruthy();
+  });
+});
+
+describe("The setup picture", () => {
+  it("draws every node that has a part, offers the rest as chips, and opens the same details in place", () => {
+    mount("setup");
+    expect(screen.getByRole("group", { name: "The desk, front on" })).toBeTruthy();
+    // the switch, the box and the kiosk monitor are furniture in the picture; the Lock-In chip sits on the wall
+    expect(screen.getByRole("button", { name: "OptiPlex" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lock-In" })).toBeTruthy();
+    expect(screen.getByText("Not in the picture:")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Monitor 4" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "OptiPlex" }));
+    expect(screen.getByRole("dialog", { name: "OptiPlex details" }).textContent).toContain("5 of 6 containers running");
+    fireEvent.click(screen.getByRole("button", { name: "Monitor 4" }));
+    expect(screen.getByRole("dialog", { name: "Monitor 4 details" })).toBeTruthy();
+    // the toggle swaps to the map and remembers it
+    fireEvent.click(screen.getByRole("button", { name: "Wiring map" }));
+    expect(screen.getByRole("group", { name: "Hardware and network map" })).toBeTruthy();
+    expect(localStorage.getItem("fc.homelab.view")).toBe("map");
   });
 });
