@@ -1,5 +1,5 @@
-import { ArrowUpRight, Check, CreditCard, Percent, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, Briefcase, Check, CreditCard, Percent, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
+import { Suspense, lazy, useState } from "react";
 import { useActivateCashback, useCards, useCashback, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
 import type { CashbackData, CashbackQuarter } from "../../api/types";
 import { categoryList, quarterToActivate } from "../../lib/cashback";
@@ -10,10 +10,13 @@ import { SectionTitle, Status } from "../components/Bits";
 import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
+import { ClassicIsland } from "../components/ClassicIsland";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
 import { agoWords, daysWords, dollars, sentence } from "../lib/words";
+
+const SalaryWidget = lazy(() => import("../../widgets/Salary").then((m) => ({ default: m.SalaryWidget })));
 
 function Activate({ quarter }: { quarter: CashbackQuarter }) {
   const activate = useActivateCashback();
@@ -70,7 +73,7 @@ function Discover({ d }: { d: CashbackData }) {
 }
 
 /** Money: safe to spend, budgets, bills, accounts, cards, recurring charges and the latest transactions. */
-export function MoneyPage() {
+export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
   const now = useNow(60_000);
   const finance = useFinance();
   const cards = useCards();
@@ -334,6 +337,17 @@ export function MoneyPage() {
             Open Firefly <ArrowUpRight aria-hidden className="h-4 w-4" />
           </a>
         )}
+      </section>
+
+      <section aria-labelledby="salary-title">
+        <SectionTitle id="salary-title" note={<Briefcase aria-hidden className="inline h-4 w-4" />}>
+          What you earn
+        </SectionTitle>
+        <ClassicIsland>
+          <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
+            <SalaryWidget readOnly={readOnly} />
+          </Suspense>
+        </ClassicIsland>
       </section>
     </div>
   );

@@ -88,7 +88,7 @@ export function NewShell({ config, readOnly }: { config?: PublicConfig; readOnly
         <Suspense fallback={<p className="p-4 text-body text-txt2">Loading</p>}>
           <Routes>
             <Route path="/" element={<HomePage config={config} readOnly={readOnly} />} />
-            <Route path="/money" element={<MoneyPage />} />
+            <Route path="/money" element={<MoneyPage readOnly={readOnly} />} />
             <Route path="/health" element={<HealthPage />} />
             <Route path="/life" element={<LifePage config={config} readOnly={readOnly} />} />
             <Route path="/systems" element={<SystemsPage readOnly={readOnly} />} />
