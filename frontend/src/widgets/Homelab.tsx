@@ -15,6 +15,7 @@ import {
   Smartphone,
   Speaker,
   Image as ImageIcon,
+  Camera,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
@@ -22,9 +23,28 @@ import type { KeyboardEvent } from "react";
 import { useContainers, useHomelab, useProbes } from "../api/hooks";
 import type { HomelabData, HomelabNodeKind } from "../api/types";
 import { Card } from "../components/Card";
-import { CANVAS, KIND_COLOR, KIND_WORD, LINK_STYLE, groupBox, linkPath, liveFor, nodeBox, readView, storeView, type HomelabView } from "../lib/homelab";
+import {
+  CANVAS,
+  KIND_COLOR,
+  KIND_WORD,
+  LINK_STYLE,
+  extraContainers,
+  groupBox,
+  linkPath,
+  liveFor,
+  nodeBox,
+  readView,
+  rightNow,
+  shortLine,
+  storeView,
+  type HomelabView,
+} from "../lib/homelab";
+import { useNow } from "../lib/useNow";
+import { usePanZoom } from "../lib/usePanZoom";
 import { HomelabDetail } from "./HomelabDetail";
+import { HomelabPhotoView } from "./HomelabPhoto";
 import { HomelabScene } from "./HomelabScene";
+import { HomelabZoomBar } from "./HomelabZoomBar";
 
 const ICON: Record<HomelabNodeKind, LucideIcon> = {
   internet: Globe,
@@ -42,17 +62,19 @@ const ICON: Record<HomelabNodeKind, LucideIcon> = {
   service: HardDrive,
 };
 
-export function HomelabMap({ data }: { data: HomelabData }) {
+export function HomelabMap({ data, now = new Date() }: { data: HomelabData; now?: Date }) {
   const containers = useContainers();
   const probes = useProbes();
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [pulsed, setPulsed] = useState<string | null>(null);
+  const { attach, viewBox, handlers, cursor, scale, zoomIn, zoomOut, reset, dragged, download } = usePanZoom(CANVAS);
   const byId = new Map(data.nodes.map((n) => [n.id, n]));
   const focus = selected ?? hover;
   const touches = (id: string) =>
     focus ? data.links.some((l) => (l.from === focus && l.to === id) || (l.to === focus && l.from === id)) || id === focus : false;
   const pick = (id: string) => {
+    if (dragged()) return;
     setPulsed(id);
     setSelected((cur) => (cur === id ? null : id));
   };
@@ -67,11 +89,14 @@ export function HomelabMap({ data }: { data: HomelabData }) {
   return (
     <div className="space-y-2">
       <svg
-        viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`}
+        ref={attach}
+        viewBox={viewBox}
+        {...handlers}
+        style={{ touchAction: "pan-y", cursor: cursor }}
         className="h-auto w-full select-none"
         role="group"
         aria-label="Hardware and network map"
-        onClick={() => setSelected(null)}
+        onClick={() => !dragged() && setSelected(null)}
       >
         {data.groups.map((g) => {
           const b = groupBox(g.cells);
@@ -90,26 +115,31 @@ export function HomelabMap({ data }: { data: HomelabData }) {
           if (!a || !b) return null;
           const style = LINK_STYLE[l.kind];
           const lit = focus ? l.from === focus || l.to === focus : false;
+          const d = linkPath(nodeBox(a), nodeBox(b));
           return (
-            <path
-              key={i}
-              d={linkPath(nodeBox(a), nodeBox(b))}
-              fill="none"
-              stroke={style.color}
-              strokeWidth={lit ? 3 : 1.5}
-              strokeDasharray={style.dash}
-              strokeOpacity={focus && !lit ? 0.2 : 0.85}
-              strokeLinecap="round"
-              className="homelab-link"
-            >
-              <title>{[style.label, l.label, `${a.name} to ${b.name}`].filter(Boolean).join(": ")}</title>
-            </path>
+            <g key={i}>
+              <path
+                d={d}
+                fill="none"
+                stroke={style.color}
+                strokeWidth={lit ? 3 : 1.5}
+                strokeDasharray={style.dash}
+                strokeOpacity={focus && !lit ? 0.2 : 0.85}
+                strokeLinecap="round"
+                className="homelab-link"
+              >
+                <title>{[style.label, l.label, `${a.name} to ${b.name}`].filter(Boolean).join(": ")}</title>
+              </path>
+              {lit && (
+                <path d={d} fill="none" stroke="#ffffff" strokeWidth={1.5} strokeDasharray="6 14" strokeLinecap="round" className="homelab-flow" aria-hidden />
+              )}
+            </g>
           );
         })}
         {data.nodes.map((n) => {
           const b = nodeBox(n);
           const Icon = ICON[n.kind];
-          const live = liveFor(n, containers.data, probes.data);
+          const live = liveFor(n, containers.data, probes.data, now);
           const dim = focus ? !touches(n.id) : false;
           const color = KIND_COLOR[n.kind];
           return (
@@ -146,15 +176,17 @@ export function HomelabMap({ data }: { data: HomelabData }) {
                 {n.name}
               </text>
               <text x={b.x + 34} y={b.y + 39} fill="#94a3b8" fontSize={10.5}>
-                {(live.line ?? n.model).slice(0, 34)}
-                {(live.line ?? n.model).length > 34 ? "…" : ""}
+                {shortLine(live.line ?? n.model, 34)}
               </text>
               {live.dot && <circle cx={b.x + b.w - 12} cy={b.y + 12} r={4} fill={live.dot === "ok" ? "#4ade80" : "#f87171"} />}
             </g>
           );
         })}
-        {sel && <HomelabDetail node={sel} data={data} live={liveFor(sel, containers.data, probes.data)} at={nodeBox(sel)} onClose={() => setSelected(null)} />}
+        {sel && (
+          <HomelabDetail node={sel} data={data} live={liveFor(sel, containers.data, probes.data, now)} at={nodeBox(sel)} onClose={() => setSelected(null)} />
+        )}
       </svg>
+      <HomelabZoomBar scale={scale} onIn={zoomIn} onOut={zoomOut} onReset={reset} onDownload={() => download("homelab-map.png")} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-500">
         {Object.entries(LINK_STYLE).map(([k, s]) => (
           <span key={k} className="inline-flex items-center gap-1.5">
@@ -172,10 +204,15 @@ export function HomelabMap({ data }: { data: HomelabData }) {
   );
 }
 
-/** One toggle: the desk as it stands, or the wiring map. Both open the same details on a click. */
+/** One toggle: the desk as it stands, the real photo, or the wiring map. All three open the same details on a click. */
 function Views({ data }: { data: HomelabData }) {
   const [view, setView] = useState<HomelabView>(readView);
   const [pulsed, setPulsed] = useState(false);
+  const now = useNow(30_000);
+  const containers = useContainers();
+  const probes = useProbes();
+  const status = rightNow(data, containers.data, probes.data, now);
+  const extras = extraContainers(data, containers.data);
   const swap = (v: HomelabView) => {
     setView(v);
     storeView(v);
@@ -193,11 +230,25 @@ function Views({ data }: { data: HomelabData }) {
   );
   return (
     <div className="space-y-2">
-      <div className={`flex gap-1 ${pulsed ? "confirm-pulse" : ""}`} onAnimationEnd={() => setPulsed(false)} role="tablist" aria-label="View">
-        {tab("setup", "The setup", ImageIcon)}
-        {tab("map", "Wiring map", MapIcon)}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={`flex gap-1 ${pulsed ? "confirm-pulse" : ""}`} onAnimationEnd={() => setPulsed(false)} role="tablist" aria-label="View">
+          {tab("setup", "The setup", ImageIcon)}
+          {data.photos.length > 0 && tab("photo", "Photo", Camera)}
+          {tab("map", "Wiring map", MapIcon)}
+        </div>
+        {status.length > 0 && (
+          <p className="text-[11px] text-ink-400" aria-label="Right now">
+            {status.join(" · ")}
+          </p>
+        )}
       </div>
-      {view === "setup" ? <HomelabScene data={data} /> : <HomelabMap data={data} />}
+      {view === "setup" ? (
+        <HomelabScene data={data} now={now} extras={extras} />
+      ) : view === "photo" ? (
+        <HomelabPhotoView data={data} now={now} />
+      ) : (
+        <HomelabMap data={data} now={now} />
+      )}
     </div>
   );
 }

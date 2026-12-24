@@ -10,11 +10,11 @@ groups:
     cells: [0, 0, 2, 9]
   - id: rack
     name: Enmane desktop rack
-    detail: Open frame, 4 post, on the desk under the far left monitor. Top to bottom, 1U each, with a vented shelf at the bottom.
+    detail: Open frame, 4 post, on the desk under monitor 1. Top to bottom, 1U each, with a vented shelf at the bottom.
     cells: [2, 0, 4, 9]
   - id: desk
     name: Desk, left to right
-    detail: Four monitors in a row. The far left one hangs on an arm over the rack and belongs to the OptiPlex; the other three are the main PC's.
+    detail: Four monitors in a row. The far left one hangs on an arm and belongs to the OptiPlex; monitor 1 sits over the rack, and 1 to 3 are the main PC's.
     cells: [6, 0, 8, 5]
   - id: floor
     name: Under the desk and away
@@ -44,7 +44,12 @@ nodes:
     group: rack
     pos: [2, 1]
     notes: Top of the rack. All eight ports are patched down to the switch with short blue Cat6 jumpers, so the panel is the only place a cable ever lands twice.
-    ports: ["1 to 8: blue jumpers to switch ports 1 to 8", "back: the gray run from the router, the drop to the USB-C adapter"]
+    ports: ["front 1 to 8: blue jumpers to switch ports 1 to 8", "back: the runs that end here (fill in which port is which)"]
+    plugs:
+      - { port: "1", to: router, label: "gray run from the router (fill in)" }
+      - { port: "8", to: optiplex, label: "the OptiPlex (fill in)" }
+      - { port: "?", to: tower, label: "the main PC (fill in the port)" }
+      - { port: "?", to: usbc, label: "the drop to the USB-C adapter (fill in the port)" }
   - id: switch
     kind: switch
     name: Switch
@@ -52,7 +57,16 @@ nodes:
     group: rack
     pos: [2, 3]
     notes: Second shelf, 1U. Unmanaged, so no VLANs and nothing to log into; a link light per port is all it says.
-    ports: ["1 to 8: from the patch panel", "lit in the photo: 1 and 8 (fill in what is on each)"]
+    ports: ["1 to 8: from the patch panel"]
+    plugs:
+      - { port: "1", to: patch, label: "jumper from panel port 1, link light on" }
+      - { port: "2", to: patch, label: jumper from panel port 2 }
+      - { port: "3", to: patch, label: jumper from panel port 3 }
+      - { port: "4", to: patch, label: jumper from panel port 4 }
+      - { port: "5", to: patch, label: jumper from panel port 5 }
+      - { port: "6", to: patch, label: jumper from panel port 6 }
+      - { port: "7", to: patch, label: jumper from panel port 7 }
+      - { port: "8", to: patch, label: "jumper from panel port 8, link light on" }
   - id: optiplex
     kind: server
     name: OptiPlex
@@ -79,6 +93,7 @@ nodes:
     kind: service
     name: FrankensteinCentral
     model: this dashboard, container frankenstein-central
+    container: frankenstein-central
     group: rack
     pos: [4, 2]
     port: 8088
@@ -87,6 +102,7 @@ nodes:
     kind: service
     name: Lock-In
     model: container lockin, port 8090
+    container: lockin
     group: rack
     pos: [4, 4]
     port: 8090
@@ -96,6 +112,7 @@ nodes:
     kind: service
     name: Ollama
     model: container ollama, port 11434, CPU only
+    container: ollama
     group: rack
     pos: [4, 6]
     port: 11434
@@ -104,6 +121,7 @@ nodes:
     kind: service
     name: Firefly III
     model: money, with the data importer
+    container: firefly-iii
     group: rack
     pos: [4, 8]
     probe: Firefly III
@@ -120,7 +138,7 @@ nodes:
   - id: mon-left
     kind: monitor
     name: Monitor 1
-    model: beach wallpaper, the SSH terminal lives here
+    model: over the rack; beach wallpaper, the SSH terminal lives here
     group: desk
     pos: [8, 1]
   - id: mon-mid
@@ -158,7 +176,9 @@ nodes:
   - id: mon-kiosk
     kind: monitor
     name: Kiosk monitor, far left
-    model: the OptiPlex's screen, on an arm over the rack
+    model: the OptiPlex's screen, on an arm
+    sleep: "23:00"
+    wake: "07:00"
     group: desk
     pos: [6, 1]
     notes: Driven by the OptiPlex. Chromium full screen on /kiosk with a read only cookie. Off at 11 PM, on at 7 AM.
@@ -197,3 +217,16 @@ links:
   - { from: tower, to: speakers, kind: audio }
   - { from: phone, to: optiplex, kind: tailscale, label: "tailnet, to the dashboard" }
   - { from: tower, to: optiplex, kind: tailscale, label: SSH over the LAN }
+
+photos:
+  - src: /homelab/rack.jpg
+    title: The rack
+    caption: Patch panel, switch and OptiPlex under monitor 1; the USB-C adapter and the spare gray run on the desk.
+    hotspots:
+      - { node: mon-left, box: [0.2, 0.0, 0.8, 0.19] }
+      - { node: patch, box: [0.2, 0.27, 0.55, 0.13] }
+      - { node: switch, box: [0.29, 0.4, 0.4, 0.07] }
+      - { node: optiplex, box: [0.27, 0.47, 0.43, 0.1] }
+      - { node: shelf, box: [0.38, 0.6, 0.37, 0.13] }
+      - { node: speakers, box: [0.86, 0.385, 0.12, 0.28] }
+      - { node: usbc, box: [0.27, 0.7, 0.14, 0.16] }
