@@ -35,6 +35,9 @@ import type {
   ProbesData,
   PublicConfig,
   RecurringData,
+  SalaryData,
+  SalaryEntry,
+  SalaryInput,
   SettingsData,
   SimulateBody,
   SimulateResult,
@@ -133,6 +136,7 @@ export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MI
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
+export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
 /** City lookup for a new pin: nothing is asked until two characters are typed. */
 export const usePlaceSearch = (q: string) =>
@@ -290,6 +294,29 @@ export function useBucketMutations() {
 export const useDisconnect = (provider: Provider) => useSend("POST", `/api/${provider}/auth/disconnect`, [[`${provider}-auth`], [provider], ["status"]]);
 
 /** Add, edit or delete a visited place. */
+/** Add, edit or delete a salary entry. */
+export function useSalaryMutations() {
+  const qc = useQueryClient();
+  const onSettled = () => refresh(qc, [["salary"]]);
+  const add = useMutation({
+    mutationFn: (body: SalaryInput) => sendJson<{ ok: boolean; entry: SalaryEntry }>("/api/salary", "POST", body),
+    onSettled,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, ...body }: SalaryInput & { id: number }) => sendJson<{ ok: boolean; entry: SalaryEntry }>(`/api/salary/${id}`, "PATCH", body),
+    onSettled,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/salary/${id}`, "DELETE"),
+    onMutate: (id) =>
+      qc.setQueryData<Envelope<SalaryData>>(["salary"], (old) =>
+        old?.data ? { ...old, data: { ...old.data, entries: old.data.entries.filter((e) => e.id !== id) } } : old,
+      ),
+    onSettled,
+  });
+  return { add, update, remove };
+}
+
 export function usePlanMutations() {
   const qc = useQueryClient();
   const onSettled = () => refresh(qc, [["plans"], ["mode"], ["attention"], ["brief"]]);

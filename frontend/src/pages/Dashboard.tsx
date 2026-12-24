@@ -7,6 +7,7 @@ import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BriefWidget } from "../widgets/Brief";
 import { BucketWidget } from "../widgets/Bucket";
+import { SalaryWidget } from "../widgets/Salary";
 import { OuraWidget } from "../widgets/Oura";
 import { CalendarWidget } from "../widgets/Calendar";
 import { CardsWidget } from "../widgets/Cards";
@@ -27,7 +28,7 @@ import { WeatherWidget } from "../widgets/Weather";
 /** What each section is for, in one line under its name, so every part of the page says what it is. */
 const BLURB: Record<SectionKey, string> = {
   today: "What needs attention, the schedule, the sky and the trains.",
-  money: "Where the month stands, what recurs, and what the cards owe you.",
+  money: "Where the month stands, what recurs, what the cards owe you, and what you earn.",
   body: "Training, sleep and recovery, the scale, and which muscles got worked.",
   life: "The next trip, places you have been, things still to do, and what is on Plex.",
   home: "The box itself: containers, the vault and the services behind them.",
@@ -106,7 +107,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         tile("finance", <FinanceWidget syncEnabled={!!config?.features.finance_sync && !readOnly} />),
         tile("recurring", <RecurringWidget readOnly={readOnly} />),
       ],
-      right: [tile("cards", <CardsWidget />), tile("benefits", <BenefitsWidget />)],
+      right: [tile("cards", <CardsWidget />), tile("benefits", <BenefitsWidget />), tile("salary", <SalaryWidget readOnly={readOnly} />)],
     },
     {
       id: "body",

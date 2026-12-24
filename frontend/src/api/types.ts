@@ -626,6 +626,37 @@ export interface BucketData {
   done: number;
 }
 
+// ---- salary progression
+export interface SalaryEntry {
+  id: number;
+  starts: string;
+  base: string;
+  bonus: string;
+  equity: string;
+  stipend: string;
+  age: number | null;
+  note: string;
+  created_at: string;
+  total: string;
+  change: string | null;
+  change_pct: number | null;
+}
+export interface SalaryInput {
+  starts?: string;
+  base?: string;
+  bonus?: string;
+  equity?: string;
+  stipend?: string;
+  age?: number | null;
+  note?: string;
+}
+export interface SalaryData {
+  entries: SalaryEntry[];
+  current: SalaryEntry | null;
+  next: SalaryEntry | null;
+  since_first: { from: string; change_pct: number | null; years: number } | null;
+}
+
 // ---- trips (the places globe)
 export interface Visit {
   id: number;

@@ -36,6 +36,7 @@ from .services.networth import snapshot_rows
 from .services.plans import Plans
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
+from .services.salary import Salary
 from .services.trips import Trips
 from .settings import Settings
 from .util import iso, local_now, local_tz, money, today_local, utcnow
@@ -112,6 +113,7 @@ class AppState:
         self._memo: dict[str, tuple[tuple[Any, ...], Any]] = {}  # view name -> (key it was computed for, value)
         self.bucket = BucketList(db)
         self.trips = Trips(db, settings)
+        self.salary = Salary(db, settings)
         self.plans = Plans(db, settings)
         if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips
             self.plans.seed_config(config.trips)
