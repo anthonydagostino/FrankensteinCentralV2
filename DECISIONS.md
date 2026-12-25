@@ -196,3 +196,8 @@ One line per choice the spec left open, in the order they were made.
 - The manifest has no `start_url`, so an icon opens the page it was saved from and each page can have its own icon.
 - No service worker: the data is live and private, and an offline copy of the shell would mostly risk showing an old build.
 - The status bar is solid black rather than see-through, which reads with both themes and keeps the page below it.
+
+## The webcam on the OptiPlex, and a second camera (2.31.0)
+- `camera.sh` picks the webcam by its `/dev/v4l/by-id` name, because `/dev/video0` can point at another device after a reboot, and it only reports success once a real picture came out.
+- The choice is saved in `deploy/home-assistant/.env` (not in git) with `COMPOSE_PROFILES=camera`, so later compose commands there keep the camera.
+- A camera in another room goes through Home Assistant like everything else. A Wi-Fi camera with its own integration is the first suggestion; a webcam on another computer works but is one more machine to look after, and its go2rtc must have a login because it answers the network.

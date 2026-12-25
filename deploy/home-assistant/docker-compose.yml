@@ -18,6 +18,6 @@ services:
     restart: unless-stopped
     network_mode: host            # listens on 127.0.0.1 only (go2rtc.yaml), so nothing else on the Wi-Fi can watch
     devices:
-      - /dev/video0:/dev/video0   # the webcam; `v4l2-ctl --list-devices` says which number it got
+      - ${WEBCAM:-/dev/video0}:/dev/video0   # camera.sh finds the webcam and saves its permanent name in .env
     volumes:
       - ./go2rtc:/config
