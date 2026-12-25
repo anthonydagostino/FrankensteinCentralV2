@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..auth import has_session, require_read, require_write
 from ..cache import make_envelope
@@ -28,15 +28,19 @@ class TaskBody(BaseModel):
     repeat: str | None = None
 
 
+class NewTaskBody(TaskBody):
+    client_id: str | None = Field(default=None, max_length=64)
+
+
 @router.get("")
 async def list_tasks(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return make_envelope("tasks", state.tasks.summary(), fetched_at=iso(utcnow()))
 
 
 @router.post("", dependencies=[Depends(require_write)])
-async def add_task(body: TaskBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+async def add_task(body: NewTaskBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     try:
-        return {"ok": True, "task": state.tasks.add(body.model_dump(exclude_unset=True))}
+        return {"ok": True, "task": state.tasks.add(body.model_dump(exclude_unset=True, exclude={"client_id"}), body.client_id)}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

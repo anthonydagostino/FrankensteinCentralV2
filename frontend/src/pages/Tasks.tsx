@@ -1,4 +1,4 @@
-import { CalendarDays, Columns3, ListTodo, Plus, Search } from "lucide-react";
+import { CalendarDays, Columns3, ListTodo, Plus, Search, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { useTaskMutations, useTasks } from "../api/hooks";
 import type { Task, TaskCategory, TasksData, TaskStatus } from "../api/types";
@@ -257,6 +257,12 @@ export function TasksPage({ readOnly }: { readOnly: boolean }) {
         <ErrorState message={q.error?.message ?? q.data?.error ?? null} onRetry={() => void q.refetch()} />
       ) : (
         <Skeleton className="h-64 w-full" />
+      )}
+      {!readOnly && (
+        // a real page load, not a route: the phone app is a page of its own
+        <a href="/add" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-300 hover:text-ink-100">
+          <Smartphone size={16} aria-hidden /> Phone app: add tasks from anywhere, even with no connection
+        </a>
       )}
     </main>
   );

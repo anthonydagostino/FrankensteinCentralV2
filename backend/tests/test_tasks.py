@@ -207,3 +207,40 @@ def test_a_repeat_needs_a_date(board):
     assert board.add({"title": "Someday", "repeat": "weekly"})["repeat"] is None
     task = board.add({"title": "Rent", "repeat": "monthly", "due_date": day(1)})
     assert board.update(task["id"], {"due_date": None})["repeat"] is None
+
+
+def test_the_phone_may_send_the_same_task_twice(client):
+    body = {"title": "From the phone", "client_id": "a1b2"}
+    first = client.post("/api/tasks", json=body).json()["task"]
+    again = client.post("/api/tasks", json=body).json()["task"]
+    other = client.post("/api/tasks", json={**body, "client_id": "c3d4"}).json()["task"]
+    assert again["id"] == first["id"] != other["id"]
+    assert client.post("/api/tasks", json={"title": "x", "client_id": "a" * 65}).status_code == 422
+    for task in (first, other):
+        client.delete(f"/api/tasks/{task['id']}")
+
+
+def test_finishing_a_repeating_task_twice_brings_one_next(board):
+    task = board.add({"title": "Rent", "due_date": day(0), "repeat": "monthly"})
+    board.update(task["id"], {"status": "done"})
+    board.update(task["id"], {"status": "done"})
+    assert len(board.open()) == 1
+
+
+def test_an_older_database_gains_the_phone_column_and_keeps_its_tasks(tmp_path):
+    db = Database(tmp_path / "old.db")
+    Tasks(db, live_settings()()).add({"title": "Kept"})
+    db.execute("DROP INDEX tasks_client_id")
+    db.execute("ALTER TABLE tasks DROP COLUMN client_id")
+    db.close()
+    board = Tasks(Database(tmp_path / "old.db"), live_settings()())
+    assert [t["title"] for t in board.open()] == ["Kept"]
+    assert board.add({"title": "New"}, "a1")["id"] == board.add({"title": "New"}, "a1")["id"]
+
+
+def test_renewing_needs_a_session_and_gives_a_fresh_cookie(client):
+    assert "fc_session" in client.post("/api/auth/renew").cookies
+    assert TestClient(app).post("/api/auth/renew").status_code == 401
+    kiosk = TestClient(app)
+    kiosk.get("/kiosk?token=" + os.environ["KIOSK_TOKEN"], follow_redirects=False)
+    assert kiosk.post("/api/auth/renew").status_code == 403
