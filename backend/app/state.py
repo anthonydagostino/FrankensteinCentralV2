@@ -15,7 +15,7 @@ from .auth import password_configured
 from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig
 from .db import Database
-from .integrations.firefly import trigger_importer
+from .integrations.firefly import set_recurrence_active, trigger_importer
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
 from .services.attention import build_attention, without_dismissed
@@ -338,9 +338,58 @@ class AppState:
         summary: dict[str, Any] = self._memoized(
             "finance",
             (*self._firefly_key(), now.strftime("%H:%M")),
-            lambda: build_summary(data, self.config, self.settings.firefly_vanity_url, now.date(), now),
+            lambda: build_summary(data, self.config, self.settings.firefly_vanity_url, now.date(), now, self.spend_sources()),
         )
         return summary
+
+    # ---- which account a purchase is paid from (the marks behind "from Marcus")
+    def spend_sources(self) -> dict[int, dict[str, Any]]:
+        return {int(r["journal_id"]): dict(r) for r in self.db.fetchall("SELECT * FROM spend_sources")}
+
+    def set_spend_source(self, journal_id: int, account_id: str | None) -> dict[str, Any] | None:
+        """Mark a purchase as paid from `account_id` (the savings account), or clear the mark with None. The row keeps the
+        purchase's description, amount and date so the mark still reads once the purchase leaves the transaction window."""
+        data = self.firefly_data() or {}
+        row = next((t for t in data.get("transactions") or [] if int(t["journal_id"]) == journal_id), None)
+        if account_id is None:
+            self.db.execute("DELETE FROM spend_sources WHERE journal_id = ?", (journal_id,))
+            self.invalidate_benefits()
+            return None
+        if row is None:
+            raise ValueError("that transaction is not in the Firefly window")
+        if row.get("type") != "withdrawal":
+            raise ValueError("only a purchase can be paid from savings")
+        self.db.execute(
+            "INSERT INTO spend_sources (journal_id, account_id, description, amount, date, created_at) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(journal_id) DO UPDATE SET account_id = excluded.account_id",
+            (journal_id, account_id, row["description"], row["amount"], row["date"], iso(utcnow())),
+        )
+        self.invalidate_benefits()
+        return {"journal_id": journal_id, "account_id": account_id}
+
+    # ---- Firefly's recurring transactions
+    def recurrences(self) -> list[dict[str, Any]]:
+        """Firefly's own scheduled transactions. In mock mode a switch is remembered locally so the page behaves."""
+        data = self.firefly_data() or {}
+        rows = [dict(r) for r in data.get("recurrences") or []]
+        integration = self.integrations.get("firefly")
+        if integration is not None and integration.is_mocked():
+            overrides = self.db.get_json("recurrence_active", dict) or {}
+            for r in rows:
+                if r["id"] in overrides:
+                    r["active"] = bool(overrides[r["id"]])
+            rows.sort(key=lambda r: (not r["active"], r["title"].lower()))
+        return rows
+
+    async def set_recurrence_active(self, recurrence_id: str, active: bool) -> None:
+        integration = self.integrations.get("firefly")
+        if integration is not None and integration.is_mocked():
+            overrides = self.db.get_json("recurrence_active", dict) or {}
+            overrides[recurrence_id] = active
+            self.db.set_setting("recurrence_active", json.dumps(overrides))
+            return
+        await set_recurrence_active(self.settings, recurrence_id, active)
+        self.scheduler.trigger("firefly")
 
     # ---- Discover 5% calendar
     def cashback_activated(self) -> dict[str, Any]:

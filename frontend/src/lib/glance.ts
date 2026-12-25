@@ -111,6 +111,8 @@ export interface MoneyGlance {
   bills_total: number;
   daily: { date: string; amount: number }[];
   stale: boolean;
+  /** "Santander after cards: -$1,000": checking minus every card, the number that says whether the next paycheck is spoken for. */
+  after_cards: { name: string; amount: string } | null;
 }
 
 /** Net worth, month to date spend with its pace against last month, and bills due in the next 7 days. */
@@ -129,6 +131,8 @@ export function moneyGlance(f: FinanceSummary | null | undefined): MoneyGlance |
     bills_total: due.reduce((sum, b) => sum + Number(b.amount), 0),
     daily: f.daily_spend.map((d) => ({ date: d.date, amount: Number(d.amount) })),
     stale: f.freshness.stale,
+    after_cards:
+      f.cash?.checking && f.cash.checking_after_cards !== null ? { name: f.cash.checking.name.split(" ")[0], amount: f.cash.checking_after_cards } : null,
   };
 }
 

@@ -502,7 +502,59 @@ def build() -> dict[str, Any]:
         "budgets": budgets,
         "budget_limits": budget_limits,
         "bills": bills,
+        "recurrences": recurrences(),
     }
+
+
+def recurrences() -> dict[str, Any]:
+    """Firefly's own recurring transactions: a paycheck and two monthly transfers, all active, so the Money page can
+    show them with a switch."""
+
+    def rec(id_: str, title: str, type_: str, amount: str, src: str, dst: str, freq: str, moment: str, first: str, desc: str | None = None) -> dict[str, Any]:
+        return {
+            "type": "recurrences",
+            "id": id_,
+            "attributes": {
+                "type": type_,
+                "title": title,
+                "description": desc or title,
+                "first_date": f"{first}T00:00:00-04:00",
+                "latest_date": "2026-10-15T00:00:00-04:00",
+                "repeat_until": None,
+                "active": True,
+                "notes": None,
+                "repetitions": [
+                    {
+                        "id": id_,
+                        "type": freq,
+                        "moment": moment,
+                        "skip": 0,
+                        "weekend": 1,
+                        "occurrences": ["2026-10-30T00:00:00-04:00", "2026-11-13T00:00:00-05:00"],
+                    }
+                ],
+                "transactions": [
+                    {
+                        "id": id_,
+                        "description": desc or title,
+                        "amount": amount,
+                        "currency_code": "USD",
+                        "source_id": None,
+                        "source_name": src,
+                        "destination_id": None,
+                        "destination_name": dst,
+                        "type": type_,
+                    }
+                ],
+            },
+        }
+
+    data = [
+        rec("1", "DoD paycheck", "deposit", "2310.44", "US Treasury", "Chase Checking", "weekly", "5", "2025-06-13", "DFAS PAYROLL"),
+        rec("2", "Fidelity investment", "transfer", "400.00", "Chase Checking", "Fidelity", "monthly", "16", "2025-07-16"),
+        rec("3", "Marcus savings", "transfer", "500.00", "Chase Checking", "Ally Savings", "monthly", "16", "2025-07-16"),
+    ]
+    return {"data": data, "meta": {"pagination": {"total": 3, "count": 3, "per_page": 100, "current_page": 1, "total_pages": 1}}}
 
 
 if __name__ == "__main__":

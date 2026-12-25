@@ -65,6 +65,8 @@ class FinanceConfig(StrictModel):
     kiosk_hide_amounts: bool = True
     stale_after_hours: int = 48
     net_worth_include_types: list[str] = ["asset", "liabilities"]
+    checking_match: str | None = None  # regex on the Firefly account name; the account that pays the cards (default: the first defaultAsset)
+    savings_match: str | None = None  # the account never used for the cards unless a purchase is marked as from it (default: the first savingAsset)
 
 
 class CardConfig(StrictModel):

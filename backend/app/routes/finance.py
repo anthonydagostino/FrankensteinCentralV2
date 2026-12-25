@@ -9,7 +9,8 @@ from pydantic import BaseModel
 
 from ..auth import require_read, require_write
 from ..deps import get_state
-from ..services.finance import firefly_links, recent_transactions
+from ..services.cash import is_card_purchase, resolve_cash_accounts
+from ..services.finance import card_account_ids, firefly_links, recent_transactions
 from ..state import AppState
 
 router = APIRouter(prefix="/api", tags=["finance"], dependencies=[Depends(require_read)])
@@ -48,12 +49,75 @@ async def cashback_activate(body: ActivateBody, state: AppState = Depends(get_st
 
 
 @router.get("/finance/transactions")
-async def finance_transactions(limit: int = Query(15, ge=1, le=100), state: AppState = Depends(get_state)) -> dict[str, Any]:
+async def finance_transactions(
+    limit: int = Query(15, ge=1, le=100), q: str = Query("", max_length=80), cards_only: bool = False, state: AppState = Depends(get_state)
+) -> dict[str, Any]:
+    """The newest transactions; `q` narrows them to descriptions containing the text, `cards_only` to card purchases.
+    Each row says which account it is marked as paid from (`paid_from`), when it is."""
+
     def build() -> dict[str, Any]:
         data = state.firefly_data() or {}
-        return {"transactions": recent_transactions(data.get("transactions") or [], firefly_links(state.settings.firefly_vanity_url), limit)}
+        rows = data.get("transactions") or []
+        needle = q.strip().lower()
+        if needle:
+            rows = [t for t in rows if needle in (t.get("description") or "").lower()]
+        if cards_only:
+            cards = card_account_ids(data.get("accounts") or [])
+            rows = [t for t in rows if is_card_purchase(t, cards)]
+        marks = state.spend_sources()
+        names = {a["id"]: a["name"] for a in data.get("accounts") or []}
+        out = recent_transactions(rows, firefly_links(state.settings.firefly_vanity_url), limit)
+        for r in out:
+            mark = marks.get(int(r["journal_id"]))
+            r["paid_from"] = {"account_id": mark["account_id"], "account": names.get(mark["account_id"], mark["account_id"])} if mark else None
+        return {"transactions": out, "query": q, "cards_only": cards_only}
 
     return state.derived_envelope("finance", build)
+
+
+class PaidFromBody(BaseModel):
+    journal_id: int
+    account_id: str | None = None  # the savings account id, or null to clear the mark
+
+
+@router.post("/finance/paid-from", dependencies=[Depends(require_write)])
+async def finance_paid_from(body: PaidFromBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Mark a purchase as paid from savings (or clear it). Only the savings account the cash position knows is accepted."""
+    if body.account_id is not None:
+        data = state.firefly_data() or {}
+        _, savings = resolve_cash_accounts(state.config.finance, data.get("accounts") or [])
+        if savings is None or body.account_id != savings["id"]:
+            raise HTTPException(400, "account_id must be the savings account")
+    try:
+        mark = state.set_spend_source(body.journal_id, body.account_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "mark": mark}
+
+
+@router.get("/finance/recurrences")
+async def finance_recurrences(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Firefly's own recurring transactions (paychecks, transfers it creates on a schedule), with their active switch."""
+    return state.derived_envelope("finance", lambda: {"recurrences": state.recurrences()})
+
+
+class RecurrenceBody(BaseModel):
+    active: bool
+
+
+@router.post("/finance/recurrences/{recurrence_id}", dependencies=[Depends(require_write)])
+async def finance_recurrence_active(recurrence_id: str, body: RecurrenceBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Switch one of Firefly's recurring transactions on or off. Off means Firefly stops creating it; rows it already
+    created stay in the ledger and are deleted in Firefly if they should not have happened."""
+    if not recurrence_id.isdigit():
+        raise HTTPException(400, "recurrence id must be a number")
+    if not any(r["id"] == recurrence_id for r in state.recurrences()):
+        raise HTTPException(404, "no such recurring transaction")
+    try:
+        await state.set_recurrence_active(recurrence_id, body.active)
+    except Exception as exc:
+        raise HTTPException(502, f"Firefly refused the change: {exc.__class__.__name__}") from exc
+    return {"ok": True, "id": recurrence_id, "active": body.active}
 
 
 @router.get("/finance/recurring")
