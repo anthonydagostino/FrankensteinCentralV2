@@ -170,7 +170,7 @@ One line per choice the spec left open, in the order they were made.
 - A Roborock brings a dozen settings along as switches (child lock, do not disturb), so switches show only when Home Assistant marks them as an outlet or a switch, or when `show_switches` names them.
 - Home Assistant has its own compose file in `deploy/home-assistant`, so a dashboard deploy never restarts it.
 
-## The phone app (2.31.0)
+## The phone app (2.32.0)
 
 - The dashboard itself can be saved to the Home Screen (2.30.0) but shows nothing without a connection, on purpose. Writing down a task cannot wait for one, so that one job has its own page and its own icon, and the dashboard still has no service worker.
 - It is an installable web page at `/add`, not a native app: a native one needs a Mac, a paid developer account and a rebuild for every change, and would do nothing here that the page cannot, except send in the background.
