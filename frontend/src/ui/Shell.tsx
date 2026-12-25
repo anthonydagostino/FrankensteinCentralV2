@@ -63,7 +63,7 @@ export function NewShell({ config, readOnly }: { config?: PublicConfig; readOnly
             aria-label="FrankensteinCentral home"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-control bg-schedule text-onfill">F</span>
-            <span className="hidden sm:inline">FrankensteinCentral</span>
+            <span className="hidden sm:inline md:hidden lg:inline">FrankensteinCentral</span>
           </NavLink>
           <nav aria-label="Pages" className="ml-2 hidden items-center gap-1 md:flex">
             {DESTINATIONS.map((d) => (

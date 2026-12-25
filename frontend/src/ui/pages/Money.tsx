@@ -307,7 +307,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
               <span className="w-14 shrink-0 text-small text-txt2">{t.date.slice(5)}</span>
               <span className="min-w-0 flex-1 truncate text-txt">{sentence(t.description)}</span>
               <Money value={t.amount} sign className={t.sign > 0 ? "text-money" : "text-txt"} />
-              <PaidFromButton row={t} savings={fin?.cash.savings ?? null} compact />
+              <PaidFromButton row={t} savings={fin?.cash.savings ?? null} compact themed />
             </li>
           ))}
         </ul>
