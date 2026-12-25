@@ -30,9 +30,11 @@ def dollars(amount: Decimal) -> str:
     return f"${amount:,.2f}"
 
 
-def _pick(accounts: list[dict[str, Any]], pattern: str | None, roles: tuple[str, ...]) -> dict[str, Any] | None:
-    """The configured regex wins; without one (or without a match) the first asset account in one of `roles`."""
-    assets = [a for a in accounts if a.get("type") == "asset" and not is_card_account(a)]
+def _pick(accounts: list[dict[str, Any]], pattern: str | None, roles: tuple[str, ...], card_match: str) -> dict[str, Any] | None:
+    """The configured regex wins; without one (or without a match) the first asset account in one of `roles`.
+    Cards never qualify, whether Firefly marks them or only the name says so."""
+    rx_card = compile_pattern(card_match) if card_match else None
+    assets = [a for a in accounts if a.get("type") == "asset" and not is_card_account(a) and not (rx_card and rx_card.search(a.get("name") or ""))]
     if pattern:
         rx = compile_pattern(pattern)
         for a in assets:
@@ -46,15 +48,29 @@ def _pick(accounts: list[dict[str, Any]], pattern: str | None, roles: tuple[str,
 
 def resolve_cash_accounts(config: FinanceConfig, accounts: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """(checking, savings): the account that pays the cards and the one that is never touched for them."""
-    checking = _pick(accounts, config.checking_match, CHECKING_ROLES)
-    savings = _pick(accounts, config.savings_match, SAVINGS_ROLES)
+    checking = _pick(accounts, config.checking_match, CHECKING_ROLES, config.card_match)
+    savings = _pick(accounts, config.savings_match, SAVINGS_ROLES, config.card_match)
     if savings is not None and checking is not None and savings["id"] == checking["id"]:
         savings = None
     return checking, savings
 
 
-def card_ids(accounts: list[dict[str, Any]]) -> set[str]:
-    return {a["id"] for a in accounts if is_card_account(a)}
+def card_ids(accounts: list[dict[str, Any]], config: FinanceConfig | None = None) -> set[str]:
+    """Which accounts are cards. Firefly's own marking (ccAsset, a credit card liability) always counts. With a config,
+    so does an asset account whose name matches `card_match`, and any other asset account that is below zero and is
+    not the checking or savings account: a bank fed card that Firefly holds as a plain asset is still money owed."""
+    ids = {a["id"] for a in accounts if is_card_account(a)}
+    if config is None:
+        return ids
+    checking, savings = resolve_cash_accounts(config, accounts)
+    keep = {x["id"] for x in (checking, savings) if x is not None}
+    rx = compile_pattern(config.card_match) if config.card_match else None
+    for a in accounts:
+        if a["id"] in ids or a["id"] in keep or a.get("type") != "asset" or a.get("role") == "savingAsset":
+            continue
+        if (rx is not None and rx.search(a.get("name") or "")) or money(a.get("balance")) < 0:
+            ids.add(a["id"])
+    return ids
 
 
 def is_card_refund(t: dict[str, Any], cards: set[str]) -> bool:
@@ -135,7 +151,8 @@ def position(
     """The cash position block of the finance summary (every amount a two decimal string, nulls when unknown)."""
     checking, savings = resolve_cash_accounts(config, accounts)
     by_id = {a["id"]: a for a in accounts}
-    cards = [a for a in accounts if is_card_account(a)]
+    ids = card_ids(accounts, config)
+    cards = [a for a in accounts if a["id"] in ids]
     card_rows = [{"id": a["id"], "name": a["name"], "owed": money_str(owed_amount(a))} for a in cards]
     cards_owed = sum((owed_amount(a) for a in cards), ZERO)
     mark_rows = marks_view(marks, transactions, savings, by_id)

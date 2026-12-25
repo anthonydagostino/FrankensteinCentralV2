@@ -46,8 +46,9 @@ def owed_amount(acct: dict[str, Any]) -> Decimal:
     return abs(bal)
 
 
-def group_accounts(accounts: list[dict[str, Any]], links: dict[str, Any]) -> dict[str, Any]:
-    """Accounts split into assets, cards, and other liabilities with UI links and card balances as amounts owed."""
+def group_accounts(accounts: list[dict[str, Any]], links: dict[str, Any], card_set: set[str] | None = None) -> dict[str, Any]:
+    """Accounts split into assets, cards, and other liabilities with UI links and card balances as amounts owed.
+    `card_set` widens what counts as a card beyond Firefly's own marking (see cash.card_ids)."""
     assets, cards, liabilities = [], [], []
     tmpl = links.get("account_template")
     for a in accounts:
@@ -60,7 +61,7 @@ def group_accounts(accounts: list[dict[str, Any]], links: dict[str, Any]) -> dic
             "balance_date": a.get("balance_date"),
             "url": tmpl.format(id=a["id"]) if tmpl else None,
         }
-        if is_card_account(a):
+        if is_card_account(a) or (card_set is not None and a["id"] in card_set):
             row["owed"] = money_str(owed_amount(a))
             cards.append(row)
         elif a["type"] == "asset":
@@ -267,12 +268,12 @@ def build_summary(
     (clamped to the last day of a shorter month, null when last month had no spend), categories, budgets, bills,
     daily spend, account groups, the cash position, and data freshness. Spend is net of refunds and credits
     back onto the cards."""
-    from .cash import position
+    from .cash import card_ids, position
 
     links = firefly_links(vanity_url)
     accounts = data.get("accounts") or []
     transactions = data.get("transactions") or []
-    cards = card_account_ids(accounts)
+    cards = card_ids(accounts, config.finance)
     month_start = today.replace(day=1)
     last_month_end = month_start - timedelta(days=1)
     last_month_start = last_month_end.replace(day=1)
@@ -304,7 +305,7 @@ def build_summary(
         "categories": top_categories(data, transactions, month_start, today, cards=cards),
         "budgets": budgets_view(data),
         "bills": upcoming_bills(data, today),
-        "accounts": group_accounts(accounts, links),
+        "accounts": group_accounts(accounts, links, cards),
         "cash": position(config.finance, accounts, transactions, marks or {}, today),
         "freshness": freshness(data, accounts, now, config.finance.stale_after_hours),
         "links": links,

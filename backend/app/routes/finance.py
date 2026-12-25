@@ -11,8 +11,8 @@ from pydantic import BaseModel
 
 from ..auth import require_read, require_write
 from ..deps import get_state
-from ..services.cash import is_card_purchase, resolve_cash_accounts
-from ..services.finance import card_account_ids, firefly_links, recent_transactions
+from ..services.cash import card_ids, is_card_purchase, resolve_cash_accounts
+from ..services.finance import firefly_links, recent_transactions
 from ..state import AppState
 from ..util import money, money_str
 
@@ -65,7 +65,7 @@ async def finance_transactions(
         if needle:
             rows = [t for t in rows if needle in (t.get("description") or "").lower()]
         if cards_only:
-            cards = card_account_ids(data.get("accounts") or [])
+            cards = card_ids(data.get("accounts") or [], state.config.finance)
             rows = [t for t in rows if is_card_purchase(t, cards)]
         marks = state.spend_sources()
         names = {a["id"]: a["name"] for a in data.get("accounts") or []}

@@ -67,6 +67,8 @@ class FinanceConfig(StrictModel):
     net_worth_include_types: list[str] = ["asset", "liabilities"]
     checking_match: str | None = None  # regex on the Firefly account name; the account that pays the cards (default: the first defaultAsset)
     savings_match: str | None = None  # the account never used for the cards unless a purchase is marked as from it (default: the first savingAsset)
+    # an asset account whose name matches is a card even when Firefly holds it as a plain asset (SimpleFIN imports do that)
+    card_match: str = r"(?i)amex|american express|discover|platinum|gold card|credit card|\bcard\b|visa|mastercard|capital one|sapphire|freedom"
 
 
 class CardConfig(StrictModel):

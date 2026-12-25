@@ -35,6 +35,8 @@ finance:
   net_worth_include_types: [asset, liabilities]
   checking_match: "(?i)santander"    # pays every card; "after cards" may go negative, the next paycheck covers it
   savings_match: "(?i)marcus"        # never counted against the cards unless a purchase is marked "from Marcus"
+  # SimpleFIN imports cards as plain asset accounts; a name that matches this is treated as a card anyway
+  card_match: "(?i)amex|american express|discover|platinum|gold card|credit card|\\bcard\\b|visa|mastercard|capital one|sapphire|freedom"
 
 cards:
   - id: amex_platinum
