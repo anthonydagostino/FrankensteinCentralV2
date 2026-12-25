@@ -149,3 +149,11 @@ One line per choice the spec left open, in the order they were made.
 ## Full screen for the pictures (2.25.0)
 - The setup, the wiring map and the photo view each get a full screen button in their toolbar. It uses the browser's Fullscreen API where it exists, so the picture takes the whole monitor; where it does not (iPhone Safari), the picture becomes a fixed overlay over the page. Escape or the button leaves either way. The SVG keeps its aspect ratio and grows to fill the screen; pan and zoom and the detail cards work the same inside full screen.
 
+## Smart home, ready before the devices are (2.26.0)
+- Home Assistant is the only thing the dashboard talks to. The Roborock, the bulbs and the webcam each plug into Home Assistant, so a new device needs no dashboard code: rooms are its areas, names are its names. REST polled every 15 seconds rather than its websocket, because every other source here is a timer and the page flips a control on the press anyway.
+- Nothing is connected yet, so the page has three states: a list of what is still to come (from `config/smarthome.yaml`, a line drops off when a real device of that kind appears), a preview on sample devices that answer presses, and the live page. The dashboard card appears only once Home Assistant is configured, so months of waiting do not add an empty card.
+- One webcam, several views: a close-up is a crop of the same picture (left, top, size), which covers watching the room, the window and a dumb thermostat with one camera. Still frames every 2 seconds rather than video: it is enough to check on a room, and it goes through the dashboard's own login.
+- The camera needs the full session, never the kiosk cookie, and the privacy eye blurs it. go2rtc listens on 127.0.0.1 only, because it has no login by default.
+- Presses go through a fixed table of actions, on devices the page shows, with values checked against what the device reports, and are never retried. Locks are read only: unlocking a door is not worth having behind the dashboard password.
+- A Roborock brings a dozen settings along as switches (child lock, do not disturb), so switches show only when Home Assistant marks them as an outlet or a switch, or when `show_switches` names them.
+- Home Assistant has its own compose file in `deploy/home-assistant`, so a dashboard deploy never restarts it.

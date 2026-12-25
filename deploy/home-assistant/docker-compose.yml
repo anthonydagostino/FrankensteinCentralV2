@@ -1,0 +1,23 @@
+# Home Assistant for the Smart home page, and (with --profile camera) a USB webcam turned into a camera it can read.
+# Its own stack, so a dashboard deploy never restarts it. Steps are in README.md next to this file.
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    network_mode: host            # finds devices on the LAN by broadcast, which a Docker network blocks
+    environment:
+      TZ: America/New_York
+    volumes:
+      - ./config:/config
+
+  go2rtc:
+    image: alexxit/go2rtc
+    container_name: go2rtc
+    profiles: [camera]
+    restart: unless-stopped
+    network_mode: host            # listens on 127.0.0.1 only (go2rtc.yaml), so nothing else on the Wi-Fi can watch
+    devices:
+      - /dev/video0:/dev/video0   # the webcam; `v4l2-ctl --list-devices` says which number it got
+    volumes:
+      - ./go2rtc:/config

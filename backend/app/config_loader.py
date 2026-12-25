@@ -253,6 +253,38 @@ class HomelabConfig(StrictModel):
 
 
 # --------------------------------------------------------------------------
+# smarthome.yaml: what the Smart home page cannot learn from Home Assistant
+# --------------------------------------------------------------------------
+class PlannedDevice(StrictModel):
+    kind: Literal["light", "switch", "vacuum", "camera", "climate", "sensor", "lock"]
+    name: str
+    owned: bool = False
+    how: str = ""
+
+
+class CameraView(StrictModel):
+    """A close-up cut out of a camera's picture. One size for both sides, so the cut keeps the picture's shape."""
+
+    name: str
+    zoom: tuple[float, float, float]  # left, top, size as fractions of the picture
+    camera: str | None = None
+
+    @model_validator(mode="after")
+    def _inside(self) -> CameraView:
+        x, y, size = self.zoom
+        if not (x >= 0 and y >= 0 and 0.05 <= size <= 1 and x + size <= 1 + 1e-9 and y + size <= 1 + 1e-9):
+            raise ValueError(f"view {self.name}: zoom must be left, top, size as fractions inside the picture")
+        return self
+
+
+class SmartHomeConfig(StrictModel):
+    planned: list[PlannedDevice] = []
+    views: list[CameraView] = []
+    hide: list[str] = []
+    show_switches: list[str] = []
+
+
+# --------------------------------------------------------------------------
 # benefits.yaml
 # --------------------------------------------------------------------------
 Period = Literal["monthly", "quarterly", "semiannual", "annual", "multi_year"]
@@ -395,6 +427,23 @@ def get_homelab_config() -> HomelabConfig:
     from .settings import get_settings
 
     return load_homelab_config(get_settings().config_dir / "homelab.yaml")
+
+
+def load_smarthome_config(path: Path) -> SmartHomeConfig:
+    """Parse and validate smarthome.yaml; a missing file is an empty one, not an error."""
+    if not path.exists():
+        return SmartHomeConfig()
+    try:
+        return SmartHomeConfig.model_validate(_load_yaml(path))
+    except ValidationError as exc:
+        raise ConfigError(_format_validation_error(path, exc)) from exc
+
+
+@lru_cache
+def get_smarthome_config() -> SmartHomeConfig:
+    from .settings import get_settings
+
+    return load_smarthome_config(get_settings().config_dir / "smarthome.yaml")
 
 
 @lru_cache

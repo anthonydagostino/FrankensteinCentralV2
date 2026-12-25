@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useBrief, useMode } from "../api/hooks";
+import { useBrief, useMode, useSmartHome } from "../api/hooks";
 import type { ModeReaction, PublicConfig } from "../api/types";
 import { arrange, sectionVisible, type Tile } from "../lib/reactions";
 import { SECTIONS, sectionId, type SectionKey } from "../lib/sections";
@@ -20,6 +20,7 @@ import { TripWidget } from "../widgets/Trip";
 import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
+import { SmartHomeWidget } from "../widgets/SmartHome";
 import { SubwayWidget } from "../widgets/Subway";
 import { TrainingWidget } from "../widgets/Training";
 import { WithingsWidget } from "../widgets/Withings";
@@ -96,6 +97,8 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
   const brief = useBrief(location);
   const reaction = useMode().data?.data?.reactions;
   const hidden = new Set(reaction?.hidden ?? []);
+  // nothing to say until Home Assistant is connected; the page in the sidebar has the setup list until then
+  const apartment = useSmartHome().data?.configured ?? false;
   const sections: { id: SectionKey; left: Tile<ReactNode>[]; right: Tile<ReactNode>[] }[] = [
     {
       id: "today",
@@ -123,7 +126,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     {
       id: "home",
       left: [tile("containers", <ContainersWidget readOnly={readOnly} />), tile("homelab", <HomelabWidget />)],
-      right: [tile("vault", <VaultWidget />), tile("health", <ServiceHealthRow />)],
+      right: [...(apartment ? [tile("smarthome", <SmartHomeWidget />)] : []), tile("vault", <VaultWidget />), tile("health", <ServiceHealthRow />)],
     },
   ];
   return (

@@ -42,5 +42,5 @@ def test_every_source_is_on_the_map() -> None:
         for p in folder.glob("*.py")
         if re.search(r"^class \w+\((Base|OAuth)Integration\)", p.read_text(encoding="utf-8"), flags=re.M) and p.name != "oauth.py"
     ]
-    assert len(sources) == 12
+    assert len(sources) == 13
     assert [s for s in sources if f"integrations/{s}" not in text] == []
