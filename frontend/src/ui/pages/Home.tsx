@@ -1,5 +1,6 @@
 import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { Link } from "react-router-dom";
 import type { PublicConfig } from "../../api/types";
 import {
@@ -134,19 +135,20 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
         now={now}
         to="/money"
         tinted
-        answer={money?.left === null || money === null ? "Unknown" : <Money value={money.left} whole />}
+        answer={<SafeAnswer money={money} />}
         context={
-          money && money.perDay !== null ? (
+          money ? (
             <>
-              <Money value={money.perDay} whole /> a day for {money.daysLeft} days
+              <SafeContext money={money} />
               {money.nextBill ? (
                 <>
-                  . {sentence(money.nextBill.name)} <Money value={money.nextBill.amount} whole /> {daysWords(money.nextBill.days)}
+                  {" "}
+                  {sentence(money.nextBill.name)} <Money value={money.nextBill.amount} whole /> {daysWords(money.nextBill.days)}.
                 </>
               ) : null}
             </>
           ) : (
-            "Budgets are not set in Firefly, so there is no safe amount."
+            "Waiting for Firefly."
           )
         }
         chart={

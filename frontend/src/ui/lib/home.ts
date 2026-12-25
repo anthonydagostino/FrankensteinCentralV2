@@ -82,6 +82,9 @@ export function nextTimed(calendar: CalendarData | null | undefined): { title: s
 }
 
 export interface MoneyGlance {
+  /** checking minus every card (the cash position), null when no checking account is known */
+  afterCards: { name: string; amount: string } | null;
+  /** Firefly's budget headroom: the month's limits minus what was spent against them */
   left: string | null;
   perDay: string | null;
   daysLeft: number;
@@ -90,7 +93,8 @@ export interface MoneyGlance {
   budget: number;
 }
 
-/** Safe to spend first, then the daily amount until the month ends, then the next bill. Unknown stays unknown. */
+/** What is left after the cards first, then the budget plan's headroom and the daily amount until the month ends,
+ *  then the next bill. Unknown stays unknown. */
 export function moneyGlance(fin: FinanceSummary | null | undefined, now: Date): MoneyGlance | null {
   if (!fin) return null;
   const zoned = toZonedTime(now, TZ);
@@ -100,7 +104,10 @@ export function moneyGlance(fin: FinanceSummary | null | undefined, now: Date): 
   const perDay = leftNum === null || Number.isNaN(leftNum) ? null : String(Math.floor(leftNum / daysLeft));
   const bill = fin.bills.filter((b) => !b.paid).sort((a, b) => a.days - b.days)[0];
   const spent = Number(fin.mtd_spend);
+  const checking = fin.cash?.checking ?? null;
+  const afterCards = checking && fin.cash.checking_after_cards !== null ? { name: checking.name.split(" ")[0], amount: fin.cash.checking_after_cards } : null;
   return {
+    afterCards,
     left,
     perDay,
     daysLeft,
