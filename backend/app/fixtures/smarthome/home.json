@@ -1,0 +1,220 @@
+{
+ "areas": {
+  "light.ceiling": "Bedroom",
+  "light.bedside_lamp": "Bedroom",
+  "light.desk": "Bedroom",
+  "switch.fan_plug": "Bedroom",
+  "camera.room": "Bedroom",
+  "binary_sensor.bedroom_window": "Bedroom",
+  "sensor.bedroom_temperature": "Bedroom",
+  "sensor.bedroom_humidity": "Bedroom",
+  "light.living_room": "Living room",
+  "vacuum.roborock": "Living room",
+  "climate.thermostat": "Living room",
+  "light.kitchen": "Kitchen",
+  "binary_sensor.kitchen_sink": "Kitchen",
+  "lock.front_door": "Entry"
+ },
+ "states": [
+  {
+   "entity_id": "light.ceiling",
+   "state": "off",
+   "minutes_ago": 190,
+   "attributes": {
+    "friendly_name": "Ceiling",
+    "supported_color_modes": [
+     "color_temp"
+    ]
+   }
+  },
+  {
+   "entity_id": "light.bedside_lamp",
+   "state": "on",
+   "minutes_ago": 12,
+   "attributes": {
+    "friendly_name": "Bedside lamp",
+    "supported_color_modes": [
+     "color_temp"
+    ],
+    "brightness": 115
+   }
+  },
+  {
+   "entity_id": "light.desk",
+   "state": "on",
+   "minutes_ago": 96,
+   "attributes": {
+    "friendly_name": "Desk",
+    "supported_color_modes": [
+     "color_temp"
+    ],
+    "brightness": 204
+   }
+  },
+  {
+   "entity_id": "light.living_room",
+   "state": "off",
+   "minutes_ago": 410,
+   "attributes": {
+    "friendly_name": "Living room",
+    "supported_color_modes": [
+     "color_temp"
+    ]
+   }
+  },
+  {
+   "entity_id": "light.kitchen",
+   "state": "off",
+   "minutes_ago": 55,
+   "attributes": {
+    "friendly_name": "Kitchen",
+    "supported_color_modes": [
+     "onoff"
+    ]
+   }
+  },
+  {
+   "entity_id": "switch.fan_plug",
+   "state": "on",
+   "minutes_ago": 240,
+   "attributes": {
+    "friendly_name": "Fan",
+    "device_class": "outlet"
+   }
+  },
+  {
+   "entity_id": "switch.roborock_child_lock",
+   "state": "off",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Roborock Child lock"
+   }
+  },
+  {
+   "entity_id": "climate.thermostat",
+   "state": "heat",
+   "minutes_ago": 330,
+   "attributes": {
+    "friendly_name": "Thermostat",
+    "hvac_modes": [
+     "off",
+     "heat",
+     "cool"
+    ],
+    "hvac_action": "idle",
+    "current_temperature": 71,
+    "temperature": 70,
+    "min_temp": 55,
+    "max_temp": 85,
+    "target_temp_step": 1
+   }
+  },
+  {
+   "entity_id": "vacuum.roborock",
+   "state": "docked",
+   "minutes_ago": 75,
+   "attributes": {
+    "friendly_name": "Roborock",
+    "fan_speed": "balanced"
+   }
+  },
+  {
+   "entity_id": "sensor.roborock_battery",
+   "state": "92",
+   "minutes_ago": 20,
+   "attributes": {
+    "friendly_name": "Roborock Battery",
+    "device_class": "battery",
+    "unit_of_measurement": "%"
+   }
+  },
+  {
+   "entity_id": "sensor.roborock_last_clean_end",
+   "state": "",
+   "minutes_ago": 76,
+   "attributes": {
+    "friendly_name": "Roborock Last clean end",
+    "device_class": "timestamp"
+   }
+  },
+  {
+   "entity_id": "sensor.roborock_vacuum_error",
+   "state": "none",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Roborock Vacuum error",
+    "device_class": "enum"
+   }
+  },
+  {
+   "entity_id": "camera.room",
+   "state": "idle",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Room camera"
+   }
+  },
+  {
+   "entity_id": "scene.good_morning",
+   "state": "unknown",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Good morning"
+   }
+  },
+  {
+   "entity_id": "scene.movie_night",
+   "state": "unknown",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Movie night"
+   }
+  },
+  {
+   "entity_id": "lock.front_door",
+   "state": "locked",
+   "minutes_ago": 35,
+   "attributes": {
+    "friendly_name": "Front door"
+   }
+  },
+  {
+   "entity_id": "binary_sensor.bedroom_window",
+   "state": "off",
+   "minutes_ago": 150,
+   "attributes": {
+    "friendly_name": "Bedroom window",
+    "device_class": "window"
+   }
+  },
+  {
+   "entity_id": "binary_sensor.kitchen_sink",
+   "state": "off",
+   "minutes_ago": 900,
+   "attributes": {
+    "friendly_name": "Kitchen sink",
+    "device_class": "moisture"
+   }
+  },
+  {
+   "entity_id": "sensor.bedroom_temperature",
+   "state": "70.6",
+   "minutes_ago": 4,
+   "attributes": {
+    "friendly_name": "Bedroom temperature",
+    "device_class": "temperature",
+    "unit_of_measurement": "°F"
+   }
+  },
+  {
+   "entity_id": "sensor.bedroom_humidity",
+   "state": "44",
+   "minutes_ago": 4,
+   "attributes": {
+    "friendly_name": "Bedroom humidity",
+    "device_class": "humidity",
+    "unit_of_measurement": "%"
+   }
+  }
+ ]
+}

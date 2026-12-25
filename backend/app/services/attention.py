@@ -306,5 +306,18 @@ def build_attention(
             elif sig["severity"] == "warn":
                 items.append(_item("warning", "scale", sig["title"], sig["detail"], None, "withings", None))
 
+    # The apartment: water, smoke or gas is the one thing that cannot wait, and a stuck vacuum wants a hand
+    home = cache.data("smarthome") or {}
+    items.extend(
+        _item("critical", "triangle-alert", f"{h['label']}: {h['name']}", h.get("room"), "/smart-home", "smarthome", h.get("changed"))
+        for h in home.get("hazards") or []
+        if h.get("on")
+    )
+    items.extend(
+        _item("warning", "triangle-alert", f"{v['name']} is stuck", v.get("error"), "/smart-home", "smarthome", v.get("changed"))
+        for v in home.get("vacuums") or []
+        if v.get("state") == "error"
+    )
+
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
     return items[:MAX_ITEMS]

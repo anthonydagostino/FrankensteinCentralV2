@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
   AttentionData,
@@ -19,6 +20,7 @@ import type {
   FitnessData,
   FitnessSettings,
   HomelabData,
+  HomePress,
   LlmData,
   LocationTokenReply,
   Me,
@@ -43,6 +45,8 @@ import type {
   SalaryEntry,
   SalaryInput,
   SettingsData,
+  SmartHomeData,
+  SmartHomeSetup,
   SimulateBody,
   SimulateResult,
   StatusRow,
@@ -162,6 +166,31 @@ export const useContainers = () => useEnvelope<ContainersData>(["containers"], "
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
+export const useSmartHome = (preview = false, enabled = true) =>
+  useEnvelope<SmartHomeData>(["smart-home", preview], `/api/smart-home${preview ? "?preview=1" : ""}`, 15_000, enabled);
+export const useSmartHomeSetup = () => useEnvelope<SmartHomeSetup>(["smart-home-setup"], "/api/smart-home/setup", 5 * MIN);
+/** Press a control. The page flips at once; a device takes a moment to report back, so the truth is read a little later. */
+export function useHomePress(preview: boolean) {
+  const qc = useQueryClient();
+  const key = ["smart-home", preview];
+  return useMutation({
+    mutationKey: ["smart-home-press"],
+    mutationFn: (press: HomePress) => sendJson<{ ok: boolean }>("/api/smart-home/control", "POST", { ...press, preview }),
+    onMutate: async (press) => {
+      const flip = () => qc.setQueryData<Envelope<SmartHomeData>>(key, (old) => (old?.data ? { ...old, data: applyPress(old.data, press) } : old));
+      flip(); // at once, and again below: canceling a read in flight puts back what was there before it
+      await qc.cancelQueries({ queryKey: key });
+      flip();
+    },
+    onError: () => refresh(qc, [key]),
+    onSuccess: () => {
+      setTimeout(() => {
+        // a press made since then will do its own reading
+        if (qc.isMutating({ mutationKey: ["smart-home-press"] }) === 0) refresh(qc, [key]);
+      }, 1_500);
+    },
+  });
+}
 export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
 /** City lookup for a new pin: nothing is asked until two characters are typed. */

@@ -24,6 +24,7 @@ const SOURCE_ACTION: Record<string, { label: string; to: string }> = {
   finance: { label: "Open money", to: "/money" },
   lockin: { label: "Open health", to: "/health" },
   oura: { label: "Open health", to: "/health" },
+  smarthome: { label: "Open smart home", to: "/smart-home" },
   withings: { label: "Open health", to: "/health" },
   weather: { label: "Open life", to: "/life" },
   calendar: { label: "Open life", to: "/life" },
