@@ -13,8 +13,25 @@ import { netWorthChange } from "../lib/networth";
 import { usePrivacy } from "../lib/privacyContext";
 import { CashPositionCard, PaidFromButton } from "./CashPosition";
 import { RecurrencesCard } from "./Recurrences";
+import { GoalsList } from "./Goals";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
+
+function BudgetTotal({ budgets }: { budgets: FinanceSummary["budgets"] }) {
+  const limit = budgets.reduce((sum, b) => sum + Number(b.limit), 0);
+  const spent = budgets.reduce((sum, b) => sum + Number(b.spent), 0);
+  const left = limit - spent;
+  return (
+    <div className="mt-2 flex items-center justify-between border-t border-ink-700/60 pt-2 text-xs">
+      <span className="text-ink-200">
+        <Money value={spent} /> / <Money value={limit} />
+      </span>
+      <Chip tone={left < 0 ? "bad" : "good"}>
+        <Money value={Math.abs(left)} /> {left < 0 ? "over" : "left"}
+      </Chip>
+    </div>
+  );
+}
 
 function Tile({ label, value, sub, href }: { label: string; value: React.ReactNode; sub?: React.ReactNode; href?: string }) {
   return (
@@ -254,9 +271,14 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
                   className="mt-1"
                   label={b.name}
                 />
+                <div className={`mt-0.5 text-right text-[11px] ${Number(b.limit) - Number(b.spent) < 0 ? "text-red-300" : "text-ink-500"}`}>
+                  <Money value={Math.abs(Number(b.limit) - Number(b.spent))} /> {Number(b.limit) - Number(b.spent) < 0 ? "over" : "left"}
+                </div>
               </li>
             ))}
           </ul>
+          {data.budgets.length > 0 && <BudgetTotal budgets={data.budgets} />}
+          <GoalsList className="mt-4" />
         </div>
         <div className="min-w-0">
           <SectionLabel>Upcoming bills</SectionLabel>

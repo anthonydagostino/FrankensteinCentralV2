@@ -14,6 +14,8 @@ import type {
   ContainersData,
   Envelope,
   FinanceSummary,
+  GoalRow,
+  GoalsData,
   FitnessData,
   FitnessSettings,
   HomelabData,
@@ -64,7 +66,7 @@ const MIN = 60_000;
 type Keys = readonly QueryKey[];
 
 /** Query keys of every view derived from the Firefly cache; refreshed together after a sync or override. */
-const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["attention"]];
+const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["goals"], ["attention"]];
 /** Query keys refreshed after a fitness settings or muscle map change. */
 const FITNESS_KEYS: Keys = [["fitness"], ["fitness-settings"], ["muscle-map"]];
 
@@ -134,6 +136,11 @@ export function useRecurrenceActive() {
   });
 }
 /** Mark a purchase as paid from savings (account_id), or clear the mark (null). Every money view reads the marks. */
+export const useGoals = () => useEnvelope<GoalsData>(["goals"], "/api/finance/goals", 5 * MIN);
+export const useAddGoal = () =>
+  useSend<{ name: string; target: string; account_id: string; target_date: string | null }, { ok: boolean; goal: GoalRow }>("POST", "/api/finance/goals", [
+    ["goals"],
+  ]);
 export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);

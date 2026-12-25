@@ -1,4 +1,5 @@
 import { ArrowUpRight, Briefcase, Check, CreditCard, Percent, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
+import { format } from "date-fns";
 import { Suspense, lazy, useState } from "react";
 import { useActivateCashback, useCards, useCashback, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
 import type { CashbackData, CashbackQuarter } from "../../api/types";
@@ -6,13 +7,14 @@ import { categoryList, quarterToActivate } from "../../lib/cashback";
 import { formatDateOnly } from "../../lib/format";
 import { useNow } from "../../lib/useNow";
 import { Money } from "../../components/Money";
-import { SectionTitle, Status } from "../components/Bits";
+import { SectionTitle } from "../components/Bits";
 import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
 import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
+import { SavingsGoals, SpendingPlan } from "./money/Plan";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
@@ -168,53 +170,10 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
         />
       </div>
 
-      {budgets.length > 0 && (
-        <section aria-labelledby="budgets-title" className="rounded-tile bg-surface p-4">
-          <h2 id="budgets-title" className="text-body font-semibold">
-            Budgets this month
-          </h2>
-          <ul className="mt-3 space-y-3">
-            {budgets.map((b) => {
-              const limit = Number(b.limit);
-              const spent = Number(b.spent);
-              const left = limit - spent;
-              return (
-                <li key={b.id}>
-                  <div className="flex items-baseline justify-between gap-3 text-body">
-                    <span className="text-txt">{sentence(b.name)}</span>
-                    <span className="tabular-nums text-txt2">
-                      {left >= 0 ? (
-                        <>
-                          <Money value={left} whole /> left
-                        </>
-                      ) : (
-                        <>
-                          <Money value={-left} whole /> over
-                        </>
-                      )}
-                      {b.level !== "ok" && (
-                        <>
-                          {" "}
-                          <Status level={b.level === "over" ? "urgent" : "warning"}>{b.level === "over" ? "Over" : "Close"}</Status>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="mt-1">
-                    <Progress
-                      value={spent}
-                      max={limit}
-                      area="money"
-                      label={`${sentence(b.name)}: ${dollars(spent)} of ${dollars(limit)}`}
-                      warn={b.level !== "ok"}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />
+        <SavingsGoals readOnly={readOnly} />
+      </div>
 
       {fin && (
         <ClassicIsland>

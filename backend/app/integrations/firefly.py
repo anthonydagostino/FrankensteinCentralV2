@@ -176,6 +176,54 @@ def normalize_bills(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def normalize_piggy_banks(raw: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]], month_start: date) -> list[dict[str, Any]]:
+    """Firefly piggy banks as savings goals: the target, what is saved, what went in since the month started (the
+    piggy bank's events dated in the month) and the account the money sits in. Reads both the single account shape
+    (Firefly 6.1) and the account list (6.2)."""
+    out = []
+    for p in raw:
+        a = p.get("attributes", {}) or {}
+        if a.get("active") is False:
+            continue
+        pid = str(p.get("id"))
+        accounts = a.get("accounts") or []
+        if accounts:
+            first = accounts[0] or {}
+            account_id = str(first.get("id") or first.get("account_id") or "") or None
+            account_name = str(first.get("name") or first.get("account_name") or "")
+            saved = sum((_dec(x.get("current_amount")) for x in accounts), Decimal("0"))
+        else:
+            account_id = str(a["account_id"]) if a.get("account_id") is not None else None
+            account_name = str(a.get("account_name") or "")
+            saved = _dec(a.get("current_amount"))
+        target = _dec(a.get("target_amount"))
+        this_month = Decimal("0")
+        for e in events.get(pid, []):
+            ea = e.get("attributes", {}) or {}
+            when = str(ea.get("date") or ea.get("created_at") or "")[:10]
+            if when and date.fromisoformat(when) >= month_start:
+                this_month += _dec(ea.get("amount"))
+        out.append(
+            {
+                "id": pid,
+                "name": a.get("name") or "",
+                "account_id": account_id,
+                "account_name": account_name,
+                "target": _money_str(target),
+                "saved": _money_str(saved),
+                "left": _money_str(max(Decimal("0"), target - saved)),
+                "pct": float(round(saved / target * 100, 1)) if target > 0 else None,
+                "this_month": _money_str(this_month),
+                "start_date": (a.get("start_date") or "")[:10] or None,
+                "target_date": (a.get("target_date") or "")[:10] or None,
+                "notes": a.get("notes") or "",
+                "order": int(a.get("order") or 0),
+            }
+        )
+    out.sort(key=lambda g: (g["order"], str(g["name"]).lower()))
+    return out
+
+
 def normalize_recurrences(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Firefly's recurring transactions (the ones it creates by itself on a schedule), active or not, with their
     first split's amount and accounts so the dashboard can say what each one does."""
@@ -317,6 +365,17 @@ class FireflyIntegration(BaseIntegration):
             async def recurrences() -> list[dict[str, Any]]:
                 return normalize_recurrences(await ff.paged("/recurrences"))
 
+            async def events_for(pid: str) -> list[dict[str, Any]]:
+                try:
+                    return await ff.paged(f"/piggy-banks/{pid}/events")
+                except Exception:
+                    return []
+
+            async def piggy_banks() -> list[dict[str, Any]]:
+                raw = await ff.paged("/piggy-banks")
+                ids = [str(p.get("id")) for p in raw]
+                return normalize_piggy_banks(raw, dict(zip(ids, await together(events_for(pid) for pid in ids), strict=True)), month_start)
+
             # accounts and transactions must load; the rest is optional and noted when it fails. FireflyClient limits
             # how many requests run at once, so everything can be started here.
             optional: list[tuple[str, Any, Any]] = [
@@ -326,6 +385,7 @@ class FireflyIntegration(BaseIntegration):
                 ("budgets", budgets(), []),
                 ("bills", bills(), []),
                 ("recurrences", recurrences(), []),
+                ("piggy_banks", piggy_banks(), []),
             ]
             assets, liabilities, rows, *parts = await together(
                 [
@@ -373,6 +433,14 @@ class FireflyIntegration(BaseIntegration):
         for r in recurrences:
             for key in ("first_date", "latest_date", "next_date"):
                 r[key] = _shift(r[key])
+        events: dict[str, list[dict[str, Any]]] = fx.get("piggy_bank_events") or {}
+        for rows in events.values():
+            for e in rows:
+                e["attributes"]["created_at"] = _shift(e["attributes"]["created_at"])
+        goals = normalize_piggy_banks((fx.get("piggy_banks") or {}).get("data") or [], events, today.replace(day=1))
+        for g in goals:
+            g["start_date"] = _shift(g["start_date"])
+            g["target_date"] = _shift(g["target_date"])
         return {
             "about": {"version": fx["about"]["data"]["version"]},
             "accounts": accounts,
@@ -384,6 +452,7 @@ class FireflyIntegration(BaseIntegration):
             "budgets": normalize_budgets(fx["budgets"]["data"], {str(b["id"]): fx["budget_limits"].get(str(b["id"]), []) for b in fx["budgets"]["data"]}),
             "bills": bills,
             "recurrences": recurrences,
+            "piggy_banks": goals,
             "fetched_date": today.isoformat(),
         }
 
@@ -428,6 +497,30 @@ async def set_recurrence_active(settings: Settings, recurrence_id: str, active: 
     created stay in the ledger."""
     async with firefly_client(settings) as ff:
         await ff.send("PUT", f"/recurrences/{recurrence_id}", {"active": active})
+
+
+# --------------------------------------------------------------------------
+# Savings goals: a new piggy bank
+# --------------------------------------------------------------------------
+async def create_piggy_bank(settings: Settings, name: str, account_id: str, target: str, target_date: str | None, notes: str) -> str | None:
+    """POST a piggy bank on the given asset account. Sends the account both ways Firefly has asked for it (6.1 wants
+    account_id, 6.2 wants an accounts list) and returns the new id when the reply carries one."""
+    body: dict[str, Any] = {
+        "name": name,
+        "account_id": account_id,
+        "accounts": [{"account_id": account_id}],
+        "target_amount": target,
+        "start_date": today_local().isoformat(),
+        "notes": notes or None,
+    }
+    if target_date:
+        body["target_date"] = target_date
+    async with firefly_client(settings) as ff:
+        resp = await ff.send("POST", "/piggy-banks", body)
+    try:
+        return str((resp.json().get("data") or {}).get("id"))
+    except ValueError:
+        return None
 
 
 # --------------------------------------------------------------------------

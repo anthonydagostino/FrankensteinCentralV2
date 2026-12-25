@@ -197,6 +197,27 @@ export interface RecurrenceRow {
   next_date: string | null;
   notes: string;
 }
+/** A savings goal: a Firefly piggy bank with what went in since the month started. */
+export interface GoalRow {
+  id: string;
+  name: string;
+  account_id: string | null;
+  account_name: string;
+  target: string;
+  saved: string;
+  left: string;
+  pct: number | null;
+  this_month: string;
+  start_date: string | null;
+  target_date: string | null;
+  notes: string;
+  order: number;
+}
+export interface GoalsData {
+  goals: GoalRow[];
+  total_saved: string;
+  accounts: { id: string; name: string; role: string | null }[];
+}
 export interface NetWorthPoint {
   date: string;
   net_worth: string;

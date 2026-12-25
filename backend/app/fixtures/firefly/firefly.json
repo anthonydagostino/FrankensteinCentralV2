@@ -22182,5 +22182,143 @@
         "total_pages": 1
       }
     }
+  },
+  "piggy_banks": {
+    "data": [
+      {
+        "type": "piggy_banks",
+        "id": "1",
+        "attributes": {
+          "name": "Emergency fund",
+          "account_id": "2",
+          "account_name": "Ally Savings",
+          "currency_code": "USD",
+          "target_amount": "6000.00",
+          "current_amount": "4200.00",
+          "percentage": 70,
+          "left_to_save": "1800.00",
+          "start_date": "2026-01-01T00:00:00-05:00",
+          "target_date": null,
+          "order": 1,
+          "active": true,
+          "notes": null
+        }
+      },
+      {
+        "type": "piggy_banks",
+        "id": "2",
+        "attributes": {
+          "name": "Travel fund",
+          "account_id": "2",
+          "account_name": "Ally Savings",
+          "currency_code": "USD",
+          "target_amount": "3000.00",
+          "current_amount": "1800.00",
+          "percentage": 60,
+          "left_to_save": "1200.00",
+          "start_date": "2026-01-01T00:00:00-05:00",
+          "target_date": "2027-06-01T00:00:00-05:00",
+          "order": 2,
+          "active": true,
+          "notes": null
+        }
+      },
+      {
+        "type": "piggy_banks",
+        "id": "3",
+        "attributes": {
+          "name": "Learning fund",
+          "account_id": "2",
+          "account_name": "Ally Savings",
+          "currency_code": "USD",
+          "target_amount": "1200.00",
+          "current_amount": "960.00",
+          "percentage": 80,
+          "left_to_save": "240.00",
+          "start_date": "2026-01-01T00:00:00-05:00",
+          "target_date": null,
+          "order": 3,
+          "active": true,
+          "notes": null
+        }
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "total": 3,
+        "count": 3,
+        "per_page": 100,
+        "current_page": 1,
+        "total_pages": 1
+      }
+    }
+  },
+  "piggy_bank_events": {
+    "1": [
+      {
+        "type": "piggy_bank_events",
+        "id": "11",
+        "attributes": {
+          "created_at": "2026-10-16T09:00:00-04:00",
+          "amount": "720.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      },
+      {
+        "type": "piggy_bank_events",
+        "id": "12",
+        "attributes": {
+          "created_at": "2026-09-16T09:00:00-04:00",
+          "amount": "720.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      }
+    ],
+    "2": [
+      {
+        "type": "piggy_bank_events",
+        "id": "21",
+        "attributes": {
+          "created_at": "2026-10-16T09:00:00-04:00",
+          "amount": "600.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      },
+      {
+        "type": "piggy_bank_events",
+        "id": "22",
+        "attributes": {
+          "created_at": "2026-09-16T09:00:00-04:00",
+          "amount": "600.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      }
+    ],
+    "3": [
+      {
+        "type": "piggy_bank_events",
+        "id": "31",
+        "attributes": {
+          "created_at": "2026-10-16T09:00:00-04:00",
+          "amount": "240.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      },
+      {
+        "type": "piggy_bank_events",
+        "id": "32",
+        "attributes": {
+          "created_at": "2026-09-16T09:00:00-04:00",
+          "amount": "240.00",
+          "currency_code": "USD",
+          "transaction_journal_id": null
+        }
+      }
+    ]
   }
 }
