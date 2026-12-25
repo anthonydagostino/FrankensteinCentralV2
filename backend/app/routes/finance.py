@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,6 +14,7 @@ from ..deps import get_state
 from ..services.cash import is_card_purchase, resolve_cash_accounts
 from ..services.finance import card_account_ids, firefly_links, recent_transactions
 from ..state import AppState
+from ..util import money, money_str
 
 router = APIRouter(prefix="/api", tags=["finance"], dependencies=[Depends(require_read)])
 
@@ -118,6 +121,55 @@ async def finance_recurrence_active(recurrence_id: str, body: RecurrenceBody, st
     except Exception as exc:
         raise HTTPException(502, f"Firefly refused the change: {exc.__class__.__name__}") from exc
     return {"ok": True, "id": recurrence_id, "active": body.active}
+
+
+@router.get("/finance/goals")
+async def finance_goals(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Savings goals (Firefly piggy banks): target, saved, what went in this month; plus the accounts a new one can use."""
+
+    def build() -> dict[str, Any]:
+        goals = state.goals()
+        return {
+            "goals": goals,
+            "total_saved": money_str(sum((money(g["saved"]) for g in goals), Decimal("0"))),
+            "accounts": state.goal_accounts(),
+        }
+
+    return state.derived_envelope("finance", build)
+
+
+class GoalBody(BaseModel):
+    name: str
+    target: str
+    account_id: str
+    target_date: str | None = None
+    notes: str = ""
+
+
+@router.post("/finance/goals", dependencies=[Depends(require_write)])
+async def finance_add_goal(body: GoalBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Create a savings goal: a piggy bank in Firefly on the chosen account (kept locally in mock mode)."""
+    name = body.name.strip()
+    if not name or len(name) > 80:
+        raise HTTPException(400, "give the goal a name (up to 80 characters)")
+    try:
+        target = money(body.target)
+    except Exception as exc:
+        raise HTTPException(400, "the target must be an amount") from exc
+    if target <= 0 or target > Decimal("10000000"):
+        raise HTTPException(400, "the target must be more than zero")
+    if body.target_date:
+        try:
+            date.fromisoformat(body.target_date)
+        except ValueError as exc:
+            raise HTTPException(400, "the target date must be YYYY-MM-DD") from exc
+    try:
+        goal = await state.add_goal(name, money_str(target), body.account_id, body.target_date or None, body.notes.strip()[:500])
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, f"Firefly refused the goal: {exc.__class__.__name__}") from exc
+    return {"ok": True, "goal": goal}
 
 
 @router.get("/finance/recurring")

@@ -179,7 +179,12 @@ const ROUTES: Record<string, unknown> = {
     bills_unpaid: null,
     daily_spend: [],
     categories: [],
-    budgets: [],
+    budgets: [
+      { id: "1", name: "Housing", limit: "1400.00", spent: "1300.00", pct: 92.9, level: "warn" },
+      { id: "2", name: "Groceries", limit: "700.00", spent: "620.00", pct: 88.6, level: "warn" },
+      { id: "3", name: "Transport", limit: "350.00", spent: "280.00", pct: 80.0, level: "ok" },
+      { id: "4", name: "Other", limit: "550.00", spent: "600.00", pct: 109.1, level: "over" },
+    ],
     bills: [{ id: "1", name: "Rent", amount: "1850.00", due: "2027-01-03", days: 12, paid: false }],
     accounts: { assets: [], credit_cards: [], liabilities: [] },
     cash: {
@@ -234,6 +239,45 @@ const ROUTES: Record<string, unknown> = {
         url: null,
         paid_from: null,
       },
+    ],
+  }),
+  "/api/finance/goals": env("finance", {
+    goals: [
+      {
+        id: "1",
+        name: "Emergency fund",
+        account_id: "2",
+        account_name: "Marcus Savings",
+        target: "6000.00",
+        saved: "4200.00",
+        left: "1800.00",
+        pct: 70.0,
+        this_month: "720.00",
+        start_date: "2026-01-01",
+        target_date: null,
+        notes: "",
+        order: 1,
+      },
+      {
+        id: "2",
+        name: "Travel fund",
+        account_id: "2",
+        account_name: "Marcus Savings",
+        target: "3000.00",
+        saved: "1800.00",
+        left: "1200.00",
+        pct: 60.0,
+        this_month: "0.00",
+        start_date: "2026-01-01",
+        target_date: "2027-06-01",
+        notes: "",
+        order: 2,
+      },
+    ],
+    total_saved: "6000.00",
+    accounts: [
+      { id: "2", name: "Marcus Savings", role: "savingAsset" },
+      { id: "1", name: "Santander Checking", role: "defaultAsset" },
     ],
   }),
   "/api/finance/recurrences": env("finance", {
@@ -380,6 +424,35 @@ describe("new interface", () => {
     const post = calls.find(([, init]) => init?.method === "POST");
     expect(String(post?.[0])).toContain("/api/cashback/activate");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ quarter: "2027Q1" });
+  });
+
+  it("lays the budgets out as a spending plan and lists savings goals with an add form that posts a piggy bank", async () => {
+    mount("/money");
+    const plan = await screen.findByRole("region", { name: "Spending plan" });
+    // 2,800 spent of 3,000 planned: the chip says 93% used, the footer says what is left
+    expect(within(plan).getByText("93% used")).toBeTruthy();
+    expect(within(plan).getByText("93% used").parentElement?.parentElement?.textContent).toContain("$2,800 / $3,000");
+    const other = within(plan).getByText("Other").closest("li") as HTMLElement;
+    expect(within(other).getByRole("img", { name: "Other: $600 of $550" })).toBeTruthy();
+    expect(other.textContent).toContain("$50 over");
+    // the footer: 200 left of the plan
+    expect(within(plan).getByText("Spending plan").parentElement?.parentElement?.parentElement?.textContent).toContain("$200 left");
+    expect(within(plan).getByRole("img", { name: "Housing: $1,300 of $1,400" })).toBeTruthy();
+    const goals = screen.getByRole("region", { name: "Savings goals" });
+    expect(within(goals).getByText("70%")).toBeTruthy();
+    expect(within(goals).getByText("Emergency fund").closest("li")?.textContent).toContain("+$720 this month");
+    expect(within(goals).getByText("Nothing in yet this month")).toBeTruthy();
+    expect(within(goals).getByText("Goal reserve").parentElement?.textContent).toContain("$6,000");
+    // the plus opens the form in place; the submit posts the goal on the chosen account
+    fireEvent.click(within(goals).getByRole("button", { name: "Add a savings goal" }));
+    fireEvent.change(within(goals).getByLabelText("Goal"), { target: { value: "Bike" } });
+    fireEvent.change(within(goals).getByLabelText("Target"), { target: { value: "900" } });
+    expect((within(goals).getByLabelText("Account") as HTMLSelectElement).value).toBe("2");
+    fireEvent.click(within(goals).getByRole("button", { name: "Add goal" }));
+    const calls = (fetch as unknown as { mock: { calls: [RequestInfo | URL, RequestInit | undefined][] } }).mock.calls;
+    await waitFor(() => expect(calls.some(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/goals"))).toBe(true));
+    const post = calls.find(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/goals"));
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ name: "Bike", target: "900.00", account_id: "2", target_date: null });
   });
 
   it("shows the cash position, marks a purchase as paid from savings, and switches a Firefly recurrence off", async () => {

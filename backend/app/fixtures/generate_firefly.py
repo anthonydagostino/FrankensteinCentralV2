@@ -503,6 +503,7 @@ def build() -> dict[str, Any]:
         "budget_limits": budget_limits,
         "bills": bills,
         "recurrences": recurrences(),
+        **piggy_banks(),
     }
 
 
@@ -555,6 +556,54 @@ def recurrences() -> dict[str, Any]:
         rec("3", "Marcus savings", "transfer", "500.00", "Chase Checking", "Ally Savings", "monthly", "16", "2025-07-16"),
     ]
     return {"data": data, "meta": {"pagination": {"total": 3, "count": 3, "per_page": 100, "current_page": 1, "total_pages": 1}}}
+
+
+def piggy_banks() -> dict[str, Any]:
+    """Three savings goals on Ally Savings (Firefly piggy banks, 6.1 shape) and the deposits into them: one each in
+    the fixture month, one older, so the card can say what went in this month."""
+
+    def bank(id_: str, name: str, target: str, current: str, order: int, target_date: str | None = None) -> dict[str, Any]:
+        return {
+            "type": "piggy_banks",
+            "id": id_,
+            "attributes": {
+                "name": name,
+                "account_id": "2",
+                "account_name": "Ally Savings",
+                "currency_code": "USD",
+                "target_amount": target,
+                "current_amount": current,
+                "percentage": round(float(current) / float(target) * 100),
+                "left_to_save": f"{float(target) - float(current):.2f}",
+                "start_date": "2026-01-01T00:00:00-05:00",
+                "target_date": f"{target_date}T00:00:00-05:00" if target_date else None,
+                "order": order,
+                "active": True,
+                "notes": None,
+            },
+        }
+
+    def event(id_: str, amount: str, day: str) -> dict[str, Any]:
+        return {
+            "type": "piggy_bank_events",
+            "id": id_,
+            "attributes": {"created_at": f"{day}T09:00:00-04:00", "amount": amount, "currency_code": "USD", "transaction_journal_id": None},
+        }
+
+    data = [
+        bank("1", "Emergency fund", "6000.00", "4200.00", 1),
+        bank("2", "Travel fund", "3000.00", "1800.00", 2, "2027-06-01"),
+        bank("3", "Learning fund", "1200.00", "960.00", 3),
+    ]
+    events = {
+        "1": [event("11", "720.00", "2026-10-16"), event("12", "720.00", "2026-09-16")],
+        "2": [event("21", "600.00", "2026-10-16"), event("22", "600.00", "2026-09-16")],
+        "3": [event("31", "240.00", "2026-10-16"), event("32", "240.00", "2026-09-16")],
+    }
+    return {
+        "piggy_banks": {"data": data, "meta": {"pagination": {"total": 3, "count": 3, "per_page": 100, "current_page": 1, "total_pages": 1}}},
+        "piggy_bank_events": events,
+    }
 
 
 if __name__ == "__main__":
