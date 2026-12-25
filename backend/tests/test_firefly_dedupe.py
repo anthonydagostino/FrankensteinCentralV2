@@ -9,25 +9,48 @@ dedupe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dedupe)
 
 
-def row(tid: int, date: str, amount: str, description: str, source: int = 3, dest: int = 9, splits: int = 1) -> dict:
-    split = {"source_id": source, "destination_id": dest, "date": f"{date}T00:00:00-05:00", "amount": amount, "description": description, "type": "withdrawal"}
+def row(tid: int, date: str, amount: str, description: str, ref: str = "", source: int = 3, dest: int = 9, splits: int = 1) -> dict:
+    split = {
+        "source_id": source,
+        "destination_id": dest,
+        "date": f"{date}T00:00:00-05:00",
+        "amount": amount,
+        "description": description,
+        "type": "withdrawal",
+        "internal_reference": ref,
+    }
     return {"id": str(tid), "attributes": {"transactions": [dict(split) for _ in range(splits)]}}
 
 
-def test_exact_copies_go_and_the_oldest_stays():
+def test_same_bank_id_is_a_repeat_and_same_price_is_not():
     rows = [
-        row(10, "2026-11-20", "61.09", "Chili's"),
-        row(14, "2026-11-20", "61.09", "chili's "),  # case and spacing do not make it a different purchase
-        row(21, "2026-11-20", "61.09", "Chili's"),
-        row(11, "2026-11-20", "61.09", "Chili's", source=4),  # another account's copy is its own repeat group
-        row(12, "2026-11-21", "61.09", "Chili's"),  # the next day: a real second visit
-        row(13, "2026-11-20", "61.10", "Chili's"),  # a different amount
-        row(15, "2026-11-20", "61.09", "Chili's", splits=2),  # a split transaction is never a repeat
+        row(10, "2026-11-20", "61.09", "Chili's", ref="TRN-a"),
+        row(14, "2026-11-20", "61.09", "Chili's", ref="TRN-a"),  # the same bank transaction imported again
+        row(21, "2026-11-20", "61.09", "Chili's", ref="TRN-a"),
+        row(11, "2026-11-20", "61.09", "Chili's", ref="TRN-a", source=4),  # the other account's copy is its own group
+        row(30, "2026-06-06", "3.00", "AplPay NYCT PAYGO", ref="TRN-b"),
+        row(31, "2026-06-06", "3.00", "AplPay NYCT PAYGO", ref="TRN-c"),  # a second ride that day: two ids, both stay
+        row(15, "2026-11-20", "61.09", "Chili's", ref="TRN-a", splits=2),  # a split transaction is never a repeat
     ]
     groups = dedupe.repeats(rows)
     assert len(groups) == 1
     keep, gone = groups[0]
     assert keep["id"] == "10" and [r["id"] for r in gone] == ["14", "21"]
+
+
+def test_rows_without_a_bank_id_only_match_when_loose():
+    rows = [
+        row(40, "2026-11-20", "61.09", "Chili's"),
+        row(41, "2026-11-20", "61.09", "chili's "),  # case and spacing do not make it a different purchase
+        row(42, "2026-11-21", "61.09", "Chili's"),  # the next day: a real second visit
+        row(43, "2026-11-20", "61.10", "Chili's"),  # a different amount
+        row(44, "2026-11-20", "61.09", "Chili's", ref="TRN-a"),  # a row with an id never joins a loose group
+    ]
+    assert dedupe.repeats(rows) == []
+    groups = dedupe.repeats(rows, loose=True)
+    assert len(groups) == 1
+    keep, gone = groups[0]
+    assert keep["id"] == "40" and [r["id"] for r in gone] == ["41"]
 
 
 def test_env_file_parsing(tmp_path: Path):
