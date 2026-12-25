@@ -189,7 +189,7 @@ The dashboard is meant for the LAN and your tailnet only. Pick one:
 2. Tap Share, then Add to Home Screen. If it shows an Open as Web App switch, leave it on.
 3. Open it from the new icon and sign in once: it keeps its own session, separate from Safari.
 
-It opens full screen on the page you saved it from, so you can save more than one page. It still needs the box to be reachable: nothing works offline. After an update, swipe it closed and open it again to be sure you have the new version.
+It opens full screen on the page you saved it from, so you can save more than one page. It still needs the box to be reachable: nothing works offline, except the small Phone app for tasks (below). After an update, swipe it closed and open it again to be sure you have the new version.
 
 ### Optional features
 
