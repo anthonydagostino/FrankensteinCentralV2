@@ -39,11 +39,24 @@ export function todayReading(weather: WeatherData | null | undefined, attention:
 export function moneyReading(finance: FinanceSummary | null | undefined): Reading {
   if (!finance) return none("No finance data yet");
   const due = finance.bills.filter((b) => !b.paid && b.days >= 0 && b.days <= 7);
+  const dueWords = due.length ? `, ${due.length} ${due.length === 1 ? "bill" : "bills"} due this week` : "";
+  // checking after the cards is the number Anthony reads first; the budget plan only stands in when there is no checking
+  const after = finance.cash?.checking_after_cards ?? null;
+  if (after !== null) {
+    const amount = Number(after);
+    const name = finance.cash.checking?.name ?? "Checking";
+    return {
+      value: formatMoney(after, { whole: true }),
+      detail: `${name} after the cards: ${formatMoney(after, { whole: true })}${dueWords}`,
+      tone: amount < 0 ? "bad" : due.length ? "warn" : "none",
+      money: true,
+    };
+  }
   if (finance.left_to_spend === null) return { value: null, detail: "No budget set", tone: "none" };
   const left = Number(finance.left_to_spend);
   return {
     value: formatMoney(finance.left_to_spend, { whole: true }),
-    detail: `${formatMoney(finance.left_to_spend, { whole: true })} left to spend this month${due.length ? `, ${due.length} ${due.length === 1 ? "bill" : "bills"} due this week` : ""}`,
+    detail: `${formatMoney(finance.left_to_spend, { whole: true })} left to spend this month${dueWords}`,
     tone: left < 0 ? "bad" : due.length ? "warn" : "none",
     money: true,
   };

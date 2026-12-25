@@ -35,6 +35,19 @@ describe("readings", () => {
     expect(moneyReading(finance)).toMatchObject({ value: "$566", tone: "warn", money: true });
     expect(moneyReading({ ...finance, left_to_spend: "-20", bills: [] })).toMatchObject({ tone: "bad" });
     expect(moneyReading({ ...finance, left_to_spend: null })).toMatchObject({ value: null, detail: "No budget set" });
+    // checking after the cards wins over the budget plan whenever there is a checking account
+    const cash = { checking: { id: "1", name: "Santander", balance: "87.05" }, checking_after_cards: "-3502.11" };
+    expect(moneyReading({ ...finance, cash } as unknown as FinanceSummary)).toMatchObject({
+      value: "-$3,502",
+      tone: "bad",
+      detail: "Santander after the cards: -$3,502, 1 bill due this week",
+      money: true,
+    });
+    const flush = { ...cash, checking_after_cards: "250.00" };
+    expect(moneyReading({ ...finance, cash: flush, bills: [] } as unknown as FinanceSummary)).toMatchObject({ value: "$250", tone: "none" });
+    expect(moneyReading({ ...finance, cash: { ...cash, checking: null, checking_after_cards: null } } as unknown as FinanceSummary)).toMatchObject({
+      value: "$566",
+    });
     expect(
       bodyReading({ readiness: { score: 81 } } as never, { sessions_this_week: 2, sessions_planned: 4, day_streak: { at_risk: true } } as never),
     ).toMatchObject({ value: "81", tone: "warn" });

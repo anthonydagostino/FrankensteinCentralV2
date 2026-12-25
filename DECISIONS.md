@@ -230,3 +230,6 @@ One line per choice the spec left open, in the order they were made.
 ## The dedupe script matches on the bank's transaction id (2.37.1)
 - Matching by day, amount and description was wrong on a card used for the subway: two $3.00 OMNY taps on one day are two rides, and the first dry run on the live ledger listed them as a repeat. The importer stores the SimpleFIN transaction id on every row it books (`internal_reference` and `external_id`), so a repeat is now two rows with the same id in the same account, and nothing else. Rows without an id are left alone unless `--loose` asks for the old content match.
 
+## The rail's Money reading is checking after the cards (2.38.0)
+- The number next to Money in the left rail was the budget plan's unused amount. Anthony reads the cash figure first, so the rail now shows checking after the cards (red when the cards win), with the budget figure only as the fallback when no checking account is configured. Same source as the Left to spend tile, so the two never disagree.
+
