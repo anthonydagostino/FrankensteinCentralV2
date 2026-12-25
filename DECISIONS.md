@@ -170,6 +170,15 @@ One line per choice the spec left open, in the order they were made.
 - A Roborock brings a dozen settings along as switches (child lock, do not disturb), so switches show only when Home Assistant marks them as an outlet or a switch, or when `show_switches` names them.
 - Home Assistant has its own compose file in `deploy/home-assistant`, so a dashboard deploy never restarts it.
 
+## The phone app (2.30.0)
+
+- It is an installable web page at `/add`, not a native app: a native one needs a Mac, a paid developer account and a rebuild for every change, and would do nothing here that the page cannot, except send in the background.
+- It is a second page in the build (`frontend/add.html`, `frontend/src/phone/`), not a route of the dashboard: it opens fast, and its service worker keeps only that page's files. The worker's scope is `/add`, so the dashboard and the kiosk never run through it and a deploy reaches them as before.
+- Everything is written to the phone (`localStorage`) before it is sent, and leaves it only once the dashboard has answered with the task it made. Each task carries a `client_id` made on the phone, unique in the database, so sending again after a lost answer never makes a second one.
+- "Home or near it" is not detected. The app simply tries when it is opened, when the connection returns and once a minute; reaching the dashboard is the only test that matters, and the phone's position is never read.
+- An answer that is not the dashboard's (a hotel's sign-in page) counts as out of reach. A task the dashboard refuses stays on the phone with the reason. A task deleted on the dashboard and finished on the phone stays deleted. When both changed one task's column, the phone's change wins, because it is the last to arrive.
+- The session is renewed once a day from the phone (`POST /api/auth/renew`), so it signs in once rather than every 30 days. A kiosk cookie cannot renew into anything.
+
 ## The task board (2.29.0)
 - Anthony asked for a place to put things to do with due dates, and sent a team kanban board as the picture. The board keeps its three columns, priority chips and plus buttons, and leaves out what only a team needs (faces, comments, file counts) and the percent bar, because the column already says how far along a task is.
 - Remembering is the point, so a due task speaks where Anthony already looks: one chip in the attention strip, one line in the brief and therefore in the morning push, all in the same words from one function (`reminder` in `services/tasks.py`). Several tasks make one line with counts rather than a wall of chips. "Got it" on that chip is keyed by the day and the tasks in it, unlike other chips, so it can never silence a task for good.

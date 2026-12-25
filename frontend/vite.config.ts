@@ -10,6 +10,7 @@ export default defineConfig({
       "/api": { target: "http://localhost:8000", changeOrigin: true },
     },
   },
-  build: { outDir: "dist", sourcemap: false },
+  // two pages: the dashboard, and the small phone app at /add that has to open without a connection
+  build: { outDir: "dist", sourcemap: false, rolldownOptions: { input: { main: "index.html", add: "add.html" } } },
   test: { environment: "jsdom", globals: true, setupFiles: ["./src/__tests__/setup.ts"], pool: "vmThreads" },
 });

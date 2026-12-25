@@ -194,22 +194,28 @@ class Tasks:
             raise KeyError(task_id)
         return self._view(row, utcnow())
 
-    def add(self, fields: dict[str, Any]) -> dict[str, Any]:
-        """`title` is the only field needed."""
+    def add(self, fields: dict[str, Any], client_id: str | None = None) -> dict[str, Any]:
+        """`title` is the only field needed. `client_id` is the phone app's own name for a task: when an answer was lost
+        on the way back the phone sends it again, and gets the task it already made instead of a second one."""
+        if client_id:
+            row = self.db.fetchone("SELECT id FROM tasks WHERE client_id = ?", (client_id,))
+            if row is not None:
+                return self.get(int(row["id"]))
         new = clean_fields({"title": None, "notes": "", "priority": "medium", "status": "todo", **fields})
-        return self.get(self._insert(new))
+        return self.get(self._insert(new, client_id=client_id))
 
-    def _insert(self, fields: dict[str, Any], repeat_day: int | None = None) -> int:
+    def _insert(self, fields: dict[str, Any], repeat_day: int | None = None, client_id: str | None = None) -> int:
         new = self._settle({"due_date": None, "due_time": None, "category": None, "repeat": None, **fields})
         now = iso(utcnow())
         cur = self.db.execute(
-            "INSERT INTO tasks(title, notes, priority, status, due_date, due_time, category, repeat, repeat_day, created_at, done_at)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tasks(title, notes, priority, status, due_date, due_time, category, repeat, repeat_day, created_at, done_at, client_id)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 *(new[k] for k in ("title", "notes", "priority", "status", "due_date", "due_time", "category", "repeat")),
                 repeat_day or self._day(new),
                 now,
                 now if new["status"] == "done" else None,
+                client_id,
             ),
         )
         return int(cur.lastrowid or 0)

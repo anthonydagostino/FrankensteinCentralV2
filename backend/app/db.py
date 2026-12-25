@@ -70,7 +70,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   repeat_day INTEGER,
   next_id INTEGER,
   created_at TEXT NOT NULL,
-  done_at TEXT
+  done_at TEXT,
+  client_id TEXT
 );
 CREATE TABLE IF NOT EXISTS bucket_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -171,7 +172,10 @@ class Database:
         cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(cache)").fetchall()}
         if "source" not in cols:
             self._conn.execute("ALTER TABLE cache ADD COLUMN source TEXT")
-            self._conn.commit()
+        if "client_id" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(tasks)").fetchall()}:
+            self._conn.execute("ALTER TABLE tasks ADD COLUMN client_id TEXT")
+        self._conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS tasks_client_id ON tasks(client_id)")
+        self._conn.commit()
 
     # ---- generic helpers
     def execute(self, sql: str, params: Iterable[Any] = ()) -> sqlite3.Cursor:

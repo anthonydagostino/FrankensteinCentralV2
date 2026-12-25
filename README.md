@@ -191,6 +191,16 @@ The dashboard is meant for the LAN and your tailnet only. Pick one:
 * **Container restart**: `DOCKER_ALLOW_RESTART=true` plus `POST: 1` and `ALLOW_RESTARTS: 1` on the socket proxy adds a restart button with a confirmation step. The tradeoff: the proxy then accepts POST requests from the dashboard container, so anyone who can log in to the dashboard can restart containers. Leave it off unless you want that.
 * **Air quality**: shown automatically when the US AQI is 101 or higher.
 
+### Phone app (`/add`)
+
+A small page of its own for adding tasks from the phone and ticking them off. It opens with no connection, keeps what you type on the phone, and sends it when it can reach the dashboard. There is no App Store and nothing goes through anyone else's server.
+
+1. On the host, serve the dashboard over HTTPS in the tailnet if it is not already (`tailscale serve`, see above). A phone only keeps a page for offline use from an `https` address; the plain LAN address works, but only while connected.
+2. On the iPhone, with Tailscale on, open `https://<host>.<tailnet>.ts.net/add` in Safari (add the port if Serve uses one, for example `:8443`), press Share, then Add to Home Screen.
+3. Open it once from the new icon and sign in. The app signs in separately from Safari, and renews its session once a day while you use it.
+
+Sending happens while the app is open: when it opens, when the connection returns, after each task, and once a minute. iOS does not let a web app work in the background, so a task added with no connection leaves the phone the next time you open the app within reach of the dashboard. The Tailscale address needs Tailscale on, at home as well as away; leave it on and that is anywhere with signal. The app says at the top how many things are still on the phone. Removing the icon deletes what has not been sent.
+
 ### Phone location (iPhone Shortcuts)
 
 The mode engine can use where the phone is, with nothing installed on the phone beyond Apple's own Shortcuts app and nothing sent but a zone name.

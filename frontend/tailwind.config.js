@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./add.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       // "short" is a screen under 840px tall (a 768p laptop): the glance view drops its secondary rows so nothing clips.

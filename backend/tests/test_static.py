@@ -63,6 +63,7 @@ def test_static_files_are_cached_but_missing_ones_are_not(tmp_path, monkeypatch)
     (tmp_path / "assets" / "app-abc.js").write_text("x")
     (tmp_path / "globe" / "earth.webp").write_text("x")
     (tmp_path / "index.html").write_text("<html></html>")
+    (tmp_path / "add.html").write_text("phone")
     monkeypatch.setattr("app.main.get_settings", lambda: get_settings().model_copy(update={"static_dir": tmp_path}))
     site = FastAPI()
     mount_static(site)
@@ -70,5 +71,6 @@ def test_static_files_are_cached_but_missing_ones_are_not(tmp_path, monkeypatch)
     assert c.get("/assets/app-abc.js").headers["cache-control"] == "public, max-age=31536000, immutable"
     assert c.get("/globe/earth.webp").headers["cache-control"] == "public, max-age=604800"
     assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/add").text == "phone" and c.get("/add").headers["cache-control"] == "no-cache"
     missing = c.get("/assets/old-build.js")
     assert missing.status_code == 404 and "cache-control" not in missing.headers

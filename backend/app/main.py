@@ -241,6 +241,9 @@ def mount_static(application: FastAPI) -> None:
         if full_path and candidate.is_relative_to(static_dir) and candidate.is_file():
             return FileResponse(candidate)
         page = full_path.rstrip("/")
+        if page == "add" and (static_dir / "add.html").is_file():
+            # the phone app is a small page of its own (frontend/add.html), kept offline by its service worker
+            return FileResponse(static_dir / "add.html", headers={"Cache-Control": "no-cache"})
         if page in KIOSK_PAGES and "token" in request.query_params:
             # /kiosk?token=... or /glance?token=... sets the read-only kiosk cookie and drops the token from
             # the URL, so an always-on monitor needs one URL and no keyboard. This does not need the built

@@ -29,6 +29,13 @@ async def login(body: LoginBody, request: Request, response: Response, state: Ap
     return {"ok": True, "mode": "session"}
 
 
+@router.post("/renew", dependencies=[Depends(authlib.require_write)])
+async def renew(request: Request, response: Response, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Start the session's days again. The phone app asks once a day, so it signs in once rather than every month."""
+    authlib.set_session_cookie(request, response, state.settings)
+    return {"ok": True}
+
+
 @router.post("/logout")
 async def logout(response: Response) -> dict[str, Any]:
     authlib.clear_cookies(response)

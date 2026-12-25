@@ -1,0 +1,15 @@
+{
+  "name": "Tasks",
+  "short_name": "Tasks",
+  "description": "Write down what you have to do. It goes to the dashboard when the dashboard can be reached.",
+  "id": "/add",
+  "start_url": "/add",
+  "scope": "/add",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/add-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/add-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
