@@ -22,10 +22,17 @@ export function SafeContext({ money, long = false }: { money: MoneyGlance; long?
       </>
     );
   if (!money.afterCards) return <>{plan}</>;
-  const short = Number(money.afterCards.amount) < 0;
+  const amount = Number(money.afterCards.amount);
+  if (amount < 0) {
+    return (
+      <>
+        {money.afterCards.name} goes to $0 against the cards; <Money value={-amount} whole /> stays on them until the next paycheck. {plan}
+      </>
+    );
+  }
   return (
     <>
-      {money.afterCards.name} after the cards{short ? "; the next paycheck covers it" : ""}. {plan}
+      {money.afterCards.name} after the cards. {plan}
     </>
   );
 }

@@ -166,11 +166,15 @@ def position(
     savings_balance = money(savings["balance"]) if savings else None
     after_cards = checking_balance - cards_on_checking if checking_balance is not None else None
     savings_after = savings_balance - from_savings if savings_balance is not None else None
+    # Anthony's rule: checking goes into the cards as far as it reaches, never below zero; what it cannot cover
+    # stays on the cards until the next paycheck. after_cards keeps the signed figure (the one "left to spend" shows).
+    checking_left = max(ZERO, after_cards) if after_cards is not None else None
+    cards_after_checking = max(ZERO, -after_cards) if after_cards is not None else None
 
     if checking is None:
         words = "No checking account found. Set finance.checking_match in dashboard.yaml."
     elif after_cards is not None and after_cards < 0:
-        words = f"{checking['name']} is {dollars(-after_cards)} short of the cards; the next paycheck covers it, savings stays put."
+        words = f"{checking['name']} goes to $0.00 against the cards; {dollars(-after_cards)} stays on the cards until the next paycheck, savings stays put."
     elif after_cards is not None:
         words = f"{checking['name']} covers the cards with {dollars(after_cards)} to spare."
     else:
@@ -185,6 +189,8 @@ def position(
         "from_savings": money_str(from_savings),
         "cards_on_checking": money_str(cards_on_checking),
         "checking_after_cards": money_str(after_cards) if after_cards is not None else None,
+        "checking_left": money_str(checking_left) if checking_left is not None else None,
+        "cards_after_checking": money_str(cards_after_checking) if cards_after_checking is not None else None,
         "savings_after": money_str(savings_after) if savings_after is not None else None,
         "marks": mark_rows,
         "open_marks": len(open_marks),

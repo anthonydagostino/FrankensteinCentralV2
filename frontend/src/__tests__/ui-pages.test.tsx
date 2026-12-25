@@ -199,10 +199,12 @@ const ROUTES: Record<string, unknown> = {
       from_savings: "0.00",
       cards_on_checking: "5000.00",
       checking_after_cards: "-1000.00",
+      checking_left: "0.00",
+      cards_after_checking: "1000.00",
       savings_after: "18000.00",
       marks: [],
       open_marks: 0,
-      words: "Santander Checking is 1000.00 short of the cards; the next paycheck covers it, savings stays put.",
+      words: "Santander Checking goes to $0.00 against the cards; $1,000.00 stays on the cards until the next paycheck, savings stays put.",
       as_of: "2026-12-22",
     },
     freshness: { newest_transaction: null, hours_since: null, stale: false, stale_after_hours: 24, per_account: [] },
@@ -401,9 +403,9 @@ describe("new interface", () => {
     expect(within(needs).getByText("40 minutes ago, exit code 1")).toBeTruthy();
     // the headline is checking after every card (negative here), the budget plan's headroom sits under it
     expect(await screen.findByText("-$1,000")).toBeTruthy();
-    expect(screen.getByText(/Santander after the cards; the next paycheck covers it/).textContent).toContain(
-      "$566 of the budget plan unused, $56 a day for 10 days",
-    );
+    const safe = screen.getByText(/Santander goes to \$0 against the cards/).parentElement as HTMLElement;
+    expect(safe.textContent).toContain("$1,000 stays on them until the next paycheck");
+    expect(safe.textContent).toContain("$566 of the budget plan unused, $56 a day for 10 days");
     expect(screen.getByText("1 of 2 services need a look")).toBeTruthy();
     expect(screen.getByText("Rent, $1,850")).toBeTruthy();
     // the life mode sits with the sentence, as a link to the modes page
@@ -462,8 +464,10 @@ describe("new interface", () => {
     mount("/money");
     const cash = await screen.findByRole("region", { name: "Cash position" });
     // checking minus every card, allowed to go negative; savings untouched
-    expect(within(cash).getByText("After cards").parentElement?.textContent).toContain("-$1,000.00");
-    expect(within(cash).getByText(/short of the cards; the next paycheck covers it, savings stays put/)).toBeTruthy();
+    // checking is emptied into the cards, never below zero; the rest stays on the cards
+    expect(within(cash).getByText("Santander Checking after the cards").parentElement?.textContent).toContain("$0.00");
+    expect(within(cash).getByText("Still on the cards").parentElement?.textContent).toContain("$1,000.00");
+    expect(within(cash).getByText(/goes to \$0.00 against the cards; \$1,000.00 stays on the cards until the next paycheck/)).toBeTruthy();
     expect(within(cash).getByText("Marcus Savings").parentElement?.textContent).toContain("$18,000.00");
     // the glance line under net worth is not on this page, but the mark button is: only purchases get one
     const txs = screen.getByRole("heading", { name: "Latest transactions" }).parentElement as HTMLElement;

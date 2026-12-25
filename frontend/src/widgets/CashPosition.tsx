@@ -165,11 +165,22 @@ export function CashPositionCard({ cash, className = "" }: { cash: CashPosition;
             </div>
           )}
           <div className="flex items-baseline justify-between gap-2 border-t border-ink-700/60 pt-1">
-            <dt className="font-medium text-ink-200">After cards</dt>
+            <dt className="font-medium text-ink-200">{cash.checking.name} after the cards</dt>
             <dd className="shrink-0">
-              <Money value={cash.checking_after_cards} className={`text-base font-semibold ${after !== null && after < 0 ? "text-red-300" : "text-accent"}`} />
+              <Money
+                value={cash.checking_left ?? cash.checking_after_cards}
+                className={`text-base font-semibold ${after !== null && after < 0 ? "text-ink-200" : "text-accent"}`}
+              />
             </dd>
           </div>
+          {after !== null && after < 0 && (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="font-medium text-ink-200">Still on the cards</dt>
+              <dd className="shrink-0">
+                <Money value={-Number(cash.cards_after_checking ?? -after)} className="text-base font-semibold text-red-300" />
+              </dd>
+            </div>
+          )}
           {cash.savings && (
             <>
               <div className="flex items-baseline justify-between gap-2 pt-1">

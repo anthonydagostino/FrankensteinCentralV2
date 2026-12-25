@@ -70,9 +70,11 @@ def test_cards_come_off_checking_and_may_push_it_negative():
     assert pos["cards_owed"] == "5000.00"
     assert pos["checking"]["balance"] == "4000.00"
     assert pos["checking_after_cards"] == "-1000.00"  # the next paycheck covers it; savings is not touched
+    # checking is emptied into the cards, never below zero; the rest stays on the cards
+    assert pos["checking_left"] == "0.00" and pos["cards_after_checking"] == "1000.00"
     assert pos["savings_after"] == "18000.00" and pos["from_savings"] == "0.00"
     assert [c["owed"] for c in pos["cards"]] == ["2100.00", "2400.00", "500.00"]
-    assert pos["words"].startswith("Santander Checking is $1,000.00 short of the cards") and "savings stays put" in pos["words"]
+    assert pos["words"] == "Santander Checking goes to $0.00 against the cards; $1,000.00 stays on the cards until the next paycheck, savings stays put."
 
 
 def test_a_marked_purchase_moves_from_checking_to_savings_until_the_transfer_lands():
