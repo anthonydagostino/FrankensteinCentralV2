@@ -21,6 +21,7 @@ const SOURCE_ACTION: Record<string, { label: string; to: string }> = {
   probes: { label: "Open systems", to: "/systems" },
   benefits: { label: "Open benefits", to: "/benefits" },
   recurring: { label: "See charges", to: "/money" },
+  tasks: { label: "Open tasks", to: "/tasks" },
   finance: { label: "Open money", to: "/money" },
   lockin: { label: "Open health", to: "/health" },
   oura: { label: "Open health", to: "/health" },
@@ -68,7 +69,9 @@ export function pickNeeds(attention: AttentionItem[] | undefined, actions: Brief
   const out: Need[] = [];
   for (const it of attention ?? []) {
     const level: NeedLevel = it.severity === "critical" ? "urgent" : it.severity === "warning" ? "warning" : "info";
-    const action = it.link ? { label: "Open", to: it.link, external: /^https?:/.test(it.link) } : (SOURCE_ACTION[it.source] ?? null);
+    const action = it.link
+      ? { label: it.link === "/tasks" ? "Open tasks" : "Open", to: it.link, external: /^https?:/.test(it.link) }
+      : (SOURCE_ACTION[it.source] ?? null);
     const credits = it.source === "benefits" ? creditsLine(it.title) : null;
     out.push({
       key: `a:${it.source}:${it.title}`,
@@ -82,6 +85,8 @@ export function pickNeeds(attention: AttentionItem[] | undefined, actions: Brief
   for (const it of actions ?? []) {
     // The commute action is the day line's sentence; it never repeats here.
     if (it.key === "commute") continue;
+    // Tasks come with the attention item, which can be waved away; the brief's copy would bring it straight back.
+    if (it.key === "tasks") continue;
     const level: NeedLevel = it.tone === "bad" ? "urgent" : it.tone === "warn" ? "warning" : "info";
     const source = it.sources[0] ?? "";
     out.push({

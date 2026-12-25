@@ -611,6 +611,37 @@ export interface WithingsData {
   insights?: ScaleInsights;
 }
 
+// ---- the task board
+export type TaskStatus = "todo" | "doing" | "done";
+export type TaskPriority = "high" | "medium" | "low";
+export interface TaskInput {
+  title: string;
+  notes: string;
+  priority: TaskPriority;
+  /** YYYY-MM-DD in New York, or null for no date. */
+  due_date: string | null;
+  /** HH:MM on that day, or null for any time. */
+  due_time: string | null;
+}
+export interface Task extends TaskInput {
+  id: number;
+  status: TaskStatus;
+  created_at: string;
+  done_at: string | null;
+  due_state: "none" | "overdue" | "today" | "soon" | "later";
+  /** "2 days overdue", "Due today, 5 PM", "Due Friday": worked out by the server on every read. */
+  due_label: string | null;
+  days_until: number | null;
+}
+export interface TasksData {
+  /** Open tasks soonest due first, then the finished ones, newest first. */
+  tasks: Task[];
+  open: number;
+  overdue: number;
+  due_today: number;
+  today: string;
+}
+
 // ---- bucket list
 export interface BucketItem {
   id: number;

@@ -48,6 +48,10 @@ import type {
   TransactionRow,
   TransitData,
   TripInput,
+  Task,
+  TaskInput,
+  TasksData,
+  TaskStatus,
   TripItem,
   TripsData,
   UnclassifiedData,
@@ -57,6 +61,7 @@ import type {
   WeatherData,
   WithingsData,
 } from "./types";
+import { moved, taskCounts } from "../lib/tasks";
 
 const MIN = 60_000;
 
@@ -136,6 +141,7 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
@@ -267,6 +273,33 @@ function patchRows<T extends { id: number }>(qc: QueryClient, module: string, fi
     const rows = fn(old.data[field] as T[]);
     return { ...old, data: { ...old.data, [field]: rows, ...count(rows) } };
   });
+}
+
+/** Add, edit, move or delete a task. The reminders are built from the same list, so they refresh with it. */
+export function useTaskMutations() {
+  const qc = useQueryClient();
+  const patch = (fn: (tasks: Task[]) => Task[]) => patchRows<Task>(qc, "tasks", "tasks", taskCounts, fn);
+  const onSettled = () => refresh(qc, [["tasks"], ["attention"], ["brief"]]);
+  const move = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: TaskStatus }) => sendJson<{ ok: boolean; task: Task }>(`/api/tasks/${id}`, "PATCH", { status }),
+    onMutate: ({ id, status }) => patch((tasks) => tasks.map((t) => (t.id === id ? moved(t, status) : t))),
+    onSettled,
+  });
+  const add = useMutation({
+    mutationFn: (task: Partial<TaskInput> & { title: string; status?: TaskStatus }) => sendJson<{ ok: boolean; task: Task }>("/api/tasks", "POST", task),
+    onSettled,
+  });
+  const edit = useMutation({
+    mutationFn: ({ id, ...task }: TaskInput & { id: number }) => sendJson<{ ok: boolean; task: Task }>(`/api/tasks/${id}`, "PATCH", task),
+    onSuccess: ({ task }) => patch((tasks) => tasks.map((t) => (t.id === task.id ? task : t))),
+    onSettled,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/tasks/${id}`, "DELETE"),
+    onMutate: (id) => patch((tasks) => tasks.filter((t) => t.id !== id)),
+    onSettled,
+  });
+  return { move, add, edit, remove };
 }
 
 /** Check off, add or delete a bucket list item. */

@@ -149,3 +149,12 @@ One line per choice the spec left open, in the order they were made.
 ## Full screen for the pictures (2.25.0)
 - The setup, the wiring map and the photo view each get a full screen button in their toolbar. It uses the browser's Fullscreen API where it exists, so the picture takes the whole monitor; where it does not (iPhone Safari), the picture becomes a fixed overlay over the page. Escape or the button leaves either way. The SVG keeps its aspect ratio and grows to fill the screen; pan and zoom and the detail cards work the same inside full screen.
 
+
+## The task board (2.26.0)
+- Anthony asked for a place to put things to do with due dates, and sent a team kanban board as the picture. The board keeps its three columns, priority chips and plus buttons, and leaves out what only a team needs (faces, comments, file counts) and the percent bar, because the column already says how far along a task is.
+- Remembering is the point, so a due task speaks where Anthony already looks: one chip in the attention strip, one line in the brief and therefore in the morning push, all in the same words from one function (`reminder` in `services/tasks.py`). Several tasks make one line with counts rather than a wall of chips. "Got it" on that chip is keyed by the day and the tasks in it, unlike other chips, so it can never silence a task for good.
+- A due date is a New York day with an optional time, stored as typed rather than as a UTC instant, so it cannot slide to the day before. Without a time a task turns overdue at midnight; with one, at that time.
+- Order is worked out (due date, then time, then priority), not dragged by hand: the next thing due is always on top. Dragging only changes the column, and every move also has a button for the phone and the keyboard.
+- The reminder counts as urgent at every notification level, so a life mode never hides it. The Tasks card itself is hidden in the sick mode with everything else.
+- The Done column shows the 50 newest; older ones stay in the database. A kiosk session may move a task (reversible) but not write or delete one, the same rule as the bucket list. The board starts empty; only mock mode seeds demo tasks.
+- There is no push at the exact due time yet, only the morning one, because the push already has one daily slot and a second kind of alert should be asked for.

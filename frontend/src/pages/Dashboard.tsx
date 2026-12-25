@@ -21,6 +21,7 @@ import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
 import { SubwayWidget } from "../widgets/Subway";
+import { TasksWidget } from "../widgets/Tasks";
 import { TrainingWidget } from "../widgets/Training";
 import { WithingsWidget } from "../widgets/Withings";
 import { VaultWidget } from "../widgets/Vault";
@@ -28,7 +29,7 @@ import { WeatherWidget } from "../widgets/Weather";
 
 /** What each section is for, in one line under its name, so every part of the page says what it is. */
 const BLURB: Record<SectionKey, string> = {
-  today: "What needs attention, the schedule, the sky and the trains.",
+  today: "What needs attention, what you have to do, the schedule, the sky and the trains.",
   money: "Where the month stands, what recurs, what the cards owe you, and what you earn.",
   body: "Training, sleep and recovery, the scale, and which muscles got worked.",
   life: "The next trip, places you have been, things still to do, and what is on Plex.",
@@ -99,7 +100,11 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
   const sections: { id: SectionKey; left: Tile<ReactNode>[]; right: Tile<ReactNode>[] }[] = [
     {
       id: "today",
-      left: [tile("brief", <BriefWidget location={location} readOnly={readOnly} />), tile("calendar", <CalendarWidget />)],
+      left: [
+        tile("brief", <BriefWidget location={location} readOnly={readOnly} />),
+        tile("tasks", <TasksWidget readOnly={readOnly} />),
+        tile("calendar", <CalendarWidget />),
+      ],
       right: [tile("weather", <WeatherWidget location={location} />), tile("subway", <SubwayWidget />)],
     },
     {

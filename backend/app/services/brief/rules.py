@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from ..tasks import reminder
 from .world import MORNING_END_HOUR, RAIN_POP, Event, World
 
 TONE_RANK = {"bad": 0, "warn": 1, "info": 2, "good": 2}  # good and info tie, so the rule order decides between them
@@ -568,6 +569,24 @@ def rule_missing_credits(w: World) -> dict[str, Any] | None:
     )
 
 
+# ------------------------------------------------------------------------- the task board
+def rule_tasks(w: World) -> dict[str, Any] | None:
+    """What is late or due today from the task board, in the same words as the attention strip."""
+    due = reminder(w.tasks)
+    return action("tasks", "list-todo", "warn", due["title"], due["detail"], "tasks") if due else None
+
+
+def rule_tasks_tomorrow(w: World) -> dict[str, Any] | None:
+    """A day's warning for what is due tomorrow."""
+    soon = [t["title"] for t in w.tasks if t["due_state"] == "soon"]
+    if not soon:
+        return None
+    if len(soon) == 1:
+        return note("tasks-tomorrow", "list-todo", "info", f"Due tomorrow: {soon[0]}", None, "tasks")
+    more = f" and {len(soon) - 3} more" if len(soon) > 3 else ""
+    return note("tasks-tomorrow", "list-todo", "info", f"{len(soon)} tasks due tomorrow", ", ".join(soon[:3]) + more, "tasks")
+
+
 # ------------------------------------------------------------------------- the attention strip
 def rule_critical(w: World, covered: set[str] | None = None) -> list[dict[str, Any]]:
     """Something down or broken is an action however it is worded, unless a rule already spoke for its source."""
@@ -594,6 +613,7 @@ Rule = Callable[[World], dict[str, Any] | None]
 RULES: tuple[Rule, ...] = (
     rule_weather_alert,
     rule_health,
+    rule_tasks,
     rule_trip,
     rule_commute,
     rule_clothing,
@@ -605,6 +625,7 @@ RULES: tuple[Rule, ...] = (
     rule_credits,
     rule_sleep,
     rule_tomorrow,
+    rule_tasks_tomorrow,
     rule_subway,
     rule_trip_home,
     rule_bills,

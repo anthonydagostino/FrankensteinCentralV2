@@ -5,7 +5,7 @@ import { Banknote, HeartPulse, Home, Sun, Compass } from "lucide-react";
  * The five sections of the dashboard, in the order they sit on the page. Fixed on purpose: spatial memory only forms
  * when things stay where they were (NN/g), so nothing here is reordered by activity or by the time of day.
  *
- *   Today  the morning read: attention, brief, calendar, weather, subway
+ *   Today  the morning read: attention, brief, tasks, calendar, weather, subway
  *   Money  finances, recurring charges, the Amex cards and their benefits
  *   Body   Lock-In training, the Oura ring, the muscle map
  *   Life   places visited, the bucket list, Plex

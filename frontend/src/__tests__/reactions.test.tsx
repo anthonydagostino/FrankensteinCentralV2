@@ -91,6 +91,7 @@ describe("Dashboard follows the mode's row", () => {
           "globe",
           "plex",
           "bucket",
+          "tasks",
           "containers",
           "vault",
           "health",
@@ -104,10 +105,10 @@ describe("Dashboard follows the mode's row", () => {
   });
   it("WFH drops the subway and OFFICE puts it first", () => {
     mount(reaction({ mode: "WFH", hidden: ["subway"] }));
-    expect(tiles().slice(0, 3)).toEqual(["brief", "calendar", "weather"]);
+    expect(tiles().slice(0, 4)).toEqual(["brief", "tasks", "calendar", "weather"]);
     document.body.innerHTML = "";
     mount(reaction({ mode: "OFFICE", tiles: ["subway", "calendar"] }));
-    expect(tiles().slice(0, 4)).toEqual(["calendar", "brief", "subway", "weather"]);
+    expect(tiles().slice(0, 5)).toEqual(["calendar", "brief", "tasks", "subway", "weather"]);
   });
 });
 

@@ -37,6 +37,7 @@ from .services.plans import Plans
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.salary import Salary
+from .services.tasks import Tasks
 from .services.trips import Trips
 from .settings import Settings
 from .util import iso, local_now, local_tz, money, today_local, utcnow
@@ -112,6 +113,7 @@ class AppState:
         self.integrations: dict[str, Any] = {}
         self._memo: dict[str, tuple[tuple[Any, ...], Any]] = {}  # view name -> (key it was computed for, value)
         self.bucket = BucketList(db)
+        self.tasks = Tasks(db, settings)
         self.trips = Trips(db, settings)
         self.salary = Salary(db, settings)
         self.plans = Plans(db, settings)
@@ -481,7 +483,7 @@ class AppState:
         }
 
     @staticmethod
-    def _safe(label: str, builder: Callable[[], dict[str, Any] | None]) -> dict[str, Any] | None:
+    def _safe[T](label: str, builder: Callable[[], T]) -> T | None:
         """A view for the strip or the brief, or None if it fails: one broken view must not take the others down."""
         try:
             return builder()
@@ -497,7 +499,8 @@ class AppState:
         recurring = self._safe("recurring", self.recurring)
         cashback = self._safe("cashback", self.cashback)
         trip = self._safe("plans", self.plans.next_trip)
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip)
+        tasks = self._safe("tasks", self.tasks.open)
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks)
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 
@@ -544,6 +547,7 @@ class AppState:
             reactions=self.modes.reaction(),
             cashback=self._safe("cashback", self.cashback),
             trip=self._safe("plans", lambda: (self.plans.summary() or {}).get("next")),
+            tasks=self._safe("tasks", self.tasks.open),
         )
 
     # ---- the morning push (ntfy)
