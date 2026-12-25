@@ -180,3 +180,9 @@ One line per choice the spec left open, in the order they were made.
 - There is no push at the exact due time yet, only the morning one, because the push already has one daily slot and a second kind of alert should be asked for.
 - A second picture (a household job tracker) added a colored category per task, search, a category filter and the By date view. Its cost, effort, star scores and faces were left out: they are more to fill in, and a priority already says what matters. The categories are a fixed list of six, because one person does not need a category editor.
 - Repeats are weekly, monthly or yearly and need a due date. The next task is made when the current one is finished, not on a timer, so a missed chore is one late card rather than a pile. It lands on the first repeat after today, and the day of the month first asked for is kept (the 31st is the 28th in February, then the 31st again).
+
+## On the phone's Home Screen (2.30.0)
+- No separate phone app: a second thing to build and sign for screens the dashboard already has. The site carries an icon and a manifest, so Safari's Add to Home Screen gives a full screen app.
+- The manifest has no `start_url`, so an icon opens the page it was saved from and each page can have its own icon.
+- No service worker: the data is live and private, and an offline copy of the shell would mostly risk showing an old build.
+- The status bar is solid black rather than see-through, which reads with both themes and keeps the page below it.
