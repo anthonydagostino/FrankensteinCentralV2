@@ -65,6 +65,10 @@ CREATE TABLE IF NOT EXISTS tasks (
   status TEXT NOT NULL DEFAULT 'todo',
   due_date TEXT,
   due_time TEXT,
+  category TEXT,
+  repeat TEXT,
+  repeat_day INTEGER,
+  next_id INTEGER,
   created_at TEXT NOT NULL,
   done_at TEXT
 );

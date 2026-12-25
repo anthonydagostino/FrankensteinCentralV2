@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { Task } from "../../api/types";
-import { draftInput, draftOf, PRIORITIES, quickDates, type TaskDraft } from "../../lib/tasks";
+import type { Task, TaskCategory, TaskRepeat } from "../../api/types";
+import { CATEGORIES, REPEATS, draftInput, draftOf, PRIORITIES, quickDates, type TaskDraft } from "../../lib/tasks";
 
 const FIELD =
   "min-h-11 w-full min-w-0 rounded-lg border border-ink-700 bg-ink-950 px-3 text-base text-ink-100 placeholder:text-ink-400 focus:border-accent/60 focus:outline-none sm:text-sm";
@@ -11,6 +11,7 @@ const pill = (on: boolean) => `${PILL} ${on ? "confirm-pulse border-accent/60 bg
 /** Write or change one task, in the place where its card is. Only the title is required. */
 export function TaskForm({
   task,
+  category = "",
   today,
   pending,
   error,
@@ -19,6 +20,8 @@ export function TaskForm({
   onDelete,
 }: {
   task?: Task;
+  /** The category a new task starts in: the one the page is filtered to. */
+  category?: TaskCategory | "";
   today: string;
   pending: boolean;
   error: string | null;
@@ -26,7 +29,7 @@ export function TaskForm({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
-  const [d, setD] = useState<TaskDraft>(() => draftOf(task));
+  const [d, setD] = useState<TaskDraft>(() => (task ? draftOf(task) : { ...draftOf(), category }));
   const [sure, setSure] = useState(false);
   const set = (change: Partial<TaskDraft>) => setD((prev) => ({ ...prev, ...change }));
   const submit = (e: FormEvent) => {
@@ -75,6 +78,20 @@ export function TaskForm({
             className={`${FIELD} disabled:opacity-40`}
           />
         </div>
+        <select
+          value={d.due_date ? d.repeat : ""}
+          onChange={(e) => set({ repeat: e.target.value as TaskRepeat | "" })}
+          disabled={!d.due_date}
+          aria-label="Repeat"
+          className={`${FIELD} disabled:opacity-40`}
+        >
+          <option value="">Does not repeat</option>
+          {REPEATS.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
+        </select>
       </fieldset>
       <fieldset>
         <legend className="mb-1 text-xs text-ink-300">Priority</legend>
@@ -92,6 +109,14 @@ export function TaskForm({
           ))}
         </div>
       </fieldset>
+      <select value={d.category} onChange={(e) => set({ category: e.target.value as TaskCategory | "" })} aria-label="Category" className={FIELD}>
+        <option value="">No category</option>
+        {CATEGORIES.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </select>
       <textarea
         value={d.notes}
         onChange={(e) => set({ notes: e.target.value })}

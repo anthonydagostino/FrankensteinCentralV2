@@ -24,6 +24,8 @@ class TaskBody(BaseModel):
     status: str | None = None
     due_date: str | None = None
     due_time: str | None = None
+    category: str | None = None
+    repeat: str | None = None
 
 
 @router.get("")

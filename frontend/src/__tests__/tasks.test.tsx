@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task, TasksData } from "../api/types";
-import { draftInput, draftOf, inColumn, moved, quickDates, taskCounts, tasksLine } from "../lib/tasks";
+import { byDate, draftInput, draftOf, inColumn, matching, moved, quickDates, taskCounts, tasksLine } from "../lib/tasks";
 import { TasksPage } from "../pages/Tasks";
 import { pickNeeds } from "../ui/lib/needs";
 import { TasksWidget } from "../widgets/Tasks";
@@ -15,6 +15,8 @@ const task = (id: number, title: string, over: Partial<Task> = {}): Task => ({
   status: "todo",
   due_date: null,
   due_time: null,
+  category: null,
+  repeat: null,
   created_at: "2026-11-01T12:00:00Z",
   done_at: null,
   due_state: "none",
@@ -32,6 +34,7 @@ let tasks: Task[] = [];
 let failWith: string | null = null;
 
 beforeEach(() => {
+  localStorage.clear();
   sent = [];
   failWith = null;
   tasks = [LATE, DOING, DONE];
@@ -82,7 +85,48 @@ describe("task helpers", () => {
       priority: "medium",
       due_date: null,
       due_time: null,
+      category: null,
+      repeat: null,
     });
+  });
+});
+
+describe("finding tasks", () => {
+  it("matches every word in the title or notes, inside a category", () => {
+    const list = [task(1, "Fix the gutter", { notes: "Back of the house", category: "home" }), task(2, "House insurance", { category: "money" })];
+    expect(matching(list, "house", "").map((t) => t.id)).toEqual([1, 2]);
+    expect(matching(list, "gutter HOUSE", "").map((t) => t.id)).toEqual([1]);
+    expect(matching(list, "house", "money").map((t) => t.id)).toEqual([2]);
+  });
+  it("groups open tasks by when they are due and leaves out empty groups", () => {
+    const soon = task(5, "Soon", { due_state: "later", days_until: 6 });
+    const later = task(6, "Later", { due_state: "later", days_until: 7 });
+    expect(byDate([LATE, DOING, DONE, soon, later]).map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
+      ["Overdue", [1]],
+      ["Today", [2]],
+      ["Next 7 days", [5]],
+      ["Later", [6]],
+    ]);
+  });
+  it("switches to the date view, remembers it, and filters as you type", () => {
+    open(<TasksPage readOnly={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "By date" }));
+    expect(column("Overdue").getByText("Renew passport")).toBeTruthy();
+    expect(localStorage.getItem("fc.tasks.view")).toBe("date");
+    fireEvent.change(screen.getByLabelText("Search tasks"), { target: { value: "lease" } });
+    expect(screen.queryByText("Renew passport")).toBeNull();
+    expect(column("Today").getByText("Send the lease")).toBeTruthy();
+  });
+  it("starts a new task in the category on show and sends the repeat only with a date", async () => {
+    open(<TasksPage readOnly={false} />);
+    fireEvent.change(screen.getByLabelText("Show category"), { target: { value: "home" } });
+    fireEvent.click(screen.getByRole("button", { name: "New task" }));
+    fireEvent.change(screen.getByLabelText("Task"), { target: { value: "Clean the filter" } });
+    expect(screen.getByLabelText<HTMLSelectElement>("Repeat").disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    fireEvent.change(screen.getByLabelText("Repeat"), { target: { value: "monthly" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ category: "home", repeat: "monthly", due_date: "2026-11-12" }));
   });
 });
 
@@ -112,7 +156,16 @@ describe("the board", () => {
     fireEvent.click(screen.getByRole("button", { name: "High" }));
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     await waitFor(() =>
-      expect(sent[0]?.body).toEqual({ title: "Call the bank", notes: "", priority: "high", due_date: "2026-11-13", due_time: null, status: "doing" }),
+      expect(sent[0]?.body).toEqual({
+        title: "Call the bank",
+        notes: "",
+        priority: "high",
+        due_date: "2026-11-13",
+        due_time: null,
+        category: null,
+        repeat: null,
+        status: "doing",
+      }),
     );
     await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
     expect(await column("In progress").findByText("Call the bank")).toBeTruthy();

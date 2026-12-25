@@ -3,10 +3,14 @@
 Rows live in SQLite (`tasks`). A due date is a day in New York, with an optional time on that day, so "due Friday"
 never moves with the time zone. How late a task is gets worked out here, on every read, and the board, the attention
 strip, the brief and the morning push all use the same words.
+
+Finishing a repeating task puts the next one on the board. The finished row remembers it (`next_id`), so reopening after
+a wrong tap takes the next one away again instead of leaving two.
 """
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -16,20 +20,22 @@ from ..util import iso, local_tz, utcnow
 
 STATUSES = ("todo", "doing", "done")
 PRIORITIES = ("high", "medium", "low")
+CATEGORIES = ("home", "errands", "money", "health", "work", "people")
+REPEATS = ("weekly", "monthly", "yearly")
 MAX_TITLE = 120
 MAX_NOTES = 1000
 KEEP_DONE = 50  # finished tasks the board shows, newest first; older ones stay in the database
 SEEDED_KEY = "tasks_demo_seeded"
 
-# title, notes, priority, status, days from today it is due (None: no date), time
-DEMO: tuple[tuple[str, str, str, str, int | None, str | None], ...] = (
-    ("Renew the car registration", "The form is online, it takes ten minutes.", "high", "todo", -2, None),
-    ("Send the signed lease back", "", "high", "doing", 0, "17:00"),
-    ("Book the dentist", "Ask for a morning slot.", "medium", "todo", 1, None),
-    ("Return the running shoes", "The label is in the box.", "medium", "todo", 5, None),
-    ("Back up the old laptop", "", "low", "doing", None, None),
-    ("Sort the photos from the trip", "", "low", "todo", None, None),
-    ("Pay the parking ticket", "", "medium", "done", -1, None),
+# title, notes, priority, status, days from today it is due (None: no date), time, category, repeat
+DEMO: tuple[tuple[str, str, str, str, int | None, str | None, str | None, str | None], ...] = (
+    ("Renew the car registration", "The form is online, it takes ten minutes.", "high", "todo", -2, None, "errands", "yearly"),
+    ("Send the signed lease back", "", "high", "doing", 0, "17:00", "home", None),
+    ("Book the dentist", "Ask for a morning slot.", "medium", "todo", 1, None, "health", None),
+    ("Return the running shoes", "The label is in the box.", "medium", "todo", 5, None, "errands", None),
+    ("Back up the old laptop", "", "low", "doing", None, None, "home", None),
+    ("Sort the photos from the trip", "", "low", "todo", None, None, None, None),
+    ("Pay the parking ticket", "", "medium", "done", -1, None, "money", None),
 )
 
 
@@ -48,11 +54,19 @@ def clean_fields(fields: dict[str, Any]) -> dict[str, Any]:
         if len(notes) > MAX_NOTES:
             raise ValueError(f"notes must be {MAX_NOTES} characters or fewer")
         out["notes"] = notes
-    for name, allowed in (("priority", PRIORITIES), ("status", STATUSES)):
+    required: tuple[tuple[str, tuple[str, ...]], ...] = (("priority", PRIORITIES), ("status", STATUSES))
+    for name, allowed in required:
         if name in fields:
             if fields[name] not in allowed:
                 raise ValueError(f"{name} must be one of: {', '.join(allowed)}")
             out[name] = fields[name]
+    optional: tuple[tuple[str, tuple[str, ...]], ...] = (("category", CATEGORIES), ("repeat", REPEATS))
+    for name, allowed in optional:
+        if name in fields:
+            value = fields[name] or None
+            if value is not None and value not in allowed:
+                raise ValueError(f"{name} must be one of: {', '.join(allowed)}")
+            out[name] = value
     if "due_date" in fields:
         raw = fields["due_date"] or None
         try:
@@ -66,6 +80,20 @@ def clean_fields(fields: dict[str, Any]) -> dict[str, Any]:
         except ValueError as exc:
             raise ValueError("due time must look like 17:00") from exc
     return out
+
+
+def next_due(due: date, repeat: str, day: int, today: date) -> date:
+    """The first repeat after both the due date and today, so a task finished weeks late does not come back late.
+    `day` is the day of the month first asked for: the 31st is the 28th in February and the 31st again in March."""
+    nxt = due
+    while nxt <= max(due, today):
+        if repeat == "weekly":
+            nxt += timedelta(days=7)
+        else:
+            months = nxt.year * 12 + nxt.month - 1 + (12 if repeat == "yearly" else 1)
+            year, month = divmod(months, 12)
+            nxt = date(year, month + 1, min(day, monthrange(year, month + 1)[1]))
+    return nxt
 
 
 def clock_words(hhmm: str) -> str:
@@ -130,13 +158,14 @@ class Tasks:
         if self.db.get_setting(SEEDED_KEY):
             return
         today = utcnow().astimezone(local_tz()).date()
-        for title, notes, priority, status, days, at in DEMO:
+        for title, notes, priority, status, days, at, category, repeat in DEMO:
             due = None if days is None else (today + timedelta(days=days)).isoformat()
-            self.add({"title": title, "notes": notes, "priority": priority, "status": status, "due_date": due, "due_time": at})
+            fields = {"title": title, "notes": notes, "priority": priority, "status": status, "due_date": due, "due_time": at}
+            self.add({**fields, "category": category, "repeat": repeat})
         self.db.set_setting(SEEDED_KEY, "1")
 
     def _view(self, row: Any, now: datetime) -> dict[str, Any]:
-        task = {k: row[k] for k in ("id", "title", "notes", "priority", "status", "due_date", "due_time", "created_at", "done_at")}
+        task = {k: row[k] for k in ("id", "title", "notes", "priority", "status", "due_date", "due_time", "category", "repeat", "created_at", "done_at")}
         if task["status"] == "done":  # a finished task is never late
             return {**task, "due_state": "none", "due_label": None, "days_until": None}
         return {**task, **due_facts(task["due_date"], task["due_time"], now)}
@@ -166,26 +195,64 @@ class Tasks:
         return self._view(row, utcnow())
 
     def add(self, fields: dict[str, Any]) -> dict[str, Any]:
-        new = clean_fields({"title": None, "notes": "", "priority": "medium", "status": "todo", "due_date": None, "due_time": None, **fields})
-        if new["due_date"] is None:
-            new["due_time"] = None  # a time needs a day
+        """`title` is the only field needed."""
+        new = clean_fields({"title": None, "notes": "", "priority": "medium", "status": "todo", **fields})
+        return self.get(self._insert(new))
+
+    def _insert(self, fields: dict[str, Any], repeat_day: int | None = None) -> int:
+        new = self._settle({"due_date": None, "due_time": None, "category": None, "repeat": None, **fields})
         now = iso(utcnow())
         cur = self.db.execute(
-            "INSERT INTO tasks(title, notes, priority, status, due_date, due_time, created_at, done_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
-            (new["title"], new["notes"], new["priority"], new["status"], new["due_date"], new["due_time"], now, now if new["status"] == "done" else None),
+            "INSERT INTO tasks(title, notes, priority, status, due_date, due_time, category, repeat, repeat_day, created_at, done_at)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                *(new[k] for k in ("title", "notes", "priority", "status", "due_date", "due_time", "category", "repeat")),
+                repeat_day or self._day(new),
+                now,
+                now if new["status"] == "done" else None,
+            ),
         )
-        return self.get(int(cur.lastrowid or 0))
+        return int(cur.lastrowid or 0)
+
+    @staticmethod
+    def _settle(task: dict[str, Any]) -> dict[str, Any]:
+        """A time and a repeat both need a day to hang on."""
+        return task if task["due_date"] else {**task, "due_time": None, "repeat": None}
+
+    @staticmethod
+    def _day(task: dict[str, Any]) -> int | None:
+        return date.fromisoformat(task["due_date"]).day if task["due_date"] else None
 
     def update(self, task_id: int, fields: dict[str, Any]) -> dict[str, Any]:
-        """Change only the fields given; `due_date: None` takes the date (and its time) off."""
-        old = self.get(task_id)
-        new = {**old, **clean_fields(fields)}
-        if new["due_date"] is None:
-            new["due_time"] = None
-        done_at = (old["done_at"] or iso(utcnow())) if new["status"] == "done" else None
+        """Change only the fields given; `due_date: None` takes the date (with its time and repeat) off."""
+        row = self.db.fetchone("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        if row is None:
+            raise KeyError(task_id)
+        old = dict(row)
+        new = self._settle({**old, **clean_fields(fields)})
+        if new["due_date"] != old["due_date"]:
+            new["repeat_day"] = self._day(new)
+        if new["status"] == "done" and old["status"] != "done":
+            new["done_at"] = iso(utcnow())
+            if new["repeat"]:
+                today = utcnow().astimezone(local_tz()).date()
+                due = next_due(date.fromisoformat(new["due_date"]), new["repeat"], new["repeat_day"], today)
+                new["next_id"] = self._insert({**new, "status": "todo", "due_date": due.isoformat()}, new["repeat_day"])
+        elif new["status"] != "done":
+            new["done_at"] = None
+            if old["next_id"]:  # reopened: this one is the live one again, unless the next is already under way
+                self.db.execute("DELETE FROM tasks WHERE id = ? AND status = 'todo'", (old["next_id"],))
+                if self.db.fetchone("SELECT 1 FROM tasks WHERE id = ?", (old["next_id"],)):
+                    new["repeat"] = None
+                new["next_id"] = None
         self.db.execute(
-            "UPDATE tasks SET title = ?, notes = ?, priority = ?, status = ?, due_date = ?, due_time = ?, done_at = ? WHERE id = ?",
-            (new["title"], new["notes"], new["priority"], new["status"], new["due_date"], new["due_time"], done_at, task_id),
+            "UPDATE tasks SET title = ?, notes = ?, priority = ?, status = ?, due_date = ?, due_time = ?,"
+            " category = ?, repeat = ?, repeat_day = ?, next_id = ?, done_at = ? WHERE id = ?",
+            (
+                *(new[k] for k in ("title", "notes", "priority", "status", "due_date", "due_time", "category", "repeat")),
+                *(new[k] for k in ("repeat_day", "next_id", "done_at")),
+                task_id,
+            ),
         )
         return self.get(task_id)
 

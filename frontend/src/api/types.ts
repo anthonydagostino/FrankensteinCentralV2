@@ -660,6 +660,8 @@ export interface WithingsData {
 // ---- the task board
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskPriority = "high" | "medium" | "low";
+export type TaskCategory = "home" | "errands" | "money" | "health" | "work" | "people";
+export type TaskRepeat = "weekly" | "monthly" | "yearly";
 export interface TaskInput {
   title: string;
   notes: string;
@@ -668,6 +670,9 @@ export interface TaskInput {
   due_date: string | null;
   /** HH:MM on that day, or null for any time. */
   due_time: string | null;
+  category: TaskCategory | null;
+  /** Finishing the task puts the next one on the board. Needs a due date. */
+  repeat: TaskRepeat | null;
 }
 export interface Task extends TaskInput {
   id: number;

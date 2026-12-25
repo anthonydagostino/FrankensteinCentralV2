@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from app.db import Database
 from app.main import app
 from app.services.brief import brief_as_text
-from app.services.tasks import DEMO, Tasks, due_facts, reminder
+from app.services.tasks import DEMO, Tasks, due_facts, next_due, reminder
 from app.util import local_tz, utcnow
 
 from .conftest import api_client, live_settings
@@ -142,6 +142,8 @@ def test_routes_and_validation(client):
         {"title": "x", "priority": "huge"},
         {"title": "x", "due_date": "friday"},
         {"title": "x", "due_time": "5ish"},
+        {"title": "x", "category": "misc"},
+        {"title": "x", "repeat": "hourly"},
     ):
         assert client.post("/api/tasks", json=bad).status_code == 400, bad
     assert client.patch(f"/api/tasks/{task['id']}", json={"status": "lost"}).status_code == 400
@@ -160,3 +162,48 @@ def test_kiosk_may_move_but_not_edit(client):
     assert kiosk.patch(f"/api/tasks/{task['id']}", json={"status": "todo", "title": "Changed"}).status_code == 403
     assert kiosk.post("/api/tasks", json={"title": "No"}).status_code == 403
     assert kiosk.delete(f"/api/tasks/{task['id']}").status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("due", "repeat", "day_of_month", "today", "expected"),
+    [
+        ("2027-01-04", "weekly", 4, "2027-01-04", "2027-01-11"),
+        ("2027-01-04", "weekly", 4, "2027-01-02", "2027-01-11"),  # finished early
+        ("2027-01-04", "weekly", 4, "2027-01-20", "2027-01-25"),  # finished weeks late: never comes back late
+        ("2027-01-31", "monthly", 31, "2027-01-31", "2027-02-28"),
+        ("2027-02-28", "monthly", 31, "2027-02-28", "2027-03-31"),  # the 31st is not lost to February
+        ("2026-12-15", "monthly", 15, "2026-12-15", "2027-01-15"),
+        ("2028-02-29", "yearly", 29, "2028-02-29", "2029-02-28"),
+    ],
+)
+def test_next_due(due, repeat, day_of_month, today, expected):
+    assert next_due(date.fromisoformat(due), repeat, day_of_month, date.fromisoformat(today)).isoformat() == expected
+
+
+def test_finishing_a_repeating_task_brings_the_next_and_reopening_takes_it_back(board):
+    rent = board.add({"title": "Clean the filter", "due_date": day(0), "due_time": "09:00", "repeat": "weekly", "category": "home", "priority": "high"})
+    board.update(rent["id"], {"status": "done"})
+    (nxt,) = board.open()
+    assert (nxt["title"], nxt["due_date"], nxt["due_time"], nxt["repeat"], nxt["category"], nxt["priority"]) == (
+        "Clean the filter",
+        day(7),
+        "09:00",
+        "weekly",
+        "home",
+        "high",
+    )
+    board.update(rent["id"], {"status": "done"})  # finishing twice does not add another
+    assert len(board.open()) == 1
+    board.update(rent["id"], {"status": "todo"})
+    assert [(t["id"], t["repeat"]) for t in board.open()] == [(rent["id"], "weekly")]
+    # once the next one is under way it stays, and only one of the two goes on repeating
+    board.update(rent["id"], {"status": "done"})
+    board.update(board.open()[0]["id"], {"status": "doing"})
+    board.update(rent["id"], {"status": "todo"})
+    assert sorted(str(t["repeat"]) for t in board.open()) == ["None", "weekly"]
+
+
+def test_a_repeat_needs_a_date(board):
+    assert board.add({"title": "Someday", "repeat": "weekly"})["repeat"] is None
+    task = board.add({"title": "Rent", "repeat": "monthly", "due_date": day(1)})
+    assert board.update(task["id"], {"due_date": None})["repeat"] is None
