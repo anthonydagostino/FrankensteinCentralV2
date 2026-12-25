@@ -21,3 +21,5 @@ services:
       - ${WEBCAM:-/dev/video0}:/dev/video0   # camera.sh finds the webcam and saves its permanent name in .env
     volumes:
       - ./go2rtc:/config
+      - ../../data/camera:/run/camera   # the dashboard reads the live video from a socket file here, not over a network
+    command: [sh, -c, "umask 0 && exec go2rtc -config /config/go2rtc.yaml"]   # so the dashboard's own user may open it

@@ -4,6 +4,8 @@ Home Assistant talks to the devices; the dashboard talks only to Home Assistant.
 
 ## 1. Start it
 
+Skip this if Home Assistant already runs on the box. A second one would start empty.
+
 ```
 cd deploy/home-assistant && docker compose up -d
 ```
@@ -31,7 +33,7 @@ Set it up in the Roborock app first (the Mi Home app does not work with this). I
 
 1. Plug it into a USB port on the OptiPlex.
 2. On the OptiPlex, from the repository root: `deploy/home-assistant/camera.sh`. It finds the Logitech, starts go2rtc on it and checks that a picture comes out. With two webcams plugged in, add part of the name: `deploy/home-assistant/camera.sh C920`.
-3. In Home Assistant add the integration "Generic Camera" with the two addresses the script prints, name it Room and give it an area.
+3. In Home Assistant add the integration "Generic Camera" with the two addresses the script prints, name it Room and give it an area. The dashboard shows the camera with that name as live video (`webcam` in `config/smarthome.yaml`).
 4. Aim it, then set the close-ups (window, thermostat) under `views` in `config/smarthome.yaml`.
 
 The picture shows only in a full session, never on the kiosk, and the eye button blurs it. A webcam can be used by one program at a time. If it was unplugged, run the script again.

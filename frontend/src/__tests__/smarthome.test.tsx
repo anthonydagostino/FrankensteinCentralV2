@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HomeClimate, HomeDevice, SmartHomeData, SmartHomeSetup } from "../api/types";
+import { frameReader } from "../lib/liveVideo";
 import { applyPress, byRoom, climateWords, doorsWords, stepTarget, viewsFor, zoomStyle } from "../lib/smarthome";
 import { SmartHomePage } from "../pages/SmartHome";
 import { envelope, renderWithProviders, testClient } from "./helpers";
@@ -164,5 +165,17 @@ describe("SmartHomePage", () => {
     expect(screen.getByText(/nothing here is real yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Leave the preview/ }));
     expect(screen.queryByRole("button", { name: /^Lamp/ })).toBeNull();
+  });
+});
+
+describe("live video", () => {
+  const packed = (...pictures: number[][]) => Uint8Array.from(pictures.flatMap((p) => [0, 0, 0, p.length, ...p]));
+
+  it("cuts pictures out of any chunks and keeps the newest", () => {
+    const whole = frameReader();
+    expect(whole(packed([1, 2], [3, 4, 5]))).toEqual(Uint8Array.from([3, 4, 5]));
+    const bits = frameReader();
+    const got = [...packed([1, 2], [3])].map((b) => bits(Uint8Array.from([b]))).filter(Boolean);
+    expect(got).toEqual([Uint8Array.from([1, 2]), Uint8Array.from([3])]);
   });
 });

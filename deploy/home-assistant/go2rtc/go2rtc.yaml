@@ -3,6 +3,8 @@ app:
   modules: [api, rtsp, exec, ffmpeg, v4l2, mjpeg]
 api:
   listen: "127.0.0.1:1984"
+  unix_listen: /run/camera/go2rtc.sock        # the dashboard's live video
+  allow_paths: [/api/frame.jpeg, /api/stream.mjpeg]   # pictures only: nothing here can change a setting
 rtsp:
   listen: "127.0.0.1:8554"
 streams:

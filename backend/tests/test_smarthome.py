@@ -191,9 +191,11 @@ def test_the_kiosk_can_read_but_not_press_or_watch(tmp_path):
     c = client(tmp_path)
     assert c.get("/api/smart-home/camera/camera.room").headers["content-type"].startswith("image/svg")
     assert c.get("/api/smart-home/camera/camera.other").status_code == 404
+    assert c.get("/api/smart-home/camera/camera.room/live").status_code == 404  # the sample apartment has no video
     c.post("/api/auth/logout")
     assert c.get("/api/smart-home").status_code == 401
     c.get(f"/kiosk?token={get_settings().kiosk_token}", follow_redirects=False)
     assert c.get("/api/smart-home").status_code == 200
     assert c.get("/api/smart-home/camera/camera.room").status_code == 403
+    assert c.get("/api/smart-home/camera/camera.room/live").status_code == 403
     assert c.post("/api/smart-home/control", json={"entity_id": "light.desk", "action": "off"}).status_code == 403
