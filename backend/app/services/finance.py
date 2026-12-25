@@ -85,33 +85,56 @@ def net_worth_fallback(accounts: list[dict[str, Any]]) -> Decimal:
     return total
 
 
-def spend_between(transactions: list[dict[str, Any]], start: date, end: date) -> Decimal:
-    """Withdrawals only. Transfers (card payments) never count."""
+def card_account_ids(accounts: list[dict[str, Any]]) -> set[str]:
+    return {a["id"] for a in accounts if is_card_account(a)}
+
+
+def spend_sign(t: dict[str, Any], cards: set[str]) -> int:
+    """What a row does to spending: a withdrawal adds, money coming back onto a card (a refund or a statement
+    credit, a deposit whose destination is a card) subtracts, and everything else (transfers, paychecks) is zero.
+    So a $10 charge followed by a $10 refund is $0 spent, not $10."""
+    if t.get("type") == "withdrawal":
+        return 1
+    if t.get("type") == "deposit" and str(t.get("destination_id")) in cards:
+        return -1
+    return 0
+
+
+def spend_between(transactions: list[dict[str, Any]], start: date, end: date, cards: set[str] | None = None) -> Decimal:
+    """Net spending in the window: withdrawals minus refunds and credits back onto a card. Transfers never count."""
+    cards = cards or set()
     total = ZERO
     for t in transactions:
-        if t.get("type") != "withdrawal":
+        sign = spend_sign(t, cards)
+        if sign == 0:
             continue
         d = date.fromisoformat(t["date"][:10])
         if start <= d <= end:
-            total += money(t["amount"])
+            total += sign * money(t["amount"])
     return total
 
 
-def daily_spend(transactions: list[dict[str, Any]], today: date, days: int = 30) -> list[dict[str, Any]]:
-    """Withdrawal totals per day for the trailing `days` days, zero filled, as the spark line series."""
+def daily_spend(transactions: list[dict[str, Any]], today: date, days: int = 30, cards: set[str] | None = None) -> list[dict[str, Any]]:
+    """Net spend per day for the trailing `days` days, zero filled, as the spark line series (a refund day can dip below zero)."""
+    cards = cards or set()
     start = today - timedelta(days=days - 1)
     buckets: dict[date, Decimal] = defaultdict(lambda: ZERO)
     for t in transactions:
-        if t.get("type") != "withdrawal":
+        sign = spend_sign(t, cards)
+        if sign == 0:
             continue
         d = date.fromisoformat(t["date"][:10])
         if start <= d <= today:
-            buckets[d] += money(t["amount"])
+            buckets[d] += sign * money(t["amount"])
     return [{"date": (start + timedelta(days=i)).isoformat(), "amount": money_str(buckets.get(start + timedelta(days=i), ZERO))} for i in range(days)]
 
 
-def top_categories(data: dict[str, Any], transactions: list[dict[str, Any]], month_start: date, today: date, limit: int = 6) -> list[dict[str, Any]]:
-    """The top spending categories this month: Firefly's insight when available, otherwise computed from the rows."""
+def top_categories(
+    data: dict[str, Any], transactions: list[dict[str, Any]], month_start: date, today: date, limit: int = 6, cards: set[str] | None = None
+) -> list[dict[str, Any]]:
+    """The top spending categories this month: Firefly's insight when available, otherwise computed from the rows.
+    Either way, money that came back onto a card this month is taken off its category."""
+    cards = cards or set()
     cats = data.get("categories") or []
     if not cats:
         totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
@@ -122,6 +145,13 @@ def top_categories(data: dict[str, Any], transactions: list[dict[str, Any]], mon
             if month_start <= d <= today:
                 totals[t.get("category_name") or "(no category)"] += money(t["amount"])
         cats = [{"name": k, "amount": money_str(v)} for k, v in totals.items()]
+    refunds: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for t in transactions:
+        if spend_sign(t, cards) < 0 and t.get("category_name") and month_start <= date.fromisoformat(t["date"][:10]) <= today:
+            refunds[t["category_name"]] += money(t["amount"])
+    if refunds:
+        cats = [{**c, "amount": money_str(max(ZERO, money(c["amount"]) - refunds.get(c["name"], ZERO)))} for c in cats]
+        cats = [c for c in cats if money(c["amount"]) > 0]
     cats = sorted(cats, key=lambda c: money(c["amount"]), reverse=True)
     total = sum((money(c["amount"]) for c in cats), ZERO)
     out = []
@@ -230,13 +260,19 @@ def freshness(data: dict[str, Any], accounts: list[dict[str, Any]], now: datetim
     return {"newest_transaction": overall, "hours_since": hours, "stale": stale, "stale_after_hours": stale_after_hours, "per_account": per_account[:8]}
 
 
-def build_summary(data: dict[str, Any], config: DashboardConfig, vanity_url: str, today: date, now: datetime) -> dict[str, Any]:
+def build_summary(
+    data: dict[str, Any], config: DashboardConfig, vanity_url: str, today: date, now: datetime, marks: dict[int, dict[str, Any]] | None = None
+) -> dict[str, Any]:
     """The finance summary view: net worth, month to date spend paced against the same day last month
     (clamped to the last day of a shorter month, null when last month had no spend), categories, budgets, bills,
-    daily spend, account groups, and data freshness."""
+    daily spend, account groups, the cash position, and data freshness. Spend is net of refunds and credits
+    back onto the cards."""
+    from .cash import position
+
     links = firefly_links(vanity_url)
     accounts = data.get("accounts") or []
     transactions = data.get("transactions") or []
+    cards = card_account_ids(accounts)
     month_start = today.replace(day=1)
     last_month_end = month_start - timedelta(days=1)
     last_month_start = last_month_end.replace(day=1)
@@ -244,8 +280,8 @@ def build_summary(data: dict[str, Any], config: DashboardConfig, vanity_url: str
 
     summary = data.get("summary") or {}
     net_worth = money(summary.get("net_worth")) if summary.get("net_worth") is not None else net_worth_fallback(accounts)
-    mtd = spend_between(transactions, month_start, today)
-    last = spend_between(transactions, last_month_start, same_day_last_month)
+    mtd = spend_between(transactions, month_start, today, cards)
+    last = spend_between(transactions, last_month_start, same_day_last_month, cards)
     if last > 0:
         pace_pct = float(round((mtd - last) / last * 100, 1))
         pace = "ahead" if mtd > last else "behind"
@@ -264,11 +300,12 @@ def build_summary(data: dict[str, Any], config: DashboardConfig, vanity_url: str
         "left_to_spend": left,
         "earned_mtd": summary.get("earned"),
         "bills_unpaid": summary.get("bills_unpaid"),
-        "daily_spend": daily_spend(transactions, today),
-        "categories": top_categories(data, transactions, month_start, today),
+        "daily_spend": daily_spend(transactions, today, cards=cards),
+        "categories": top_categories(data, transactions, month_start, today, cards=cards),
         "budgets": budgets_view(data),
         "bills": upcoming_bills(data, today),
         "accounts": group_accounts(accounts, links),
+        "cash": position(config.finance, accounts, transactions, marks or {}, today),
         "freshness": freshness(data, accounts, now, config.finance.stale_after_hours),
         "links": links,
         "privacy_default": config.finance.hide_amounts_by_default,

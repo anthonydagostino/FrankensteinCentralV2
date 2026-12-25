@@ -1,0 +1,176 @@
+"""The cash position: what the cards owe, which account pays them, and what is left once they are paid.
+
+The rule Anthony works by: every card (Amex Gold, Amex Platinum, Discover) is paid from checking, never from
+savings, and when checking cannot cover the cards he waits for the next paycheck rather than dipping into
+savings. So "checking after cards" is allowed to go negative, and that negative number is the one to look at.
+A purchase he explicitly marks as paid from savings is taken out of the checking column and off savings
+instead, until the matching transfer out of savings shows up in Firefly (or he unmarks it).
+
+Card balances come straight from Firefly, which nets refunds and statement credits against purchases: a
+$10 charge followed by a $10 credit leaves the card at $0 owed.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from ..config_loader import FinanceConfig
+from ..util import compile_pattern, money, money_str
+from .finance import is_card_account, owed_amount
+
+ZERO = Decimal("0.00")
+CHECKING_ROLES = ("defaultAsset",)
+SAVINGS_ROLES = ("savingAsset",)
+
+
+def dollars(amount: Decimal) -> str:
+    """$1,234.56 for a sentence (every other amount in the block stays a plain two decimal string)."""
+    return f"${amount:,.2f}"
+
+
+def _pick(accounts: list[dict[str, Any]], pattern: str | None, roles: tuple[str, ...]) -> dict[str, Any] | None:
+    """The configured regex wins; without one (or without a match) the first asset account in one of `roles`."""
+    assets = [a for a in accounts if a.get("type") == "asset" and not is_card_account(a)]
+    if pattern:
+        rx = compile_pattern(pattern)
+        for a in assets:
+            if rx.search(a.get("name") or ""):
+                return a
+    for a in assets:
+        if str(a.get("role") or "") in roles:
+            return a
+    return None
+
+
+def resolve_cash_accounts(config: FinanceConfig, accounts: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """(checking, savings): the account that pays the cards and the one that is never touched for them."""
+    checking = _pick(accounts, config.checking_match, CHECKING_ROLES)
+    savings = _pick(accounts, config.savings_match, SAVINGS_ROLES)
+    if savings is not None and checking is not None and savings["id"] == checking["id"]:
+        savings = None
+    return checking, savings
+
+
+def card_ids(accounts: list[dict[str, Any]]) -> set[str]:
+    return {a["id"] for a in accounts if is_card_account(a)}
+
+
+def is_card_refund(t: dict[str, Any], cards: set[str]) -> bool:
+    """Money coming back onto a card: a deposit whose destination is a card account (a merchant refund or a
+    statement credit). Card payments are transfers and never count."""
+    return t.get("type") == "deposit" and str(t.get("destination_id")) in cards
+
+
+def is_card_purchase(t: dict[str, Any], cards: set[str]) -> bool:
+    return t.get("type") == "withdrawal" and str(t.get("source_id")) in cards
+
+
+def marks_view(
+    marks: dict[int, dict[str, Any]],
+    transactions: list[dict[str, Any]],
+    savings: dict[str, Any] | None,
+    accounts_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Every purchase marked as paid from savings, with whether the money has actually moved yet.
+
+    A mark is settled once a transfer out of savings, dated on or after the purchase, matches its amount to the
+    cent. Until then it is open: it still sits on the card, but checking is not expected to cover it."""
+    by_journal = {int(t["journal_id"]): t for t in transactions}
+    transfers_out = sorted(
+        (t for t in transactions if t.get("type") == "transfer" and savings is not None and str(t.get("source_id")) == savings["id"]),
+        key=lambda t: (t["date"], t["journal_id"]),
+    )
+    used: set[int] = set()
+    out = []
+    for journal_id, mark in sorted(marks.items(), key=lambda kv: kv[0]):
+        t = by_journal.get(journal_id)
+        if t is None:
+            # the purchase has left the transaction window (or was deleted in Firefly): keep the mark visible, but it cannot count
+            out.append(
+                {
+                    "journal_id": journal_id,
+                    "known": False,
+                    "description": mark.get("description") or "",
+                    "amount": mark.get("amount"),
+                    "date": mark.get("date"),
+                    "account": None,
+                    "settled": None,
+                }
+            )
+            continue
+        amount = money(t["amount"])
+        settled_by = None
+        for tr in transfers_out:
+            if tr["journal_id"] in used or tr["date"] < t["date"]:
+                continue
+            if money(tr["amount"]) == amount:
+                settled_by = tr
+                used.add(tr["journal_id"])
+                break
+        acct = accounts_by_id.get(str(t.get("source_id")))
+        out.append(
+            {
+                "journal_id": journal_id,
+                "known": True,
+                "description": t["description"],
+                "amount": money_str(amount),
+                "date": t["date"],
+                "account": acct["name"] if acct else t.get("source_name"),
+                "settled": settled_by is not None,
+                "settled_on": settled_by["date"] if settled_by else None,
+            }
+        )
+    return out
+
+
+def position(
+    config: FinanceConfig,
+    accounts: list[dict[str, Any]],
+    transactions: list[dict[str, Any]],
+    marks: dict[int, dict[str, Any]],
+    today: date,
+) -> dict[str, Any]:
+    """The cash position block of the finance summary (every amount a two decimal string, nulls when unknown)."""
+    checking, savings = resolve_cash_accounts(config, accounts)
+    by_id = {a["id"]: a for a in accounts}
+    cards = [a for a in accounts if is_card_account(a)]
+    card_rows = [{"id": a["id"], "name": a["name"], "owed": money_str(owed_amount(a))} for a in cards]
+    cards_owed = sum((owed_amount(a) for a in cards), ZERO)
+    mark_rows = marks_view(marks, transactions, savings, by_id)
+    open_marks = [m for m in mark_rows if m["known"] and m["settled"] is False]
+    from_savings = sum((money(m["amount"]) for m in open_marks), ZERO)
+    # a mark can only shift what the cards still owe; never more than that
+    from_savings = min(from_savings, cards_owed)
+    cards_on_checking = cards_owed - from_savings
+
+    checking_balance = money(checking["balance"]) if checking else None
+    savings_balance = money(savings["balance"]) if savings else None
+    after_cards = checking_balance - cards_on_checking if checking_balance is not None else None
+    savings_after = savings_balance - from_savings if savings_balance is not None else None
+
+    if checking is None:
+        words = "No checking account found. Set finance.checking_match in dashboard.yaml."
+    elif after_cards is not None and after_cards < 0:
+        words = f"{checking['name']} is {dollars(-after_cards)} short of the cards; the next paycheck covers it, savings stays put."
+    elif after_cards is not None:
+        words = f"{checking['name']} covers the cards with {dollars(after_cards)} to spare."
+    else:
+        words = ""
+    return {
+        "checking": {"id": checking["id"], "name": checking["name"], "balance": money_str(checking_balance)}
+        if checking and checking_balance is not None
+        else None,
+        "savings": {"id": savings["id"], "name": savings["name"], "balance": money_str(savings_balance)} if savings and savings_balance is not None else None,
+        "cards": card_rows,
+        "cards_owed": money_str(cards_owed),
+        "from_savings": money_str(from_savings),
+        "cards_on_checking": money_str(cards_on_checking),
+        "checking_after_cards": money_str(after_cards) if after_cards is not None else None,
+        "savings_after": money_str(savings_after) if savings_after is not None else None,
+        "marks": mark_rows,
+        "open_marks": len(open_marks),
+        "words": words,
+        "as_of": today.isoformat(),
+    }

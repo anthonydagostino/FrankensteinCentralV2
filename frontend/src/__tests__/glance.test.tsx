@@ -185,6 +185,24 @@ const finance = {
     { id: "3", name: "Paid one", amount: "99.00", due: "2026-11-13", days: 1, paid: true },
   ],
   accounts: { assets: [], credit_cards: [], liabilities: [] },
+  cash: {
+    checking: { id: "1", name: "Santander Checking", balance: "4000.00" },
+    savings: { id: "2", name: "Marcus Savings", balance: "18000.00" },
+    cards: [
+      { id: "3", name: "Amex Gold", owed: "2100.00" },
+      { id: "4", name: "Amex Platinum", owed: "2400.00" },
+      { id: "5", name: "Discover", owed: "500.00" },
+    ],
+    cards_owed: "5000.00",
+    from_savings: "0.00",
+    cards_on_checking: "5000.00",
+    checking_after_cards: "-1000.00",
+    savings_after: "18000.00",
+    marks: [],
+    open_marks: 0,
+    words: "Santander Checking is 1000.00 short of the cards; the next paycheck covers it, savings stays put.",
+    as_of: "2026-12-22",
+  },
   freshness: { newest_transaction: "2026-11-11", hours_since: 20, stale: false, stale_after_hours: 48, per_account: [] },
   links: {},
   privacy_default: false,
@@ -463,6 +481,9 @@ describe("glance helpers", () => {
     expect(m.left_to_spend).toBeNull();
     expect(m.daily).toEqual([]);
     expect(moneyGlance({ ...finance, pace: null, pace_pct: null })!.pace).toBeNull();
+    // checking after every card, the number that says whether the next paycheck is spoken for
+    expect(m.after_cards).toEqual({ name: "Santander", amount: "-1000.00" });
+    expect(moneyGlance({ ...finance, cash: { ...finance.cash, checking: null, checking_after_cards: null } })!.after_cards).toBeNull();
   });
   it("picks every other hour and tomorrow for the weather", () => {
     const w = weatherGlance(weather)!;

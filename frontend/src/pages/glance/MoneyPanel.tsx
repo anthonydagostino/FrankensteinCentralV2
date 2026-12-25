@@ -12,6 +12,12 @@ export function MoneyPanel({ money }: { money: NonNullable<ReturnType<typeof mon
         <Figure label="Net worth" className="text-5xl font-semibold text-ink-200 short:text-4xl" value={<Money value={money.net_worth} whole strong />} />
         {money.stale && <Chip tone="warn">stale</Chip>}
       </div>
+      {money.after_cards && (
+        <div className="text-sm text-ink-400">
+          {money.after_cards.name} after cards{" "}
+          <Money value={money.after_cards.amount} whole className={Number(money.after_cards.amount) < 0 ? "text-red-300" : "text-ink-200"} />
+        </div>
+      )}
       {money.daily.length > 1 && (
         <div className="min-h-0 flex-1 py-3" aria-label="Daily spend this month">
           <MiniBars values={money.daily.map((d) => d.amount)} />

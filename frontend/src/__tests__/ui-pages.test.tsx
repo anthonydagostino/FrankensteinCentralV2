@@ -182,9 +182,95 @@ const ROUTES: Record<string, unknown> = {
     budgets: [],
     bills: [{ id: "1", name: "Rent", amount: "1850.00", due: "2027-01-03", days: 12, paid: false }],
     accounts: { assets: [], credit_cards: [], liabilities: [] },
+    cash: {
+      checking: { id: "1", name: "Santander Checking", balance: "4000.00" },
+      savings: { id: "2", name: "Marcus Savings", balance: "18000.00" },
+      cards: [
+        { id: "3", name: "Amex Gold", owed: "2100.00" },
+        { id: "4", name: "Amex Platinum", owed: "2400.00" },
+        { id: "5", name: "Discover", owed: "500.00" },
+      ],
+      cards_owed: "5000.00",
+      from_savings: "0.00",
+      cards_on_checking: "5000.00",
+      checking_after_cards: "-1000.00",
+      savings_after: "18000.00",
+      marks: [],
+      open_marks: 0,
+      words: "Santander Checking is 1000.00 short of the cards; the next paycheck covers it, savings stays put.",
+      as_of: "2026-12-22",
+    },
     freshness: { newest_transaction: null, hours_since: null, stale: false, stale_after_hours: 24, per_account: [] },
     links: {},
     privacy_default: false,
+  }),
+  "/api/finance/transactions": env("finance", {
+    transactions: [
+      {
+        journal_id: 501,
+        group_id: "501",
+        date: "2026-12-20",
+        description: "APPLE STORE R123",
+        amount: "1499.00",
+        sign: -1,
+        type: "withdrawal",
+        account: "Amex Platinum",
+        counterparty: "Apple",
+        category: "Shopping",
+        url: null,
+        paid_from: null,
+      },
+      {
+        journal_id: 502,
+        group_id: "502",
+        date: "2026-12-19",
+        description: "GRUBHUB REFUND",
+        amount: "18.20",
+        sign: 1,
+        type: "deposit",
+        account: "Amex Gold",
+        counterparty: "Grubhub",
+        category: "Dining",
+        url: null,
+        paid_from: null,
+      },
+    ],
+  }),
+  "/api/finance/recurrences": env("finance", {
+    recurrences: [
+      {
+        id: "1",
+        title: "DoD paycheck",
+        description: "DFAS PAYROLL",
+        type: "deposit",
+        active: true,
+        amount: "2310.44",
+        source_name: "US Treasury",
+        destination_name: "Santander Checking",
+        frequency: "weekly",
+        first_date: "2025-06-13",
+        latest_date: "2026-12-11",
+        repeat_until: null,
+        next_date: "2026-12-26",
+        notes: "",
+      },
+      {
+        id: "2",
+        title: "Fidelity investment",
+        description: "Fidelity investment",
+        type: "transfer",
+        active: false,
+        amount: "400.00",
+        source_name: "Santander Checking",
+        destination_name: "Fidelity",
+        frequency: "monthly",
+        first_date: "2025-07-16",
+        latest_date: "2026-11-16",
+        repeat_until: null,
+        next_date: null,
+        notes: "",
+      },
+    ],
   }),
   "/api/containers": env("containers", {
     summary: { total: 2, running: 1, stopped: 1, paused: 0, restarting: 0, unhealthy: 0, server_version: null, engine_total: null },
@@ -294,6 +380,37 @@ describe("new interface", () => {
     const post = calls.find(([, init]) => init?.method === "POST");
     expect(String(post?.[0])).toContain("/api/cashback/activate");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ quarter: "2027Q1" });
+  });
+
+  it("shows the cash position, marks a purchase as paid from savings, and switches a Firefly recurrence off", async () => {
+    mount("/money");
+    const cash = await screen.findByRole("region", { name: "Cash position" });
+    // checking minus every card, allowed to go negative; savings untouched
+    expect(within(cash).getByText("After cards").parentElement?.textContent).toContain("-$1,000.00");
+    expect(within(cash).getByText(/short of the cards; the next paycheck covers it, savings stays put/)).toBeTruthy();
+    expect(within(cash).getByText("Marcus Savings").parentElement?.textContent).toContain("$18,000.00");
+    // the glance line under net worth is not on this page, but the mark button is: only purchases get one
+    const txs = screen.getByRole("heading", { name: "Latest transactions" }).parentElement as HTMLElement;
+    expect(within(txs).getAllByRole("button", { name: "Mark as paid from Marcus Savings" })).toHaveLength(1);
+    fireEvent.click(within(txs).getByRole("button", { name: "Mark as paid from Marcus Savings" }));
+    const calls = (fetch as unknown as { mock: { calls: [RequestInfo | URL, RequestInit | undefined][] } }).mock.calls;
+    await waitFor(() => expect(calls.some(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/paid-from"))).toBe(true));
+    const post = calls.find(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/paid-from"));
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ journal_id: 501, account_id: "2" });
+    // the picker opens in place and searches card purchases only
+    fireEvent.click(within(cash).getByRole("button", { name: /Mark a purchase as paid from Marcus/ }));
+    const search = within(cash).getByRole("textbox", { name: "Search card purchases" });
+    fireEvent.change(search, { target: { value: "apple" } });
+    await waitFor(() => expect(calls.some(([url]) => String(url).includes("/api/finance/transactions?limit=12&q=apple&cards_only=true"))).toBe(true));
+    // Firefly's recurring transactions: the paycheck is on, the Fidelity transfer already off; one tap switches
+    const recs = screen.getByRole("region", { name: "Automatic transactions in Firefly" });
+    expect(within(recs).getByRole("switch", { name: "DoD paycheck: on" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(recs).getByRole("switch", { name: "Fidelity investment: off" }).getAttribute("aria-checked")).toBe("false");
+    expect(within(recs).getByText("into Santander Checking every week, next Dec 26")).toBeTruthy();
+    fireEvent.click(within(recs).getByRole("switch", { name: "DoD paycheck: on" }));
+    await waitFor(() => expect(calls.some(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/recurrences/1"))).toBe(true));
+    const flip = calls.find(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/recurrences/1"));
+    expect(JSON.parse(String(flip?.[1]?.body))).toEqual({ active: false });
   });
 
   it("shows a setup state, not a zero, for a tile with no data", async () => {

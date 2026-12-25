@@ -11,6 +11,8 @@ import { TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
 import { formatDateOnly, formatMoney, toNumber } from "../lib/format";
 import { netWorthChange } from "../lib/networth";
 import { usePrivacy } from "../lib/privacyContext";
+import { CashPositionCard, PaidFromButton } from "./CashPosition";
+import { RecurrencesCard } from "./Recurrences";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
 
@@ -49,7 +51,7 @@ function AccountList({ title, rows, owed }: { title: string; rows: AccountRow[];
   );
 }
 
-function Transactions({ rows }: { rows: TransactionRow[] }) {
+function Transactions({ rows, savings }: { rows: TransactionRow[]; savings: { id: string; name: string } | null }) {
   return (
     <table className="w-full text-xs">
       <thead>
@@ -59,6 +61,7 @@ function Transactions({ rows }: { rows: TransactionRow[] }) {
           <th className="hidden pb-1 font-medium sm:table-cell">Account</th>
           <th className="hidden pb-1 font-medium md:table-cell">Category</th>
           <th className="pb-1 text-right font-medium">Amount</th>
+          {savings && <th className="pb-1 pl-2 font-medium" aria-label="Paid from" />}
         </tr>
       </thead>
       <tbody>
@@ -79,6 +82,11 @@ function Transactions({ rows }: { rows: TransactionRow[] }) {
             <td className={`whitespace-nowrap py-1 text-right ${t.sign > 0 ? "text-accent" : t.sign < 0 ? "text-ink-200" : "text-ink-400"}`}>
               <Money value={t.sign < 0 ? -toNumber(t.amount) : t.amount} sign={t.sign > 0} />
             </td>
+            {savings && (
+              <td className="py-0.5 pl-2 text-right">
+                <PaidFromButton row={t} savings={savings} compact />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -223,6 +231,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="min-w-0 space-y-3">
+          <CashPositionCard cash={data.cash} />
           <AccountList title="Assets" rows={data.accounts.assets} />
           <AccountList title="Credit cards" rows={data.accounts.credit_cards} owed />
           <AccountList title="Liabilities" rows={data.accounts.liabilities} owed />
@@ -263,6 +272,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
               </li>
             ))}
           </ul>
+          <RecurrencesCard className="mt-3" />
         </div>
       </div>
       <div className="min-w-0 overflow-x-auto">
@@ -273,7 +283,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
           </button>
         </div>
         {tx.data?.data ? (
-          <Transactions rows={tx.data.data.transactions.slice(0, showAll ? 15 : 6)} />
+          <Transactions rows={tx.data.data.transactions.slice(0, showAll ? 15 : 6)} savings={data.cash.savings} />
         ) : tx.error || tx.data?.error ? (
           <p className="text-xs text-red-300">
             Transactions unavailable: {tx.error?.message ?? tx.data?.error}{" "}

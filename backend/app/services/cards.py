@@ -58,8 +58,12 @@ def card_metrics(
     month_start = today.replace(day=1)
     last30 = today - timedelta(days=29)
     purchases = [t for t in transactions if t.get("type") == "withdrawal" and str(t.get("source_id")) == aid]
+    # refunds and statement credits onto this card come off its spend, so a charge that was credited back costs nothing
+    refunds = [t for t in transactions if t.get("type") == "deposit" and str(t.get("destination_id")) == aid]
     this_month = [t for t in purchases if month_start <= date.fromisoformat(t["date"][:10]) <= today]
     recent = [t for t in purchases if last30 <= date.fromisoformat(t["date"][:10]) <= today]
+    back_month = sum((money(t["amount"]) for t in refunds if month_start <= date.fromisoformat(t["date"][:10]) <= today), ZERO)
+    back_30d = sum((money(t["amount"]) for t in refunds if last30 <= date.fromisoformat(t["date"][:10]) <= today), ZERO)
     largest = max(this_month, key=lambda t: money(t["amount"]), default=None)
     credits = sorted([c for c in classified if c.kind == "statement_credit"], key=lambda c: (c.date, c.journal_id))
     last_credit = credits[-1] if credits else None
@@ -71,8 +75,9 @@ def card_metrics(
         "balance": money_str(owed_amount(acct)) if acct else None,
         "balance_date": acct.get("balance_date") if acct else None,
         "credit_limit": acct.get("credit_limit") if acct else None,
-        "spend_month": money_str(sum((money(t["amount"]) for t in this_month), ZERO)),
-        "spend_30d": money_str(sum((money(t["amount"]) for t in recent), ZERO)),
+        "spend_month": money_str(sum((money(t["amount"]) for t in this_month), ZERO) - back_month),
+        "spend_30d": money_str(sum((money(t["amount"]) for t in recent), ZERO) - back_30d),
+        "back_month": money_str(back_month),
         "largest_purchase": {"description": largest["description"], "amount": largest["amount"], "date": largest["date"]} if largest else None,
         "last_credit": {
             "description": last_credit.description,
