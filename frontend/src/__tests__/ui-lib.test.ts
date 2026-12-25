@@ -174,6 +174,7 @@ describe("home glances", () => {
     }) as FinanceSummary;
   it("says the safe amount, the daily amount until the month ends, and the next bill", () => {
     const g = moneyGlance(fin({}), NOW)!;
+    expect(g.afterCards).toEqual({ name: "Santander", amount: "-1000.00" });
     expect(g.left).toBe("566.00");
     expect(g.daysLeft).toBe(10);
     expect(g.perDay).toBe("56");
@@ -186,6 +187,9 @@ describe("home glances", () => {
     expect(g.perDay).toBeNull();
     expect(g.budget).toBe(0);
     expect(moneyGlance(null, NOW)).toBeNull();
+    // no checking account known: the tile falls back to the plan's headroom rather than inventing a balance
+    const base = fin({});
+    expect(moneyGlance({ ...base, cash: { ...base.cash, checking: null, checking_after_cards: null } }, NOW)!.afterCards).toBeNull();
   });
   it("sorts bills, credits and the trip by date and folds one card's credits into a row", () => {
     const benefits = {

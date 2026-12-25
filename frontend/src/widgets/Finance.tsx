@@ -173,7 +173,12 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             )
           }
         />
-        <Tile label="Left to spend" value={<Money value={data.left_to_spend ?? "0"} whole />} href={data.links.budgets} sub="Across budgets" />
+        <Tile
+          label="Budget plan unused"
+          value={<Money value={data.left_to_spend ?? "0"} whole />}
+          href={data.links.budgets}
+          sub="Limits minus spend; cash is in the cash position"
+        />
         <Tile
           label="Bills unpaid"
           value={<Money value={data.bills_unpaid ?? "0"} whole />}

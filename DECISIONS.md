@@ -207,3 +207,8 @@ One line per choice the spec left open, in the order they were made.
 - go2rtc has no login and stays off the network. It leaves a socket file in `data/camera`, which both containers can see, so no port is opened and no second password exists. Only its two picture paths answer.
 - The webcam's own JPEG frames are passed on untouched, which costs almost no processor. They go through the dashboard, so the session, the kiosk rule and Tailscale work as for everything else. About 1 to 2 MB a second while watching; a slow connection skips frames instead of falling behind, and a hidden tab stops the video and the webcam.
 - The page reads the frames itself instead of using an image stream, so it knows when they stop and says so rather than showing a frozen picture as live. If the video does not start it goes back to single frames.
+
+## Safe to spend is checking after the cards (2.28.0)
+- The tile used to show Firefly's "left to spend", which is budget headroom (the month's limits minus what was spent against them) and ignores every balance; it read $147 on a day the cards exceeded checking. The headline is now the cash position: checking minus every card, red when negative. The budget headroom and the per day amount move to the line under it as "of the budget plan unused", and the kiosk's money panel makes the same swap. The classic tile is relabeled "Budget plan unused" so nobody reads it as cash.
+- With no checking account matched (no `finance.checking_match` and no `defaultAsset` role) the tile falls back to the old budget headroom rather than inventing a balance.
+

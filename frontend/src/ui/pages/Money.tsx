@@ -11,6 +11,7 @@ import { SectionTitle } from "../components/Bits";
 import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
+import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
@@ -116,16 +117,8 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           now={now}
           span={6}
           tinted
-          answer={glance?.left === null || !glance ? "Unknown" : <Money value={glance.left} whole />}
-          context={
-            glance?.perDay !== null && glance ? (
-              <>
-                <Money value={glance.perDay} whole /> a day for the {glance.daysLeft} days left this month
-              </>
-            ) : (
-              "No budgets in Firefly yet."
-            )
-          }
+          answer={<SafeAnswer money={glance} />}
+          context={glance ? <SafeContext money={glance} long /> : "Waiting for Firefly."}
           chart={
             glance && glance.budget > 0 ? (
               <Progress value={glance.spent} max={glance.budget} area="money" label={`Spent ${dollars(glance.spent)} of ${dollars(glance.budget)}`} />

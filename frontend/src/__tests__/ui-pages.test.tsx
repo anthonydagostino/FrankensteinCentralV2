@@ -399,8 +399,11 @@ describe("new interface", () => {
     const needs = screen.getByRole("region", { name: /needs you/i });
     expect(within(needs).getByText("Pi-hole stopped")).toBeTruthy();
     expect(within(needs).getByText("40 minutes ago, exit code 1")).toBeTruthy();
-    expect(await screen.findByText("$566")).toBeTruthy();
-    expect(screen.getByText(/a day for 10 days/)).toBeTruthy();
+    // the headline is checking after every card (negative here), the budget plan's headroom sits under it
+    expect(await screen.findByText("-$1,000")).toBeTruthy();
+    expect(screen.getByText(/Santander after the cards; the next paycheck covers it/).textContent).toContain(
+      "$566 of the budget plan unused, $56 a day for 10 days",
+    );
     expect(screen.getByText("1 of 2 services need a look")).toBeTruthy();
     expect(screen.getByText("Rent, $1,850")).toBeTruthy();
     // the life mode sits with the sentence, as a link to the modes page
@@ -490,7 +493,7 @@ describe("new interface", () => {
 
   it("shows a setup state, not a zero, for a tile with no data", async () => {
     mount("/");
-    await screen.findByText("$566");
+    await screen.findByText("-$1,000");
     const sleep = screen.getByRole("link", { name: "Sleep, open details" });
     expect(within(sleep).getByText("Not set up yet.")).toBeTruthy();
     expect(within(sleep).queryByText("0")).toBeNull();
