@@ -183,6 +183,14 @@ The dashboard is meant for the LAN and your tailnet only. Pick one:
 * Bind the published port to the host's Tailscale IP: change `ports` to `"100.x.y.z:8088:8000"`.
 * Do not publish a port at all and run `tailscale serve --bg 8088` (or `tailscale serve https / http://127.0.0.1:8088`) on the host to expose it inside the tailnet with HTTPS. When served over HTTPS the session cookie is marked `Secure` automatically.
 
+### Put it on your iPhone
+
+1. Open the dashboard in Safari at its Tailscale address (the LAN address works only on your Wi-Fi), on the page you want it to open to, for example `/smart-home`. Add `?ui=new` to the address to always get the new interface.
+2. Tap Share, then Add to Home Screen. If it shows an Open as Web App switch, leave it on.
+3. Open it from the new icon and sign in once: it keeps its own session, separate from Safari.
+
+It opens full screen on the page you saved it from, so you can save more than one page. It still needs the box to be reachable: nothing works offline. After an update, swipe it closed and open it again to be sure you have the new version.
+
 ### Optional features
 
 * **Bank import** (Finance widget's "Sync now", and automatically once a day at `FIREFLY_SYNC_AT`): set `FIREFLY_IMPORTER_URL` and `FIREFLY_IMPORTER_SECRET` (the importer's `AUTO_IMPORT_SECRET`). Then either drop your saved importer configuration JSON (the SimpleFIN flow) into `config/` and set `FIREFLY_IMPORT_CONFIG=/app/config/firefly-import.json`, with `CAN_POST_FILES=true` on the importer (it is uploaded to `/autoupload`), or set `FIREFLY_IMPORTER_DIR` to a directory the importer allows in `IMPORT_DIR_ALLOWLIST` with `CAN_POST_AUTOIMPORT=true` (it runs `/autoimport`). Either way Firefly is re-read 90 seconds later. `GET /api/finance/sync` reports the last attempt. The dashboard never changes the importer's configuration.

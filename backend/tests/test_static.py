@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import re
+
 import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
 from app.main import SecurityHeaders, mount_static
-from app.settings import get_settings
+from app.settings import ROOT, get_settings
 
 from .conftest import api_client
 
@@ -72,3 +75,15 @@ def test_static_files_are_cached_but_missing_ones_are_not(tmp_path, monkeypatch)
     assert c.get("/").headers["cache-control"] == "no-cache"
     missing = c.get("/assets/old-build.js")
     assert missing.status_code == 404 and "cache-control" not in missing.headers
+
+
+def test_home_screen_files_exist_and_open_the_saved_page():
+    site = ROOT / "frontend"
+    manifest = json.loads((site / "public" / "manifest.json").read_text())
+    assert manifest["display"] == "standalone"
+    assert "start_url" not in manifest  # an icon opens the page it was saved from
+    html = (site / "index.html").read_text()
+    linked = re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*href="/([^"]+)"', html)
+    assert len(linked) == 3
+    for name in [*linked, *(icon["src"].lstrip("/") for icon in manifest["icons"])]:
+        assert (site / "public" / name).is_file(), name

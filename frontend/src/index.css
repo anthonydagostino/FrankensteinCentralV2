@@ -10,6 +10,14 @@ body,
 #root {
   min-height: 100%;
 }
+/* Full screen on a phone: keep the page clear of the notch (landscape) and the home bar. The new interface handles its own bottom edge. */
+#root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+html:not([data-ui="new"]) #root {
+  padding-bottom: env(safe-area-inset-bottom);
+}
 body {
   font-feature-settings: "tnum" 1;
   /* The backdrop: charcoal with soft grey smoke, lighter toward the middle and darker at the edges, like a studio
