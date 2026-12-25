@@ -1490,7 +1490,8 @@ export interface SmartHomeData {
   climate: HomeClimate[];
   vacuums: HomeVacuum[];
   locks: (HomeDevice & { locked: boolean; state: string })[];
-  cameras: HomeDevice[];
+  /** `live`: the webcam on the box, which has real video; any other camera gives single frames. */
+  cameras: (HomeDevice & { live?: boolean })[];
   scenes: { id: string; name: string }[];
   sensors: (HomeDevice & { kind: "temperature" | "humidity"; value: number; unit: string | null })[];
   openings: (HomeDevice & { open: boolean })[];

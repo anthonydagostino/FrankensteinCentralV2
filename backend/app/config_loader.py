@@ -284,6 +284,7 @@ class SmartHomeConfig(StrictModel):
     views: list[CameraView] = []
     hide: list[str] = []
     show_switches: list[str] = []
+    webcam: str | None = None  # the camera whose video go2rtc on this machine has
 
 
 # --------------------------------------------------------------------------

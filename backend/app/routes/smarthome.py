@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from ..auth import require_read, require_write
@@ -16,6 +18,7 @@ from ..cache import make_envelope
 from ..deps import get_state
 from ..integrations.base import FIXTURES, TokenRejected, describe_error
 from ..integrations.home_assistant import HomeAssistantIntegration
+from ..services.live_video import webcam
 from ..services.smarthome import setup_view
 from ..state import AppState
 from ..util import iso, utcnow
@@ -82,3 +85,24 @@ async def camera(
     except (httpx.HTTPError, ConnectionError, TokenRejected) as exc:
         raise HTTPException(status_code=502, detail=describe_error(exc, "Home Assistant")) from exc
     return Response(content=content, media_type=kind)
+
+
+@router.get("/camera/{entity_id}/live", dependencies=[Depends(require_write)])
+async def live(entity_id: str, state: AppState = Depends(get_state)) -> StreamingResponse:
+    """The webcam's video, for as long as the page reads it. Other cameras answer 404 and the page asks for single frames."""
+    home = state.cache.data("smarthome") or {}
+    if not any(c["id"] == entity_id and c.get("live") for c in home.get("cameras") or []):
+        raise HTTPException(status_code=404, detail="No live video for this camera")
+    frames = webcam(state.settings.camera_socket)
+    try:
+        first = await anext(frames)
+    except (httpx.HTTPError, ConnectionError, StopAsyncIteration) as exc:
+        raise HTTPException(status_code=502, detail="The webcam gave no picture") from exc
+
+    async def body() -> AsyncGenerator[bytes]:
+        async with aclosing(frames):
+            yield first
+            async for frame in frames:
+                yield frame
+
+    return StreamingResponse(body(), media_type="application/octet-stream")

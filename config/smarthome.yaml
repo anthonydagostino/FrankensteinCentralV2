@@ -29,5 +29,9 @@ views:
   - { name: Window, zoom: [0.05, 0.05, 0.5] }
   - { name: Thermostat, zoom: [0.68, 0.24, 0.25] }
 
+# The camera, by its name in Home Assistant, that is the USB webcam on this machine: it shows as smooth live video.
+# Any other camera shows a new picture every two seconds.
+webcam: Room
+
 hide: []             # entity ids to leave off the page; * works, for example "light.*_indicator"
 show_switches: []    # switches are shown only when Home Assistant marks them as an outlet or a switch; add others here

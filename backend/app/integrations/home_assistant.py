@@ -89,7 +89,11 @@ class HomeAssistantIntegration(BaseIntegration):
             # rooms need an administrator's token; without one the devices still show, just not grouped
             rooms = await request(client, "POST", "/api/template", service=SERVICE, retries=0, raise_on_auth=False, json={"template": ROOMS_TEMPLATE})
         areas = parse_rooms(rooms.text) if rooms.status_code == 200 else {}
-        return {**build_home(resp.json(), areas, self.home), "sample": False, "url": self.settings.homeassistant_public_url or None}
+        home = build_home(resp.json(), areas, self.home)
+        there = self.settings.camera_socket.is_socket()
+        for camera in home["cameras"]:
+            camera["live"] = there and self.home.webcam is not None and camera["name"].casefold() == self.home.webcam.casefold()
+        return {**home, "sample": False, "url": self.settings.homeassistant_public_url or None}
 
     def mock(self) -> dict[str, Any]:
         return self.sample.view()

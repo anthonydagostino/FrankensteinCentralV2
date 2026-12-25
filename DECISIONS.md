@@ -201,3 +201,9 @@ One line per choice the spec left open, in the order they were made.
 - `camera.sh` picks the webcam by its `/dev/v4l/by-id` name, because `/dev/video0` can point at another device after a reboot, and it only reports success once a real picture came out.
 - The choice is saved in `deploy/home-assistant/.env` (not in git) with `COMPOSE_PROFILES=camera`, so later compose commands there keep the camera.
 - A camera in another room goes through Home Assistant like everything else. A Wi-Fi camera with its own integration is the first suggestion; a webcam on another computer works but is one more machine to look after, and its go2rtc must have a login because it answers the network.
+
+## Live video from the webcam (2.33.0)
+- The first camera panel asked Home Assistant for a still every two seconds, and each still woke the webcam again, so Anthony saw about one frame every five seconds. The webcam now shows as video at its own 15 frames a second.
+- go2rtc has no login and stays off the network. It leaves a socket file in `data/camera`, which both containers can see, so no port is opened and no second password exists. Only its two picture paths answer.
+- The webcam's own JPEG frames are passed on untouched, which costs almost no processor. They go through the dashboard, so the session, the kiosk rule and Tailscale work as for everything else. About 1 to 2 MB a second while watching; a slow connection skips frames instead of falling behind, and a hidden tab stops the video and the webcam.
+- The page reads the frames itself instead of using an image stream, so it knows when they stop and says so rather than showing a frozen picture as live. If the video does not start it goes back to single frames.

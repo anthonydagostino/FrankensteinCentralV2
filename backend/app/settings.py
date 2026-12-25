@@ -182,6 +182,11 @@ class Settings(BaseSettings):
     def db_path(self) -> Path:
         return self.data_dir / "frankenstein.db"
 
+    @property
+    def camera_socket(self) -> Path:
+        """Where go2rtc (deploy/home-assistant) leaves the webcam's live video."""
+        return self.data_dir / "camera" / "go2rtc.sock"
+
     def env_value(self, name: str) -> str:
         """Read an arbitrary env var (used for calendar feeds, link tiles, probes)."""
         return os.environ.get(name, "") or ""

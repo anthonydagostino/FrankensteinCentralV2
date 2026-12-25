@@ -6,4 +6,5 @@ import uvicorn
 
 if __name__ == "__main__":
     port = int(os.environ.get("APP_PORT", "8000"))
-    uvicorn.run("app.main:app", host="0.0.0.0", port=port, log_level="info")
+    # an open live picture never ends by itself, so a restart waits five seconds for it and no longer
+    uvicorn.run("app.main:app", host="0.0.0.0", port=port, log_level="info", timeout_graceful_shutdown=5)
