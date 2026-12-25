@@ -14,6 +14,7 @@ from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
 from .plans import PACK_WINDOW_DAYS
 from .scale import scale_insights
+from .tasks import reminder
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 MAX_ITEMS = 6
@@ -63,9 +64,18 @@ def build_attention(
     fitness_settings: FitnessSettings | None = None,
     cashback: dict[str, Any] | None = None,
     trip: dict[str, Any] | None = None,
+    tasks: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
+
+    # Tasks that are late or due today, as one chip. A "got it" lasts for the day and for these tasks: the next day, or
+    # one more task coming due, brings the reminder back.
+    due = reminder(tasks or [])
+    if due:
+        chip = _item("warning", "list-todo", due["title"], due["detail"], "/tasks", "tasks", None)
+        chip["id"] = item_id("tasks", f"{now.astimezone(_local_tz()).date()}|{due['ids']}")
+        items.append(chip)
 
     # A planned trip leaving within two days with things still to pack
     if trip and trip.get("status") == "upcoming" and int(trip.get("days_until") or 99) <= PACK_WINDOW_DAYS:

@@ -46,7 +46,7 @@ These happen only when you ask for them:
 | Restarting a container | Docker, only if restarts are turned on (they are off by default) |
 | Connecting Oura or Withings | Their sign-in page, once |
 
-The bucket list, places visited, settings and benefit corrections are yours rather than a service's, so they live in the dashboard's own database.
+Your tasks, the bucket list, places visited, settings and benefit corrections are yours rather than a service's, so they live in the dashboard's own database.
 
 </details>
 
@@ -256,7 +256,7 @@ flowchart LR
     STR["🚫 Anyone else"]:::bad
 
     ALL["<b>Everything</b><br/>view, edit, chat, settings"]:::work
-    READ["<b>View</b>, plus check off the<br/>bucket list and dim the screen"]:::work
+    READ["<b>View</b>, plus move tasks, check off the<br/>bucket list, and dim the screen"]:::work
     LOC["<b>Only</b> report arriving at<br/>or leaving a named place"]:::work
     LOGIN["Sign-in page"]:::ops
 
@@ -290,10 +290,11 @@ flowchart TB
         direction TB
         WBrief["Brief"]:::ops
         WAttention["Attention"]:::ops
+        WTasks["Tasks"]:::ops
         WCalendar["Calendar"]:::ops
         WWeather["Weather"]:::ops
         WSubway["Subway"]:::ops
-        WBrief ~~~ WAttention ~~~ WCalendar ~~~ WWeather ~~~ WSubway
+        WBrief ~~~ WAttention ~~~ WTasks ~~~ WCalendar ~~~ WWeather ~~~ WSubway
     end
     DASH --> TODAY
     subgraph MONEY["💵 Money"]
@@ -335,6 +336,7 @@ flowchart TB
     click DASH href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/pages/Dashboard.tsx" "Open Dashboard.tsx" _blank
     click WBrief href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Brief.tsx" "Open Brief.tsx" _blank
     click WAttention href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Attention.tsx" "Open Attention.tsx" _blank
+    click WTasks href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Tasks.tsx" "Open Tasks.tsx" _blank
     click WCalendar href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Calendar.tsx" "Open Calendar.tsx" _blank
     click WWeather href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Weather.tsx" "Open Weather.tsx" _blank
     click WSubway href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/frontend/src/widgets/Subway.tsx" "Open Subway.tsx" _blank

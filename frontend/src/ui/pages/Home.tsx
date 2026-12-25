@@ -1,4 +1,4 @@
-import { BedDouble, CalendarClock, CloudSun, Dumbbell, Plane, Scale, TrainFront, Wallet } from "lucide-react";
+import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PublicConfig } from "../../api/types";
@@ -15,6 +15,7 @@ import {
   usePlans,
   useProbes,
   useSubway,
+  useTasks,
   useTraining,
   useTransit,
   useVault,
@@ -22,6 +23,7 @@ import {
   useWithings,
 } from "../../api/hooks";
 import { MODE_LABEL } from "../../lib/modes";
+import { tasksLine } from "../../lib/tasks";
 import { useNow } from "../../lib/useNow";
 import { Money } from "../../components/Money";
 import { SectionTitle } from "../components/Bits";
@@ -58,6 +60,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const subway = useSubway();
   const benefits = useBenefitsSummary();
   const plans = usePlans();
+  const tasks = useTasks();
   const containers = useContainers();
   const vault = useVault();
   const probes = useProbes();
@@ -111,6 +114,10 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const sleepRead = readEnvelope(oura, { now, empty: !sleep });
   const trainsRead = readEnvelope(transit, { now, empty: !trains });
   const wxRead = readEnvelope(weather, { now, empty: !wx?.current });
+
+  const todo = tasks.data?.data;
+  const nextTask = todo?.tasks.find((t) => t.status !== "done" && t.due_label);
+  const tasksRead = readEnvelope(tasks, { now });
 
   const coming = comingUp(fin, benefits.data?.data, trip);
 
@@ -200,6 +207,29 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
         answer={wxGlance?.answer}
         context={wxGlance?.context}
         chart={wxGlance ? <Bars area="schedule" label={wxGlance.chartLabel} unit="°" points={wxGlance.hours} height={64} /> : undefined}
+      />
+    ),
+    !hidden.has("tasks") && (
+      <Tile
+        key="tasks"
+        title="Tasks"
+        area="schedule"
+        icon={ListTodo}
+        state={raise(tasksRead.state, todo?.overdue ? "warning" : null)}
+        problem={tasksRead.problem}
+        updatedAt={tasksRead.updatedAt}
+        now={now}
+        to="/tasks"
+        span={4}
+        className="col-span-2"
+        answer={todo ? (todo.open === 0 ? "Nothing to do" : `${todo.open} to do`) : undefined}
+        context={
+          todo
+            ? nextTask
+              ? `${nextTask.title}: ${nextTask.due_label}${todo.overdue + todo.due_today > 1 ? `. ${tasksLine(todo)} in all` : ""}.`
+              : "Tap to add something with a due date."
+            : undefined
+        }
       />
     ),
     !hidden.has("withings") && (

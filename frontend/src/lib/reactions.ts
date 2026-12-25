@@ -38,7 +38,7 @@ export function missingText(reaction: ModeReaction | undefined): string | null {
 
 /** The tiles each dashboard section holds, so a section can be hidden when the mode hides all of them. */
 export const SECTION_TILES: Record<SectionKey, string[]> = {
-  today: ["attention", "brief", "calendar", "weather", "subway"],
+  today: ["attention", "brief", "tasks", "calendar", "weather", "subway"],
   money: ["finance", "recurring", "cards", "benefits", "salary"],
   body: ["training", "fitness", "oura", "withings"],
   life: ["trip", "globe", "plex", "bucket"],

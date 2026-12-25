@@ -50,6 +50,7 @@ from .routes import oura as oura_routes
 from .routes import plans as plans_routes
 from .routes import salary as salary_routes
 from .routes import smarthome as smarthome_routes
+from .routes import tasks as tasks_routes
 from .routes import trips as trips_routes
 from .routes import withings as withings_routes
 from .settings import Settings, get_settings
@@ -147,6 +148,7 @@ for _routes in (
     finance_routes,
     benefits_routes,
     bucket_routes,
+    tasks_routes,
     trips_routes,
     plans_routes,
     homelab_routes,

@@ -1,4 +1,4 @@
-import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay } from "lucide-react";
+import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay, ListTodo } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { PrivacyToggle } from "./PrivacyToggle";
@@ -49,9 +49,17 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
         )}
         <ModeBadge readOnly={readOnly} />
         {!wide && (
-          <nav className="scrollbar-thin order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto sm:order-none sm:ml-4 sm:w-auto" aria-label="Pages">
+          <nav
+            className="scrollbar-thin order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap sm:order-none sm:ml-4 sm:w-auto"
+            aria-label="Pages"
+          >
             <NavLink to="/" end className={nav} onClick={() => writeViewMode("full")}>
               Dashboard
+            </NavLink>
+            <NavLink to="/tasks" className={nav}>
+              <span className="inline-flex items-center gap-1">
+                <ListTodo size={14} /> Tasks
+              </span>
             </NavLink>
             <NavLink to="/benefits" className={nav}>
               <span className="inline-flex items-center gap-1">

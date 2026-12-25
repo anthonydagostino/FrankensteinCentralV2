@@ -540,6 +540,7 @@ class World:
     money: MoneyFacts | None
     cashback: CashbackFacts | None
     trip: TripFacts | None
+    tasks: list[dict[str, Any]]  # open tasks as services/tasks.py lists them, soonest first
     attention: list[dict[str, Any]]
     workout_hint: str = "normal"  # from the life mode's reactions row
     mode: str = "HOME"  # the life mode itself, for rules that depend on where you are
@@ -582,6 +583,7 @@ def build_world(
     mode: str = "HOME",
     cashback: dict[str, Any] | None = None,
     trip: dict[str, Any] | None = None,
+    tasks: list[dict[str, Any]] | None = None,
 ) -> World:
     tz = local_tz()
     now_local = now.astimezone(tz)
@@ -609,6 +611,7 @@ def build_world(
         money=money_facts(finance, benefits),
         cashback=cashback_facts(cashback, today),
         trip=trip_facts(trip),
+        tasks=list(tasks or []),
         attention=list(attention),
         workout_hint=workout_hint,
         mode=mode,

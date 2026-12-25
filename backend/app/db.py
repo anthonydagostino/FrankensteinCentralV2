@@ -57,6 +57,21 @@ CREATE TABLE IF NOT EXISTS balance_snapshots (
   include INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (date, account_id)
 );
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  priority TEXT NOT NULL DEFAULT 'medium',
+  status TEXT NOT NULL DEFAULT 'todo',
+  due_date TEXT,
+  due_time TEXT,
+  category TEXT,
+  repeat TEXT,
+  repeat_day INTEGER,
+  next_id INTEGER,
+  created_at TEXT NOT NULL,
+  done_at TEXT
+);
 CREATE TABLE IF NOT EXISTS bucket_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
