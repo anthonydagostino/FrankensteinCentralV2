@@ -15,7 +15,7 @@ from .auth import password_configured
 from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig
 from .db import Database
-from .integrations.firefly import set_recurrence_active, trigger_importer
+from .integrations.firefly import create_piggy_bank, set_recurrence_active, trigger_importer
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
 from .services.attention import build_attention, without_dismissed
@@ -392,6 +392,52 @@ class AppState:
             return
         await set_recurrence_active(self.settings, recurrence_id, active)
         self.scheduler.trigger("firefly")
+
+    # ---- Savings goals (Firefly piggy banks)
+    def goals(self) -> list[dict[str, Any]]:
+        """Firefly's piggy banks. In mock mode a goal added from the page is kept locally so the form works."""
+        data = self.firefly_data() or {}
+        rows = [dict(g) for g in data.get("piggy_banks") or []]
+        integration = self.integrations.get("firefly")
+        if integration is not None and integration.is_mocked():
+            rows.extend(self.db.get_json("goals_local", list) or [])
+        return rows
+
+    def goal_accounts(self) -> list[dict[str, Any]]:
+        """Asset accounts a goal can live on (savings first), never a card."""
+        data = self.firefly_data() or {}
+        rows = [a for a in data.get("accounts") or [] if a.get("type") == "asset" and a.get("role") != "ccAsset"]
+        rows.sort(key=lambda a: (a.get("role") != "savingAsset", str(a.get("name") or "").lower()))
+        return [{"id": a["id"], "name": a["name"], "role": a.get("role")} for a in rows]
+
+    async def add_goal(self, name: str, target: str, account_id: str, target_date: str | None, notes: str) -> dict[str, Any]:
+        account = next((a for a in self.goal_accounts() if a["id"] == account_id), None)
+        if account is None:
+            raise ValueError("a goal lives on a checking or savings account")
+        integration = self.integrations.get("firefly")
+        if integration is not None and integration.is_mocked():
+            rows = self.db.get_json("goals_local", list) or []
+            goal = {
+                "id": f"local-{len(rows) + 1}",
+                "name": name,
+                "account_id": account_id,
+                "account_name": account["name"],
+                "target": target,
+                "saved": "0.00",
+                "left": target,
+                "pct": 0.0,
+                "this_month": "0.00",
+                "start_date": local_now().date().isoformat(),
+                "target_date": target_date,
+                "notes": notes,
+                "order": 99,
+            }
+            rows.append(goal)
+            self.db.set_setting("goals_local", json.dumps(rows))
+            return goal
+        new_id = await create_piggy_bank(self.settings, name, account_id, target, target_date, notes)
+        self.scheduler.trigger("firefly")
+        return {"id": new_id, "name": name, "account_id": account_id, "account_name": account["name"], "target": target}
 
     # ---- Discover 5% calendar
     def cashback_activated(self) -> dict[str, Any]:
