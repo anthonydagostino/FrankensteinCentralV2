@@ -223,3 +223,7 @@ One line per choice the spec left open, in the order they were made.
 - Anthony's rule for the cash position: Santander pays the cards as far as it reaches. With $50 in checking and $100 on the cards, checking reads $0 and the cards keep $50. The summary's `cash` block adds `checking_left` (floored at zero) and `cards_after_checking` (what stays on the cards); `checking_after_cards` keeps the signed figure, which is still what "left to spend" shows, red when the cards win.
 - The cash card shows "<checking> after the cards $0.00" and "Still on the cards" in red; the tiles say "Santander goes to $0 against the cards; $X stays on them until the next paycheck."
 
+## A dedupe script for repeated imports (2.37.0)
+- The live Firefly carries the same purchase two or three times in the card accounts, which is why the card balances drifted thousands away from the bank. The cause is on the import side (more than one trigger runs the SimpleFIN import and the saved configuration does not catch duplicates between runs), so the fix is a one-off cleanup rather than dashboard logic: `scripts/firefly-dedupe.py` finds single-split transactions with the same account, day, amount, description and other side, keeps the oldest and deletes the rest, dry run by default. It runs on the box with the standard library only, reads `FIREFLY_URL` and `FIREFLY_TOKEN` from `.env`, and never prints the token.
+- The dashboard does not hide repeats itself: a hidden copy would make the dashboard disagree with Firefly, and the honest fix is in the ledger.
+
