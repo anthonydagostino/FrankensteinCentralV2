@@ -174,6 +174,10 @@ export interface CashPosition {
   from_savings: string;
   cards_on_checking: string;
   checking_after_cards: string | null;
+  /** checking after the cards, floored at zero: it is emptied into them as far as it reaches */
+  checking_left: string | null;
+  /** what the cards still carry once checking is used up */
+  cards_after_checking: string | null;
   savings_after: string | null;
   marks: SavingsMark[];
   open_marks: number;
