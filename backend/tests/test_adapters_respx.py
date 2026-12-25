@@ -67,11 +67,21 @@ async def test_firefly_pagination_and_flatten():
     respx.get("http://firefly:8080/api/v1/recurrences").mock(
         return_value=httpx.Response(200, json={**fx["recurrences"], "meta": {"pagination": {"total_pages": 1}}})
     )
+    respx.get("http://firefly:8080/api/v1/piggy-banks").mock(
+        return_value=httpx.Response(200, json={**fx["piggy_banks"], "meta": {"pagination": {"total_pages": 1}}})
+    )
+    respx.get(url__regex=r"http://firefly:8080/api/v1/piggy-banks/(?P<pid>\d+)/events").mock(
+        side_effect=lambda _request, pid: httpx.Response(200, json={"data": fx["piggy_bank_events"].get(pid, []), "meta": {"pagination": {"total_pages": 1}}})
+    )
 
     data = await FireflyIntegration(settings(), get_dashboard_config()).fetch()
     assert len(data["transactions"]) == len(groups)
     assert [r["title"] for r in data["recurrences"]] == ["DoD paycheck", "Fidelity investment", "Marcus savings"]
     assert data["recurrences"][0]["active"] and data["recurrences"][0]["amount"] == "2310.44" and data["recurrences"][0]["frequency"] == "weekly"
+    goals = data["piggy_banks"]
+    assert [g["name"] for g in goals] == ["Emergency fund", "Travel fund", "Learning fund"]
+    assert goals[0]["saved"] == "4200.00" and goals[0]["target"] == "6000.00" and goals[0]["left"] == "1800.00" and goals[0]["pct"] == 70.0
+    assert goals[0]["account_name"] == "Ally Savings" and goals[1]["target_date"] == "2027-06-01"
     assert data["about"]["version"] == "6.1.25"
     assert any(a["name"] == "Amex Platinum" for a in data["accounts"])
     assert data["summary"]["net_worth"] == "5375.03"
@@ -96,6 +106,7 @@ async def test_firefly_degraded_when_insights_fail():
     respx.get("http://firefly:8080/api/v1/budgets").mock(return_value=httpx.Response(200, json={"data": [], "meta": {"pagination": {"total_pages": 1}}}))
     respx.get("http://firefly:8080/api/v1/bills").mock(return_value=httpx.Response(200, json={"data": [], "meta": {"pagination": {"total_pages": 1}}}))
     respx.get("http://firefly:8080/api/v1/recurrences").mock(return_value=httpx.Response(200, json={"data": [], "meta": {"pagination": {"total_pages": 1}}}))
+    respx.get("http://firefly:8080/api/v1/piggy-banks").mock(return_value=httpx.Response(200, json={"data": [], "meta": {"pagination": {"total_pages": 1}}}))
     with pytest.raises(Degraded) as exc:
         await FireflyIntegration(settings(), get_dashboard_config()).fetch()
     assert "summary" in exc.value.message and exc.value.data["accounts"]
@@ -367,6 +378,7 @@ async def test_firefly_page_cap_is_reported_as_degraded(monkeypatch):
     respx.get("http://firefly:8080/api/v1/budgets").mock(return_value=httpx.Response(200, json=empty))
     respx.get("http://firefly:8080/api/v1/bills").mock(return_value=httpx.Response(200, json=empty))
     respx.get("http://firefly:8080/api/v1/recurrences").mock(return_value=httpx.Response(200, json=empty))
+    respx.get("http://firefly:8080/api/v1/piggy-banks").mock(return_value=httpx.Response(200, json=empty))
     with pytest.raises(Degraded) as exc:
         await FireflyIntegration(settings(), get_dashboard_config()).fetch()
     assert "truncated at 2 pages" in exc.value.message
