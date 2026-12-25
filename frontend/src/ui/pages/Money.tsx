@@ -11,6 +11,8 @@ import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
 import { Tile } from "../components/Tile";
 import { ClassicIsland } from "../components/ClassicIsland";
+import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
+import { RecurrencesCard } from "../../widgets/Recurrences";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
@@ -214,6 +216,15 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
         </section>
       )}
 
+      {fin && (
+        <ClassicIsland>
+          <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
+            <CashPositionCard cash={fin.cash} />
+            <RecurrencesCard />
+          </div>
+        </ClassicIsland>
+      )}
+
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <section aria-labelledby="bills-title" className="rounded-tile bg-surface p-4">
           <h2 id="bills-title" className="text-body font-semibold">
@@ -247,7 +258,15 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
                     <ul className="divide-y divide-raised">
                       {fin.accounts[group].map((a) => (
                         <li key={a.id} className="flex min-h-[40px] items-center justify-between gap-3 py-1 text-body">
-                          <span className="text-txt">{a.name}</span>
+                          <span className="text-txt">
+                            {a.name}
+                            {fin.cash.checking?.id === a.id && fin.cash.checking_after_cards !== null && (
+                              <span className="ml-2 text-small text-txt2">
+                                after cards{" "}
+                                <Money value={fin.cash.checking_after_cards} whole className={Number(fin.cash.checking_after_cards) < 0 ? "text-urgent" : ""} />
+                              </span>
+                            )}
+                          </span>
                           <Money value={a.owed ?? a.balance} whole className="text-txt2" />
                         </li>
                       ))}
@@ -329,6 +348,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
               <span className="w-14 shrink-0 text-small text-txt2">{t.date.slice(5)}</span>
               <span className="min-w-0 flex-1 truncate text-txt">{sentence(t.description)}</span>
               <Money value={t.amount} sign className={t.sign > 0 ? "text-money" : "text-txt"} />
+              <PaidFromButton row={t} savings={fin?.cash.savings ?? null} compact />
             </li>
           ))}
         </ul>

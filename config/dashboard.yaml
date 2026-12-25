@@ -33,6 +33,8 @@ finance:
   kiosk_hide_amounts: true           # amounts blurred on kiosk unless toggled
   stale_after_hours: 48              # warn when newest imported transaction is older
   net_worth_include_types: [asset, liabilities]
+  checking_match: "(?i)santander"    # pays every card; "after cards" may go negative, the next paycheck covers it
+  savings_match: "(?i)marcus"        # never counted against the cards unless a purchase is marked "from Marcus"
 
 cards:
   - id: amex_platinum
