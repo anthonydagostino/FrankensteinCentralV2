@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import heapq
+import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -90,13 +91,25 @@ def card_account_ids(accounts: list[dict[str, Any]]) -> set[str]:
     return {a["id"] for a in accounts if is_card_account(a)}
 
 
+# A card payment that the bank feed books as a deposit onto the card (the paying account is not fed, so Firefly
+# gives it a revenue account): the statement wording of Amex, Discover, Chase and Capital One, and the generic forms.
+CARD_PAYMENT_RX = re.compile(
+    r"(?i)payment\s*-\s*thank\s*you|thank\s*you.*payment|auto\s*pay|e-?payment|online\s*payment|mobile\s*pmt|directpay|payment\s+received"
+)
+
+
+def is_card_payment(t: dict[str, Any], cards: set[str]) -> bool:
+    """A payment onto a card arriving as a deposit: money moved from a bank account, never a refund or income."""
+    return t.get("type") == "deposit" and str(t.get("destination_id")) in cards and bool(CARD_PAYMENT_RX.search(t.get("description") or ""))
+
+
 def spend_sign(t: dict[str, Any], cards: set[str]) -> int:
     """What a row does to spending: a withdrawal adds, money coming back onto a card (a refund or a statement
-    credit, a deposit whose destination is a card) subtracts, and everything else (transfers, paychecks) is zero.
-    So a $10 charge followed by a $10 refund is $0 spent, not $10."""
+    credit, a deposit whose destination is a card) subtracts, and everything else (transfers, paychecks, card
+    payments) is zero. So a $10 charge followed by a $10 refund is $0 spent, not $10."""
     if t.get("type") == "withdrawal":
         return 1
-    if t.get("type") == "deposit" and str(t.get("destination_id")) in cards:
+    if t.get("type") == "deposit" and str(t.get("destination_id")) in cards and not is_card_payment(t, cards):
         return -1
     return 0
 

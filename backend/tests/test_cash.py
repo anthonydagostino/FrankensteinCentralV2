@@ -9,8 +9,8 @@ import pytest
 
 from app.config_loader import DashboardConfig, FinanceConfig, get_dashboard_config
 from app.services.cards import card_metrics
-from app.services.cash import card_ids, marks_view, position, resolve_cash_accounts
-from app.services.finance import build_summary, daily_spend, group_accounts, spend_between, top_categories
+from app.services.cash import card_ids, is_card_refund, marks_view, position, resolve_cash_accounts
+from app.services.finance import build_summary, daily_spend, group_accounts, is_card_payment, spend_between, top_categories
 
 from .conftest import api_client
 
@@ -134,8 +134,15 @@ def test_refunds_and_credits_net_out_of_spend_but_paychecks_and_payments_do_not(
         tx(4, "deposit", "15.99", "2026-12-09", "American Express", "4", "DIGITAL ENT CREDIT", "Statement credit"),
         tx(5, "deposit", "3000.00", "2026-12-10", "Employer", "1", "PAYROLL"),  # into checking: income, not negative spend
         tx(6, "transfer", "500.00", "2026-12-11", "1", "3", "AMEX PAYMENT"),  # a card payment: never spend
+        # the same payment the way an unfed checking account makes it arrive: a deposit onto the card from a revenue
+        # account; it is a payment, not a refund, so it must not subtract from spending either
+        tx(7, "deposit", "1000.00", "2026-12-12", "Payment", "3", "MOBILE PAYMENT - THANK YOU"),
+        tx(8, "deposit", "116.81", "2026-12-13", "Payment", "5", "INTERNET PAYMENT - THANK YOU"),
+        tx(9, "deposit", "200.00", "2026-12-14", "Payment", "4", "AUTOPAY PAYMENT"),
     ]
     assert spend_between(rows, date(2026, 12, 1), TODAY, cards) == Decimal("34.01")
+    assert [is_card_payment(r, cards) for r in rows] == [False, False, False, False, False, False, True, True, True]
+    assert not is_card_refund(rows[6], cards) and is_card_refund(rows[1], cards)
     assert spend_between(rows, date(2026, 12, 1), TODAY) == Decimal("60.00")  # without card ids nothing is netted (old behavior)
     days = {d["date"]: d["amount"] for d in daily_spend(rows, TODAY, cards=cards)}
     assert days["2026-12-05"] == "10.00" and days["2026-12-07"] == "-10.00" and days["2026-12-10"] == "0.00"
