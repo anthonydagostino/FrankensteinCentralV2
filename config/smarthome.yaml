@@ -12,7 +12,7 @@ planned:
   - kind: camera
     name: Logitech webcam
     owned: false
-    how: Plug it into the OptiPlex by USB and start the camera profile in deploy/home-assistant, then add a Generic Camera in Home Assistant.
+    how: Plug it into the OptiPlex by USB and run deploy/home-assistant/camera.sh there, then add a Generic Camera in Home Assistant with the addresses it prints.
   - kind: light
     name: Smart bulbs
     owned: false
@@ -24,7 +24,7 @@ planned:
 
 # Close-ups cut out of one camera picture, so a single webcam can watch the room, the window and the thermostat.
 #   zoom:   left edge, top edge, size, as fractions of the picture (0.5, 0, 0.5 is the top right quarter)
-#   camera: a Home Assistant camera entity; leave it out to use the first camera
+#   camera: a Home Assistant camera entity; leave it out to use the first camera (name it once there are two)
 views:
   - { name: Window, zoom: [0.05, 0.05, 0.5] }
   - { name: Thermostat, zoom: [0.68, 0.24, 0.25] }
