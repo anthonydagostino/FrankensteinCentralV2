@@ -35,6 +35,7 @@ import type {
   PlexData,
   ProbesData,
   PublicConfig,
+  RecurrenceRow,
   RecurringData,
   SalaryData,
   SalaryEntry,
@@ -121,8 +122,24 @@ export const useAttention = (location?: string) => useEnvelope<AttentionData>(["
 export const useWeather = (location?: string) => useEnvelope<WeatherData>(["weather", location], withLocation("/api/weather", location), 3 * MIN);
 export const useCalendar = (days = 7) => useEnvelope<CalendarData>(["calendar", days], `/api/calendar?days=${days}`, 2 * MIN);
 export const useFinance = () => useEnvelope<FinanceSummary>(["finance"], "/api/finance/summary", 5 * MIN);
-export const useTransactions = (limit = 15) =>
-  useEnvelope<{ transactions: TransactionRow[] }>(["transactions", limit], `/api/finance/transactions?limit=${limit}`, 5 * MIN);
+export const useTransactions = (limit = 15, q = "", cardsOnly = false) =>
+  useEnvelope<{ transactions: TransactionRow[] }>(
+    ["transactions", limit, q, cardsOnly],
+    `/api/finance/transactions?limit=${limit}${q ? `&q=${encodeURIComponent(q)}` : ""}${cardsOnly ? "&cards_only=true" : ""}`,
+    5 * MIN,
+  );
+/** Firefly's own recurring transactions, with their on/off switch. */
+export const useRecurrences = () => useEnvelope<{ recurrences: RecurrenceRow[] }>(["recurrences"], "/api/finance/recurrences", 5 * MIN);
+export function useRecurrenceActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; active: boolean }) =>
+      sendJson<{ ok: boolean; id: string; active: boolean }>(`/api/finance/recurrences/${v.id}`, "POST", { active: v.active }),
+    onSuccess: () => refresh(qc, [["recurrences"]]),
+  });
+}
+/** Mark a purchase as paid from savings (account_id), or clear the mark (null). Every money view reads the marks. */
+export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
 export const useCashback = () => useEnvelope<CashbackData>(["cashback"], "/api/cashback", 15 * MIN);

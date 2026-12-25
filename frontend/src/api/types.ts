@@ -143,6 +143,7 @@ export interface FinanceSummary {
   budgets: { id: string; name: string; limit: string; spent: string; pct: number | null; level: "ok" | "warn" | "over" }[];
   bills: { id: string; name: string; amount: string; due: string; days: number; paid: boolean }[];
   accounts: { assets: AccountRow[]; credit_cards: AccountRow[]; liabilities: AccountRow[] };
+  cash: CashPosition;
   freshness: {
     newest_transaction: string | null;
     hours_since: number | null;
@@ -152,6 +153,49 @@ export interface FinanceSummary {
   };
   links: Record<string, string>;
   privacy_default: boolean;
+}
+/** A purchase marked as paid from savings: open until the matching transfer out of savings lands in Firefly. */
+export interface SavingsMark {
+  journal_id: number;
+  known: boolean;
+  description: string;
+  amount: string | null;
+  date: string | null;
+  account: string | null;
+  settled: boolean | null;
+  settled_on?: string | null;
+}
+/** The cards are paid from checking, never from savings: "checking after cards" may go negative and the next paycheck covers it. */
+export interface CashPosition {
+  checking: { id: string; name: string; balance: string } | null;
+  savings: { id: string; name: string; balance: string } | null;
+  cards: { id: string; name: string; owed: string }[];
+  cards_owed: string;
+  from_savings: string;
+  cards_on_checking: string;
+  checking_after_cards: string | null;
+  savings_after: string | null;
+  marks: SavingsMark[];
+  open_marks: number;
+  words: string;
+  as_of: string;
+}
+/** One of Firefly's own recurring transactions (it creates the rows itself on the schedule). */
+export interface RecurrenceRow {
+  id: string;
+  title: string;
+  description: string;
+  type: string;
+  active: boolean;
+  amount: string;
+  source_name: string;
+  destination_name: string;
+  frequency: string;
+  first_date: string | null;
+  latest_date: string | null;
+  repeat_until: string | null;
+  next_date: string | null;
+  notes: string;
 }
 export interface NetWorthPoint {
   date: string;
@@ -180,6 +224,7 @@ export interface TransactionRow {
   counterparty: string | null;
   category: string | null;
   url: string | null;
+  paid_from?: { account_id: string; account: string } | null;
 }
 
 // ---- cards
@@ -195,6 +240,7 @@ export interface CardData {
   credit_limit?: string | null;
   spend_month?: string;
   spend_30d?: string;
+  back_month?: string;
   largest_purchase?: { description: string; amount: string; date: string } | null;
   last_credit?: { description: string; amount: string; date: string; benefit_id: string | null } | null;
   captured_ytd?: string;

@@ -40,6 +40,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+CREATE TABLE IF NOT EXISTS spend_sources (
+  journal_id INTEGER PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  description TEXT,
+  amount TEXT,
+  date TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS balance_snapshots (
   date TEXT NOT NULL,
   account_id TEXT NOT NULL,

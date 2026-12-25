@@ -176,6 +176,38 @@ def normalize_bills(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def normalize_recurrences(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Firefly's recurring transactions (the ones it creates by itself on a schedule), active or not, with their
+    first split's amount and accounts so the dashboard can say what each one does."""
+    out = []
+    for r in raw:
+        a = r.get("attributes", {}) or {}
+        splits = a.get("transactions") or []
+        first = splits[0] if splits else {}
+        reps = a.get("repetitions") or []
+        rep0 = reps[0] if reps else {}
+        out.append(
+            {
+                "id": str(r.get("id")),
+                "title": a.get("title") or "",
+                "description": first.get("description") or "",
+                "type": a.get("type") or first.get("type") or "",
+                "active": a.get("active") is not False,
+                "amount": _money_str(first.get("amount")),
+                "source_name": first.get("source_name") or "",
+                "destination_name": first.get("destination_name") or "",
+                "frequency": rep0.get("type") or "",
+                "first_date": (a.get("first_date") or "")[:10] or None,
+                "latest_date": (a.get("latest_date") or "")[:10] or None,
+                "repeat_until": (a.get("repeat_until") or "")[:10] or None,
+                "next_date": ((rep0.get("occurrences") or [None])[0] or "")[:10] or None,
+                "notes": a.get("notes") or "",
+            }
+        )
+    out.sort(key=lambda r: (not r["active"], str(r["title"]).lower()))
+    return out
+
+
 def window_start(today: date) -> date:
     """Transactions window start: Jan 1 of the current year minus 60 days (spec 8.5.5).
 
@@ -282,6 +314,9 @@ class FireflyIntegration(BaseIntegration):
             async def bills() -> list[dict[str, Any]]:
                 return normalize_bills(await ff.paged("/bills", start=today.isoformat(), end=(today + timedelta(days=14)).isoformat()))
 
+            async def recurrences() -> list[dict[str, Any]]:
+                return normalize_recurrences(await ff.paged("/recurrences"))
+
             # accounts and transactions must load; the rest is optional and noted when it fails. FireflyClient limits
             # how many requests run at once, so everything can be started here.
             optional: list[tuple[str, Any, Any]] = [
@@ -290,6 +325,7 @@ class FireflyIntegration(BaseIntegration):
                 ("merchants", insight("expense"), []),
                 ("budgets", budgets(), []),
                 ("bills", bills(), []),
+                ("recurrences", recurrences(), []),
             ]
             assets, liabilities, rows, *parts = await together(
                 [
@@ -333,6 +369,10 @@ class FireflyIntegration(BaseIntegration):
         bills = normalize_bills(fx["bills"]["data"])
         for b in bills:
             b["next_expected"] = _shift(b["next_expected"])
+        recurrences = normalize_recurrences((fx.get("recurrences") or {}).get("data") or [])
+        for r in recurrences:
+            for key in ("first_date", "latest_date", "next_date"):
+                r[key] = _shift(r[key])
         return {
             "about": {"version": fx["about"]["data"]["version"]},
             "accounts": accounts,
@@ -343,6 +383,7 @@ class FireflyIntegration(BaseIntegration):
             "merchants": normalize_insight(fx["insight_expense"]),
             "budgets": normalize_budgets(fx["budgets"]["data"], {str(b["id"]): fx["budget_limits"].get(str(b["id"]), []) for b in fx["budgets"]["data"]}),
             "bills": bills,
+            "recurrences": recurrences,
             "fetched_date": today.isoformat(),
         }
 
@@ -377,6 +418,16 @@ async def trigger_importer(settings: Settings) -> dict[str, Any]:
             resp = await client.post(f"{base}/autoimport", params=params, headers={"Accept": "application/json"})
             mode = "autoimport"
     return {"status_code": resp.status_code, "ok": resp.status_code < 400, "mode": mode, "triggered_at": iso(utcnow())}
+
+
+# --------------------------------------------------------------------------
+# Recurring transactions: switch one on or off
+# --------------------------------------------------------------------------
+async def set_recurrence_active(settings: Settings, recurrence_id: str, active: bool) -> None:
+    """PUT the recurrence's active flag. Firefly stops creating its transactions from then on; the ones it already
+    created stay in the ledger."""
+    async with firefly_client(settings) as ff:
+        await ff.send("PUT", f"/recurrences/{recurrence_id}", {"active": active})
 
 
 # --------------------------------------------------------------------------
