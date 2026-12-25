@@ -10,13 +10,29 @@ import { formatDateOnly } from "../lib/format";
 const BTN =
   "inline-flex h-10 items-center gap-1 rounded-lg border border-ink-700 px-3 text-xs text-ink-300 hover:border-accent/50 hover:text-ink-100 disabled:opacity-50";
 
-/** "From Marcus" on one purchase: marks it as paid from savings, or clears the mark. Beats once on press. */
-export function PaidFromButton({ row, savings, compact = false }: { row: TransactionRow; savings: { id: string; name: string } | null; compact?: boolean }) {
+// the same button placed straight on the new interface's surface, where the classic grays would vanish in the light theme
+const BTN_THEMED = "inline-flex h-9 items-center gap-1 rounded-lg border px-2 text-xs hover:text-txt disabled:opacity-50";
+
+/** "From Marcus" on one purchase: marks it as paid from savings, or clears the mark. Beats once on press. `themed` follows the light or dark theme. */
+export function PaidFromButton({
+  row,
+  savings,
+  compact = false,
+  themed = false,
+}: {
+  row: TransactionRow;
+  savings: { id: string; name: string } | null;
+  compact?: boolean;
+  themed?: boolean;
+}) {
   const send = usePaidFrom();
   const [pulsed, setPulsed] = useState(false);
   if (!savings || row.type !== "withdrawal") return null;
   const marked = !!row.paid_from;
   const short = savings.name.split(" ")[0];
+  const look = themed
+    ? `${BTN_THEMED} ${marked ? "border-money text-money" : "border-control text-txt2"}`
+    : `${BTN} ${compact ? "h-9 px-2" : ""} ${marked ? "border-accent/60 text-accent" : ""}`;
   return (
     <button
       type="button"
@@ -30,7 +46,7 @@ export function PaidFromButton({ row, savings, compact = false }: { row: Transac
         setPulsed(true);
         send.mutate({ journal_id: row.journal_id, account_id: marked ? null : savings.id });
       }}
-      className={`${BTN} ${compact ? "h-9 px-2" : ""} ${marked ? "border-accent/60 text-accent" : ""} ${pulsed ? "confirm-pulse" : ""}`}
+      className={`${look} ${pulsed ? "confirm-pulse" : ""}`}
     >
       {marked ? <Check size={12} className="icon-in" key="on" /> : <PiggyBank size={12} className="icon-in" key="off" />}
       {marked ? `From ${short}` : compact ? short : `From ${short}`}

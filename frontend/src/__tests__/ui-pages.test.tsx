@@ -465,6 +465,8 @@ describe("new interface", () => {
     // the glance line under net worth is not on this page, but the mark button is: only purchases get one
     const txs = screen.getByRole("heading", { name: "Latest transactions" }).parentElement as HTMLElement;
     expect(within(txs).getAllByRole("button", { name: "Mark as paid from Marcus Savings" })).toHaveLength(1);
+    // theme colors, not the classic dark-only grays, so it reads on the light surface too
+    expect(within(txs).getByRole("button", { name: "Mark as paid from Marcus Savings" }).className).not.toMatch(/ink-|accent/);
     fireEvent.click(within(txs).getByRole("button", { name: "Mark as paid from Marcus Savings" }));
     const calls = (fetch as unknown as { mock: { calls: [RequestInfo | URL, RequestInit | undefined][] } }).mock.calls;
     await waitFor(() => expect(calls.some(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/paid-from"))).toBe(true));
