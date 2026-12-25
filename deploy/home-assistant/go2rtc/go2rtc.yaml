@@ -1,0 +1,11 @@
+# go2rtc has no login by default, so it answers this machine only. Do not open these ports to the network.
+app:
+  modules: [api, rtsp, exec, ffmpeg, v4l2, mjpeg]
+api:
+  listen: "127.0.0.1:1984"
+rtsp:
+  listen: "127.0.0.1:8554"
+streams:
+  room:
+    - v4l2:device?video=/dev/video0&input_format=mjpeg&video_size=1280x720&framerate=15
+    - ffmpeg:room#video=h264

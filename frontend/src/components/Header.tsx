@@ -1,4 +1,4 @@
-import { Activity, Bot, LayoutGrid, ListTodo, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay } from "lucide-react";
+import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay, ListTodo } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { PrivacyToggle } from "./PrivacyToggle";
@@ -24,7 +24,7 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
   // On a wide screen the sidebar carries the brand, the pages and the glance button, so none of them render here.
   const wide = useWide();
   const nav = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-2 py-1 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-200 ${isActive ? "bg-ink-800 text-ink-200" : ""}`;
+    `shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-200 ${isActive ? "bg-ink-800 text-ink-200" : ""}`;
   return (
     <header className="sticky top-0 z-30 border-b border-ink-700/60 bg-ink-950/85 backdrop-blur">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
@@ -69,6 +69,11 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
             <NavLink to="/fitness" className={nav}>
               <span className="inline-flex items-center gap-1">
                 <Activity size={14} /> Fitness
+              </span>
+            </NavLink>
+            <NavLink to="/smart-home" className={nav}>
+              <span className="inline-flex items-center gap-1">
+                <House size={14} /> Smart home
               </span>
             </NavLink>
             {!readOnly && (

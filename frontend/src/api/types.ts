@@ -1436,3 +1436,93 @@ export interface ModeData {
   manual_only: ModeName[];
   settings: ModeSettings;
 }
+
+// ---- the Smart home page (Home Assistant)
+export interface HomeDevice {
+  id: string;
+  name: string;
+  room: string | null;
+  available: boolean;
+  changed: string | null;
+}
+export interface HomeLight extends HomeDevice {
+  on: boolean;
+  dimmable: boolean;
+  /** 1 to 100, or null when the light is off or does not say. */
+  brightness: number | null;
+}
+export interface HomeSwitch extends HomeDevice {
+  on: boolean;
+}
+export interface HomeClimate extends HomeDevice {
+  mode: string;
+  modes: string[];
+  action: string | null;
+  current: number | null;
+  target: number | null;
+  low: number | null;
+  high: number | null;
+  min: number | null;
+  max: number | null;
+  step: number;
+  humidity: number | null;
+}
+export type VacuumState = "cleaning" | "docked" | "idle" | "paused" | "returning" | "error";
+export interface HomeVacuum extends HomeDevice {
+  state: VacuumState;
+  battery: number | null;
+  progress: number | null;
+  last_clean: string | null;
+  error: string | null;
+}
+export interface HomeActivity {
+  id: string;
+  kind: string;
+  text: string;
+  at: string;
+}
+export interface SmartHomeData {
+  /** True when the devices are made up (mock mode or the preview). */
+  sample: boolean;
+  url: string | null;
+  lights: HomeLight[];
+  switches: HomeSwitch[];
+  climate: HomeClimate[];
+  vacuums: HomeVacuum[];
+  locks: (HomeDevice & { locked: boolean; state: string })[];
+  cameras: HomeDevice[];
+  scenes: { id: string; name: string }[];
+  sensors: (HomeDevice & { kind: "temperature" | "humidity"; value: number; unit: string | null })[];
+  openings: (HomeDevice & { open: boolean })[];
+  hazards: (HomeDevice & { on: boolean; label: string })[];
+  low_batteries: { id: string; name: string; level: number }[];
+  activity: HomeActivity[];
+  summary: { temperature: number | null; humidity: number | null; lights_on: number; lights_total: number; open: string[]; unlocked: string[] };
+}
+export type HomeKind = "light" | "switch" | "vacuum" | "camera" | "climate" | "sensor" | "lock";
+export interface PlannedDevice {
+  kind: HomeKind;
+  name: string;
+  owned: boolean;
+  how: string;
+  ready: boolean;
+}
+export interface CameraView {
+  name: string;
+  /** Left, top and size as fractions of the picture. */
+  zoom: [number, number, number];
+  camera: string | null;
+}
+export interface SmartHomeSetup {
+  configured: boolean;
+  sample: boolean;
+  planned: PlannedDevice[];
+  views: CameraView[];
+  edit: string;
+}
+export type HomeAction = "on" | "off" | "brightness" | "temperature" | "mode" | "start" | "pause" | "dock" | "locate" | "scene" | "lights_off";
+export interface HomePress {
+  entity_id: string;
+  action: HomeAction;
+  value?: number | string;
+}

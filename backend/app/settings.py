@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     mock_llm: bool | None = None
     mock_trips: bool | None = None
     mock_withings: bool | None = None
+    mock_smarthome: bool | None = None
 
     # Weather
     nws_user_agent: str = "(FrankensteinCentral, your-email@example.com)"
@@ -135,6 +136,12 @@ class Settings(BaseSettings):
     withings_client_secret: str = ""
     withings_redirect_uri: str = ""
 
+    # Home Assistant (lights, vacuum, cameras, thermostat). The token is a long-lived access token from the profile
+    # page of an administrator; HOMEASSISTANT_PUBLIC_URL is the address the "Open Home Assistant" links use.
+    homeassistant_url: str = ""
+    homeassistant_token: str = ""
+    homeassistant_public_url: str = ""
+
     # Local LLM chat (Ollama). The URL must be reachable from inside this container: the ollama container's name on
     # the shared "llm" Docker network. Empty turns the Chat page off (it says how to set it up).
     ollama_url: str = ""
@@ -202,6 +209,7 @@ class Settings(BaseSettings):
             self.oura_client_secret,
             self.withings_client_secret,
             self.ntfy_token,
+            self.homeassistant_token,
             self.gcal_ics_primary,
             self.gcal_ics_second,
         ]

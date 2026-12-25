@@ -1,4 +1,4 @@
-import { Activity, BadgeDollarSign, Bot, LayoutGrid, ListTodo, MonitorPlay, Settings as SettingsIcon, Waypoints } from "lucide-react";
+import { Activity, BadgeDollarSign, Bot, House, LayoutGrid, MonitorPlay, Settings as SettingsIcon, Waypoints, ListTodo } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAttention, useContainers, useFinance, useMode, useOura, useTraining, useTrips, useWeather } from "../api/hooks";
 import type { PublicConfig } from "../api/types";
@@ -27,6 +27,7 @@ const PAGES = [
   { to: "/tasks", label: "Tasks", icon: ListTodo, full: false },
   { to: "/benefits", label: "Benefits", icon: BadgeDollarSign, full: false },
   { to: "/fitness", label: "Fitness", icon: Activity, full: false },
+  { to: "/smart-home", label: "Smart home", icon: House, full: false },
   { to: "/modes", label: "Modes", icon: Waypoints, full: false },
   { to: "/chat", label: "Chat", icon: Bot, full: true },
   { to: "/settings", label: "Settings", icon: SettingsIcon, full: true },

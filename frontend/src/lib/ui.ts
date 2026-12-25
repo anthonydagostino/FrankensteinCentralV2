@@ -49,6 +49,7 @@ const SOURCE_HUE: Record<string, Hue> = {
   oura: { box: "border-purple-500/40 bg-purple-500/10", icon: "text-purple-300", disc: "bg-purple-500/20 text-purple-200" },
   withings: { box: "border-emerald-500/40 bg-emerald-500/10", icon: "text-emerald-300", disc: "bg-emerald-500/20 text-emerald-200" },
   tasks: { box: "border-fuchsia-500/40 bg-fuchsia-500/10", icon: "text-fuchsia-300", disc: "bg-fuchsia-500/20 text-fuchsia-200" },
+  smarthome: { box: "border-amber-500/40 bg-amber-500/10", icon: "text-amber-300", disc: "bg-amber-500/20 text-amber-200" },
   calendar: { box: "border-cyan-500/40 bg-cyan-500/10", icon: "text-cyan-300", disc: "bg-cyan-500/20 text-cyan-200" },
 };
 const CRITICAL_HUE: Hue = { box: "border-red-500/60 bg-red-500/15", icon: "text-red-300", disc: "bg-red-500/20 text-red-200" };

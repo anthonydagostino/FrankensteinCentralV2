@@ -23,6 +23,7 @@ from .db import Database
 from .integrations.calendar_ics import CalendarIntegration
 from .integrations.docker_proxy import DockerIntegration
 from .integrations.firefly import FireflyIntegration
+from .integrations.home_assistant import HomeAssistantIntegration
 from .integrations.lockin import LockInIntegration
 from .integrations.mta import MTAIntegration
 from .integrations.njtransit import NJTransitIntegration
@@ -48,6 +49,7 @@ from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .routes import plans as plans_routes
 from .routes import salary as salary_routes
+from .routes import smarthome as smarthome_routes
 from .routes import tasks as tasks_routes
 from .routes import trips as trips_routes
 from .routes import withings as withings_routes
@@ -84,6 +86,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         MTAIntegration(settings, config),
         OuraIntegration(settings, config, db),
         WithingsIntegration(settings, config, db),
+        HomeAssistantIntegration(settings, config),
         ProbesIntegration(settings, config),
     ]
     for integration in integrations:
@@ -157,6 +160,7 @@ for _routes in (
     llm_routes,
     mode_routes,
     location_routes,
+    smarthome_routes,
 ):
     app.include_router(_routes.router)
 
@@ -192,7 +196,7 @@ app.add_middleware(SecurityHeaders)
 
 
 # The chat streams word by word and compression would hold words back; images and fonts are compressed already.
-UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/globe/")
+UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/globe/")
 
 
 class Compress(GZipMiddleware):

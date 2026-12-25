@@ -1,4 +1,4 @@
-import { ChevronRight, Dumbbell, Gift, LayoutGrid, ListTodo, MessageSquare, Monitor, Server, Settings, Waypoints, type LucideIcon } from "lucide-react";
+import { ChevronRight, Dumbbell, Gift, House, LayoutGrid, MessageSquare, Monitor, Server, Settings, Waypoints, type LucideIcon, ListTodo } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLogout } from "../../api/hooks";
 import { usePrivacy } from "../../lib/privacyContext";
@@ -21,6 +21,7 @@ export function MorePage({ readOnly }: { readOnly: boolean }) {
   const rows: Row[] = [
     { to: "/tasks", label: "Tasks", note: "What you have to do, and when it is due", icon: ListTodo },
     { to: "/systems", label: "Systems", note: "Containers, the vault, service checks", icon: Server },
+    { to: "/smart-home", label: "Smart home", note: "Lights, the vacuum, the camera and the thermostat", icon: House },
     { to: "/benefits", label: "Card benefits", note: "Every credit, what is used and what is left", icon: Gift },
     { to: "/fitness", label: "Fitness", note: "Weight, consistency, volume and strength", icon: Dumbbell },
     { to: "/modes", label: "Life modes", note: "History, simulator and rules", icon: Waypoints },

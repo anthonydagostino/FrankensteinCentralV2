@@ -12,7 +12,7 @@ import { LifePage } from "./pages/Life";
 import { SystemsPage } from "./pages/Systems";
 import { WallPage } from "./pages/Wall";
 import { ClassicIsland } from "./components/ClassicIsland";
-import { BenefitsPage, ChatPage, FitnessPage, ModesPage, SettingsPage, TasksPage } from "../pages/lazy";
+import { BenefitsPage, ChatPage, FitnessPage, ModesPage, SettingsPage, SmartHomePage, TasksPage } from "../pages/lazy";
 import { applyTheme } from "./lib/prefs";
 import { DESTINATIONS, type Dest } from "./lib/nav";
 
@@ -116,6 +116,14 @@ export function NewShell({ config, readOnly }: { config?: PublicConfig; readOnly
               element={
                 <ClassicIsland>
                   <TasksPage readOnly={readOnly} />
+                </ClassicIsland>
+              }
+            />
+            <Route
+              path="/smart-home"
+              element={
+                <ClassicIsland>
+                  <SmartHomePage readOnly={readOnly} />
                 </ClassicIsland>
               }
             />

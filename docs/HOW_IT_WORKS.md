@@ -41,6 +41,8 @@ These happen only when you ask for them:
 | Plex posters | Fetched through the dashboard, so the Plex token stays on the server |
 | Searching for a city on the globe | Open-Meteo's place lookup |
 | "Sync now" on Finances | The Firefly importer, then the bank data is read again 90 seconds later |
+| Pressing a light, the thermostat or the vacuum | Home Assistant, only for devices the Smart home page shows |
+| The camera picture | Fetched through the dashboard every 2 seconds while you watch, never saved |
 | Restarting a container | Docker, only if restarts are turned on (they are off by default) |
 | Connecting Oura or Withings | Their sign-in page, once |
 
@@ -52,7 +54,7 @@ Your tasks, the bucket list, places visited, settings and benefit corrections ar
 
 ## Where the data comes from
 
-Twelve sources, each with its own timer. If one breaks, the other eleven carry on.
+Thirteen sources, each with its own timer. If one breaks, the other twelve carry on.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 320}}}%%
@@ -82,7 +84,8 @@ flowchart TB
         docker["📦 Docker<br/>every 15 sec"]:::source
         vault["🔑 Vaultwarden<br/>every 1 min"]:::source
         probes["🩺 Health checks<br/>every 1 min"]:::source
-        plex ~~~ docker ~~~ vault ~~~ probes
+        smarthome["💡 Home Assistant<br/>every 15 sec"]:::source
+        plex ~~~ docker ~~~ vault ~~~ probes ~~~ smarthome
     end
     CACHE[("💾 Saved copy")]:::store
     MONEYG --> CACHE
@@ -103,6 +106,7 @@ flowchart TB
     click docker href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/integrations/docker_proxy.py" "Open docker_proxy.py" _blank
     click vault href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/integrations/vaultwarden.py" "Open vaultwarden.py" _blank
     click probes href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/integrations/probes.py" "Open probes.py" _blank
+    click smarthome href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/integrations/home_assistant.py" "Open home_assistant.py" _blank
     click CACHE href "https://github.com/anthonydagostino/FrankensteinCentralV2/blob/main/backend/app/cache.py" "Open cache.py" _blank
 ```
 
@@ -122,6 +126,7 @@ flowchart TB
 | Plex | 30 seconds | Plex | [`plex.py`](../backend/app/integrations/plex.py) |
 | Docker | 15 seconds | Containers, alerts | [`docker_proxy.py`](../backend/app/integrations/docker_proxy.py) |
 | Vaultwarden | 1 minute | Vault, alerts | [`vaultwarden.py`](../backend/app/integrations/vaultwarden.py) |
+| Home Assistant | 15 seconds | Smart home, alerts | [`home_assistant.py`](../backend/app/integrations/home_assistant.py) |
 | Health checks | 1 minute | Service health | [`probes.py`](../backend/app/integrations/probes.py) |
 
 Every source follows [one shared pattern](../backend/app/integrations/base.py), and each has made-up sample data so the whole dashboard can run without real accounts (`MOCK_MODE=true`). The addresses and keys go in `.env`: see [Setup](../README.md#setup).
@@ -360,6 +365,7 @@ flowchart TB
 | [Kiosk](../frontend/src/pages/Kiosk.tsx) | `/kiosk` | Glance for the wall monitor, view only |
 | [Benefits](../frontend/src/pages/Benefits.tsx) | `/benefits` | Every card credit, with proof |
 | [Fitness](../frontend/src/pages/Fitness.tsx) | `/fitness` | Weight, volume, records and stalls |
+| [Smart home](../frontend/src/pages/SmartHome.tsx) | `/smart-home` | Lights, thermostat, vacuum and camera through Home Assistant |
 | [Modes](../frontend/src/pages/Modes.tsx) | `/modes` | Life mode rules, history and a simulator |
 | [Chat](../frontend/src/pages/Chat.tsx) | `/chat` | Talk to the local model |
 | [Settings](../frontend/src/pages/Settings.tsx) | `/settings` | Connections, preferences and service status |
@@ -487,6 +493,7 @@ The checks are tests, types, formatting, a search for leaked secrets and known v
 | I want to change | Start here |
 |-|-|
 | My locations, cards, links or health checks | [`config/dashboard.yaml`](../config/dashboard.yaml) |
+| Smart home devices still to come, camera close-ups | [`config/smarthome.yaml`](../config/smarthome.yaml) |
 | The list of card benefits | [`config/benefits.yaml`](../config/benefits.yaml) |
 | An address or key for a service | `.env` on the server ([example](../.env.example)) |
 | How a service is read | [`backend/app/integrations`](../backend/app/integrations) |

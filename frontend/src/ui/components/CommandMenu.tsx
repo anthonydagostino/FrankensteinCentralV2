@@ -33,6 +33,7 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
       { id: "life", label: "Go to Life", run: go("/life") },
       { id: "systems", label: "Go to Systems", run: go("/systems") },
       { id: "tasks", label: "Go to Tasks", run: go("/tasks") },
+      { id: "smart-home", label: "Go to Smart home", run: go("/smart-home") },
       { id: "benefits", label: "Go to Benefits", run: go("/benefits") },
       { id: "fitness", label: "Go to Fitness", run: go("/fitness") },
       { id: "modes", label: "Go to Modes", run: go("/modes") },

@@ -1,0 +1,33 @@
+# The Smart home page. Devices come from Home Assistant by themselves: rooms are its areas, names are its names.
+# This file only holds what Home Assistant cannot know. Never put a password or a token here.
+
+# What is on the way. Each line shows on the page until Home Assistant reports a device of that kind, then drops off.
+#   kind:  light, switch, vacuum, camera, climate, sensor or lock
+#   owned: true when it is in a box here, false when it is not here yet
+planned:
+  - kind: vacuum
+    name: Roborock
+    owned: true
+    how: Add it to the Roborock app first (not Mi Home), then in Home Assistant add the Roborock integration and enter the code it emails you.
+  - kind: camera
+    name: Logitech webcam
+    owned: false
+    how: Plug it into the OptiPlex by USB and start the camera profile in deploy/home-assistant, then add a Generic Camera in Home Assistant.
+  - kind: light
+    name: Smart bulbs
+    owned: false
+    how: Add the brand's integration in Home Assistant and put each bulb in a room (an area). It appears here within 15 seconds.
+  - kind: climate
+    name: Thermostat
+    owned: false
+    how: Only if the apartment allows a smart one. Until then, point the webcam at the wall one and use the Thermostat view.
+
+# Close-ups cut out of one camera picture, so a single webcam can watch the room, the window and the thermostat.
+#   zoom:   left edge, top edge, size, as fractions of the picture (0.5, 0, 0.5 is the top right quarter)
+#   camera: a Home Assistant camera entity; leave it out to use the first camera
+views:
+  - { name: Window, zoom: [0.05, 0.05, 0.5] }
+  - { name: Thermostat, zoom: [0.68, 0.24, 0.25] }
+
+hide: []             # entity ids to leave off the page; * works, for example "light.*_indicator"
+show_switches: []    # switches are shown only when Home Assistant marks them as an outlet or a switch; add others here
