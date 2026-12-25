@@ -3,13 +3,17 @@
 
 The SimpleFIN importer can run from more than one trigger (its own schedule, the dashboard's daily sync, an old
 timer), and when the saved configuration does not catch duplicates between runs the same purchase lands two or
-three times. This script finds exact repeats (same account, date, amount, description, and other side) and keeps
-the oldest one of each.
+three times. The importer stamps each transaction with the bank's own transaction id (Firefly's internal_reference and
+external_id), so a repeat is two rows carrying the same id in the same account. Two subway taps on the same day
+at the same price are two ids, and stay. This script keeps the oldest row of each id and lists the rest.
+Rows without an id (hand entered, or from another importer) are only matched with --loose, by account, day,
+amount, description and other side; read that list with care before applying it.
 
     python3 scripts/firefly-dedupe.py                 # dry run: list what would go, delete nothing
     python3 scripts/firefly-dedupe.py --apply         # delete the repeats
     python3 scripts/firefly-dedupe.py --account 12    # one account only (Firefly's account id)
     python3 scripts/firefly-dedupe.py --since 2026-06-01
+    python3 scripts/firefly-dedupe.py --loose           # also match rows that carry no bank id, by content
 
 FIREFLY_URL and FIREFLY_TOKEN come from the environment or from .env next to the repository root. The URL is the
 one the browser uses (http://host:port), not the container name. Nothing is logged but counts and the rows it
@@ -47,8 +51,13 @@ def read_env(path: Path) -> dict[str, str]:
     return out
 
 
+def reference(split: dict[str, Any]) -> str:
+    """The bank's transaction id the importer stored, or an empty string."""
+    return str(split.get("internal_reference") or split.get("external_id") or "").strip()
+
+
 def key_of(split: dict[str, Any]) -> Key:
-    """What makes two splits the same transaction: account, day, amount, description and the other side."""
+    """What makes two splits the same transaction when they carry no bank id: account, day, amount, description, other side."""
     return (
         str(split.get("source_id") or ""),
         str(split.get("destination_id") or ""),
@@ -59,14 +68,23 @@ def key_of(split: dict[str, Any]) -> Key:
     )
 
 
-def repeats(rows: list[dict[str, Any]]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
-    """Groups of identical single-split transactions: (the one to keep, the ones to remove). Oldest id is kept."""
-    groups: dict[Key, list[dict[str, Any]]] = defaultdict(list)
+def repeats(rows: list[dict[str, Any]], loose: bool = False) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
+    """Groups of repeated single-split transactions: (the one to keep, the ones to remove). Oldest id is kept.
+
+    A row with a bank id groups only with rows carrying the same id in the same account. A row without one is
+    skipped unless loose is set, and then groups by content with the other id-less rows.
+    """
+    groups: dict[Any, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         splits = row["attributes"]["transactions"]
         if len(splits) != 1:
             continue  # a split transaction is never an import repeat
-        groups[key_of(splits[0])].append(row)
+        split = splits[0]
+        ref = reference(split)
+        if ref:
+            groups[("ref", str(split.get("source_id") or ""), str(split.get("destination_id") or ""), ref)].append(row)
+        elif loose:
+            groups[("loose", *key_of(split))].append(row)
     out = []
     for members in groups.values():
         if len(members) < 2:
@@ -121,7 +139,9 @@ class Firefly:
 
 def describe(row: dict[str, Any]) -> str:
     s = row["attributes"]["transactions"][0]
-    return f"{s['date'][:10]}  {float(s['amount']):>10.2f}  {s.get('description', '')[:48]}  (id {row['id']})"
+    ref = reference(s)
+    tag = f"bank id {ref[-12:]}" if ref else "no bank id"
+    return f"{s['date'][:10]}  {float(s['amount']):>10.2f}  {s.get('description', '')[:44]:44}  (id {row['id']}, {tag})"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -129,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--apply", action="store_true", help="delete the repeats; without it only list them")
     parser.add_argument("--account", help="only this Firefly account id")
     parser.add_argument("--since", help="only transactions on or after this date (YYYY-MM-DD)")
+    parser.add_argument("--loose", action="store_true", help="also match rows without a bank id, by account, day, amount and description")
     args = parser.parse_args(argv)
 
     env = {**read_env(Path(__file__).resolve().parent.parent / ".env"), **os.environ}
@@ -151,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         # a withdrawal from this account and a deposit into it are both listed; dedupe within the listing once
         seen: set[str] = set()
         rows = [r for r in rows if not (r["id"] in seen or seen.add(r["id"]))]
-        groups = repeats(rows)
+        groups = repeats(rows, args.loose)
         if not groups:
             continue
         extra = sum(len(gone) for _, gone in groups)
