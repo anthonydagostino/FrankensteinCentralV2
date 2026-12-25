@@ -215,3 +215,7 @@ One line per choice the spec left open, in the order they were made.
 ## Left to spend is the same number everywhere (2.34.1)
 - 2.34.0 changed the new interface's tile but only relabeled the classic dashboard's "Left to spend" tile, which still showed the budget headroom. It now shows checking minus every card like the rest, with the budget plan's headroom in its subline, and the kiosk figure keeps the "Left to spend" label with "Santander after cards" under it.
 
+## Bank fed cards count as cards even when Firefly calls them assets (2.35.0)
+- The SimpleFIN importer creates every card as a plain asset account (role `defaultAsset`), not a credit card account, so the dashboard saw no cards at all: they sat under Assets, "cards owed" was zero and "left to spend" was just the checking balance. Now an asset account counts as a card when Firefly marks it (unchanged), when its name matches `finance.card_match` (Amex, Discover, Platinum, Gold Card, Visa, and so on), or when it is below zero and is neither the checking nor the savings account. A card held in credit (a refund past the balance) owes nothing. The checking account can be overdrawn without turning into a card.
+- A duplicate card in Firefly (a replaced card number makes SimpleFIN present a new account, and the importer creates a second Firefly account) is Firefly's to fix, not the dashboard's: mark the stale one inactive there and it drops out of every list and total, and map the SimpleFIN account to the surviving Firefly account in the importer configuration so it does not come back.
+

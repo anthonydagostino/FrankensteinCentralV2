@@ -9,8 +9,8 @@ import pytest
 
 from app.config_loader import DashboardConfig, FinanceConfig, get_dashboard_config
 from app.services.cards import card_metrics
-from app.services.cash import marks_view, position, resolve_cash_accounts
-from app.services.finance import build_summary, daily_spend, spend_between, top_categories
+from app.services.cash import card_ids, marks_view, position, resolve_cash_accounts
+from app.services.finance import build_summary, daily_spend, group_accounts, spend_between, top_categories
 
 from .conftest import api_client
 
@@ -144,6 +144,32 @@ def test_refunds_and_credits_net_out_of_spend_but_paychecks_and_payments_do_not(
         {"categories": [{"name": "Dining", "amount": "10.00"}, {"name": "Groceries", "amount": "50.00"}]}, rows, date(2026, 12, 1), TODAY, cards=cards
     )
     assert [(c["name"], c["amount"]) for c in cats] == [("Groceries", "50.00")]
+
+
+def test_bank_fed_cards_held_as_plain_assets_still_count():
+    """SimpleFIN imports cards as defaultAsset accounts: the name, or a balance below zero, makes them cards. The
+    checking account can be overdrawn without becoming one, and a stale duplicate with a credit owes nothing."""
+    accounts = [
+        acct("1", "Santander", "-100.00"),
+        acct("2", "Marcus", "5000.00", "savingAsset"),
+        acct("3", "Platinum Card (1111)", "-1000.00"),
+        acct("4", "American Express Gold Card (2222)", "50.00"),
+        acct("5", "American Express Gold Card (3333)", "-400.00"),
+        acct("6", "Discover (4444)", "-60.00"),
+        acct("7", "Owner (4444)", "-200.00"),
+        acct("8", "Chase Checking", "1300.00"),
+        acct("9", "Cash wallet", "0.00"),
+    ]
+    assert card_ids(accounts, CFG) == {"3", "4", "5", "6", "7"}
+    pos = position(CFG, accounts, [], {}, TODAY)
+    assert pos["checking"]["name"] == "Santander" and pos["savings"]["name"] == "Marcus"
+    assert pos["cards_owed"] == "1660.00" and pos["checking_after_cards"] == "-1760.00"
+    assert [c["owed"] for c in pos["cards"] if c["name"].startswith("American Express Gold Card (2222)")] == ["0.00"]
+    groups = group_accounts(accounts, {}, card_ids(accounts, CFG))
+    assert [a["name"] for a in groups["assets"]] == ["Santander", "Marcus", "Chase Checking", "Cash wallet"]
+    assert len(groups["credit_cards"]) == 5
+    # without a config only Firefly's own marking counts
+    assert card_ids(accounts) == set()
 
 
 def test_card_spend_this_month_is_net_of_what_came_back():
