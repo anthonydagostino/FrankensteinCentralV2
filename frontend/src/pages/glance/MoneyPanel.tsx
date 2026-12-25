@@ -27,15 +27,14 @@ export function MoneyPanel({ money }: { money: NonNullable<ReturnType<typeof mon
         </Figure>
         {money.after_cards ? (
           <Figure
-            label={`${money.after_cards.name} after cards`}
+            label="Left to spend"
             value={<Money value={money.after_cards.amount} whole className={Number(money.after_cards.amount) < 0 ? "text-red-300" : ""} />}
           >
             <div className="text-xs text-ink-500">
-              {money.left_to_spend === null ? (
-                "no budget plan in Firefly"
-              ) : (
+              {money.after_cards.name} after cards
+              {money.left_to_spend !== null && (
                 <>
-                  <Money value={money.left_to_spend} whole /> of the plan unused
+                  , plan <Money value={money.left_to_spend} whole /> unused
                 </>
               )}
             </div>
