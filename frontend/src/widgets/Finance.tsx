@@ -173,12 +173,29 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             )
           }
         />
-        <Tile
-          label="Budget plan unused"
-          value={<Money value={data.left_to_spend ?? "0"} whole />}
-          href={data.links.budgets}
-          sub="Limits minus spend; cash is in the cash position"
-        />
+        {data.cash.checking && data.cash.checking_after_cards !== null ? (
+          <Tile
+            label="Left to spend"
+            value={<Money value={data.cash.checking_after_cards} whole className={Number(data.cash.checking_after_cards) < 0 ? "text-red-300" : ""} />}
+            sub={
+              <>
+                {data.cash.checking.name.split(" ")[0]} after the cards
+                {data.left_to_spend !== null && (
+                  <>
+                    ; budget plan has <Money value={data.left_to_spend} whole /> unused
+                  </>
+                )}
+              </>
+            }
+          />
+        ) : (
+          <Tile
+            label="Left to spend"
+            value={<Money value={data.left_to_spend ?? "0"} whole />}
+            href={data.links.budgets}
+            sub="Across budgets; no checking account matched"
+          />
+        )}
         <Tile
           label="Bills unpaid"
           value={<Money value={data.bills_unpaid ?? "0"} whole />}
