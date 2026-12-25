@@ -233,3 +233,7 @@ One line per choice the spec left open, in the order they were made.
 ## The rail's Money reading is checking after the cards (2.38.0)
 - The number next to Money in the left rail was the budget plan's unused amount. Anthony reads the cash figure first, so the rail now shows checking after the cards (red when the cards win), with the budget figure only as the fallback when no checking account is configured. Same source as the Left to spend tile, so the two never disagree.
 
+## A card payment booked as a deposit is a payment, not a refund (2.38.1)
+- Santander is not fed by SimpleFIN, so a card payment reaches Firefly from the card side only, as a deposit onto the card from a revenue account. The dashboard took every deposit onto a card as a refund or statement credit and subtracted it from spending, so a $1,000 payment would have cut "Spent this month" by $1,000. A deposit onto a card whose description is a payment (the statement wording of Amex, Discover, Chase and Capital One: "PAYMENT - THANK YOU", AutoPay, ePayment, DirectPay, "payment received") now counts as nothing, like a transfer.
+- The lasting fix is on the Firefly side: the rules that used to delete those deposits (which is why the card balances drifted by thousands) now convert them to transfers from Santander, so both balances move and nothing is income. This guard covers the window before a rule runs and any wording a rule misses.
+

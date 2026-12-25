@@ -18,7 +18,7 @@ from typing import Any
 
 from ..config_loader import FinanceConfig
 from ..util import compile_pattern, money, money_str
-from .finance import is_card_account, owed_amount
+from .finance import is_card_account, is_card_payment, owed_amount
 
 ZERO = Decimal("0.00")
 CHECKING_ROLES = ("defaultAsset",)
@@ -75,8 +75,8 @@ def card_ids(accounts: list[dict[str, Any]], config: FinanceConfig | None = None
 
 def is_card_refund(t: dict[str, Any], cards: set[str]) -> bool:
     """Money coming back onto a card: a deposit whose destination is a card account (a merchant refund or a
-    statement credit). Card payments are transfers and never count."""
-    return t.get("type") == "deposit" and str(t.get("destination_id")) in cards
+    statement credit). A card payment never counts, whether it arrives as a transfer or as a deposit."""
+    return t.get("type") == "deposit" and str(t.get("destination_id")) in cards and not is_card_payment(t, cards)
 
 
 def is_card_purchase(t: dict[str, Any], cards: set[str]) -> bool:
