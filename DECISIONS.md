@@ -278,3 +278,6 @@ One line per choice the spec left open, in the order they were made.
 
 ## The quarterly plan is the after-tax lump (2.44.2)
 - The quarterly section assigned $8,700 a quarter, which was the gross of the quarter's housing subsidy slice and the quarterly award. Both are withheld at bonus rates, so about $3,800 lands. The assignments now add up to $3,800: the backdoor Roth IRA first (four of them fill the year's IRA limit), the trips top-up, then fun money and brokerage with what is left. The monthly side of the card needs no change: checks in, the bills, spend money and the pots are computed from real deposits and charges, so taxes, health insurance and a Roth 401k election show up on their own once the first check lands.
+
+## The savings split is always listed (2.45.0)
+- 2.44.0 showed the Marcus and brokerage amounts only as a note under "Left for savings", and not at all in a short month, which hid them from Anthony in December. They are now their own small list under the total, "Where it goes", or "Where it would go" when the month is short: each fixed transfer at its amount, and the last one taking the rest, floored at zero in a short month so the shortfall is said once, on the Short row.
