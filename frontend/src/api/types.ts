@@ -226,19 +226,46 @@ export interface PlanLineRow {
   left: string;
   pct: number | null;
   count: number;
-  status: "paid" | "due" | "ok" | "warn" | "over";
+  status: "paid" | "due" | "skipped" | "ok" | "warn" | "over";
   note: string;
+}
+
+export type PayEvery = "weekly" | "biweekly" | "semimonthly" | "monthly";
+export interface PlanLineEdit {
+  name: string;
+  group: "fixed" | "envelope" | "sinking";
+  monthly: string;
+  match: string;
+  note: string;
+}
+export interface PlanTransferEdit {
+  name: string;
+  amount: string;
+  note: string;
+}
+/** The plan as edited: the same shape as the `paycheck` block in dashboard.yaml. */
+export interface PaycheckPlan {
+  every: PayEvery;
+  anchor: string | null;
+  match: string;
+  lines: PlanLineEdit[];
+  savings: PlanTransferEdit[];
+  quarterly: PlanTransferEdit[];
+  quarterly_note: string;
 }
 
 /** The budget per paycheck: this cycle, the check, each plan line with its spend, and where the rest goes. */
 export interface PaycheckData {
+  plan: PaycheckPlan;
+  saved: boolean;
   configured: boolean;
-  every: "weekly" | "biweekly" | "semimonthly" | "monthly";
+  every: PayEvery;
   checks_per_year: number;
-  cycle: { start: string; end: string; days_left: number; days: number };
+  checks_per_month: number;
+  cycle: { start: string; end: string; days_left: number; days: number; extra: boolean };
   check: { landed: boolean; amount: string | null; date: string | null; expected: boolean };
   lines: PlanLineRow[];
-  totals: { planned: string; spent: string; left: string; unplanned: string; unplanned_count: number; to_savings: string | null };
+  totals: { bills: string; planned: string; spent: string; left: string; unplanned: string; unplanned_count: number; to_savings: string | null };
   savings: { name: string; per_check: string; note: string; rest?: boolean }[];
   quarterly: { lines: { name: string; amount: string; note: string }[]; total: string; quarter_ends: string; note: string };
   words: string;

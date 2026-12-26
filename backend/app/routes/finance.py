@@ -7,9 +7,10 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from ..auth import require_read, require_write
+from ..config_loader import PaycheckConfig
 from ..deps import get_state
 from ..services.cash import card_ids, is_card_purchase, resolve_cash_accounts
 from ..services.finance import firefly_links, recent_transactions
@@ -131,9 +132,42 @@ async def finance_paycheck(state: AppState = Depends(get_state)) -> dict[str, An
     def build() -> dict[str, Any]:
         data = state.firefly_data() or {}
         cards = card_ids(data.get("accounts") or [], state.config.finance)
-        return build_paycheck(state.config.paycheck, state.config.finance, data, today_local(), cards)
+        plan = state.paycheck_plan()
+        out = build_paycheck(plan, state.config.finance, data, today_local(), cards)
+        out["plan"] = plan.model_dump(mode="json")
+        out["saved"] = state.paycheck_plan_saved()
+        return out
 
     return state.derived_envelope("finance", build)
+
+
+@router.put("/finance/paycheck", dependencies=[Depends(require_write)])
+async def finance_save_paycheck(body: dict[str, Any], state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Save the plan edited on the page (cadence, anchor pay date, lines, savings and quarterly transfers).
+    It is validated like the config block and kept in the dashboard's database over the yaml defaults."""
+    try:
+        plan = PaycheckConfig.model_validate(body)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(x) for x in first["loc"]) or "plan"
+        raise HTTPException(400, f"{where}: {first['msg']}") from exc
+    if len(plan.lines) > 60 or len(plan.savings) > 12 or len(plan.quarterly) > 12:
+        raise HTTPException(400, "that is more lines than the card can show; keep it under 60")
+    for line in plan.lines:
+        if not line.name.strip() or len(line.name) > 60:
+            raise HTTPException(400, "every line needs a name (up to 60 characters)")
+    for t in [*plan.savings, *plan.quarterly]:
+        if not t.name.strip() or len(t.name) > 60:
+            raise HTTPException(400, "every transfer needs a name (up to 60 characters)")
+    state.save_paycheck_plan(plan)
+    return {"ok": True, "plan": plan.model_dump(mode="json"), "saved": True}
+
+
+@router.delete("/finance/paycheck", dependencies=[Depends(require_write)])
+async def finance_reset_paycheck(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Forget the saved plan; the card goes back to the config defaults."""
+    state.reset_paycheck_plan()
+    return {"ok": True, "plan": state.config.paycheck.model_dump(mode="json"), "saved": False}
 
 
 @router.get("/finance/goals")

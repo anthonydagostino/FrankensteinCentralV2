@@ -1,7 +1,9 @@
 """The budget per paycheck: this cycle's dates, whether the check landed, every plan line with what it has
 absorbed so far, and where the rest of the check goes.
 
-Monthly amounts in config become per-check amounts (monthly x 12 / checks a year). Spend is read from Firefly
+Monthly amounts in config become per-check amounts: the monthly amount over the regular checks in a month (half of
+it on each biweekly check), so two checks cover a month's rent in full. Some months bring a third check; that one
+is extra: bills and set-asides skip it and the whole check beyond the envelopes goes to savings. Spend is read from Firefly
 transactions in the cycle, matched to a line by its regex against the category name first, then the description;
 a row that matches no line is reported as "not in the plan" rather than hidden. Date math goes through `today`
 so it can be swept across a calendar in tests.
@@ -60,8 +62,22 @@ def _clamp(year: int, month: int, day: int) -> date:
     return date(year, month, min(day, last))
 
 
-def per_check(monthly: Decimal, checks_per_year: int) -> Decimal:
-    return (monthly * 12 / checks_per_year).quantize(CENT, rounding=ROUND_HALF_UP)
+def per_check(monthly: Decimal, checks_per_month: int) -> Decimal:
+    """A line's share of one regular check."""
+    return (monthly / checks_per_month).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def is_extra_check(cfg: PaycheckConfig, start: date) -> bool:
+    """Whether the check paid on `start` is beyond the regular ones for its month (the third biweekly check,
+    the fifth weekly one). Semimonthly and monthly pay never have one."""
+    if cfg.every not in ("weekly", "biweekly"):
+        return False
+    step = 7 if cfg.every == "weekly" else 14
+    n, d = 0, start
+    while d.month == start.month and d.year == start.year:
+        n += 1
+        d -= timedelta(days=step)
+    return n > cfg.checks_per_month
 
 
 def _matches(line: PlanLine, t: dict[str, Any]) -> bool:
@@ -88,7 +104,8 @@ def _is_paycheck(t: dict[str, Any], rx: Any, checking_id: str | None) -> bool:
 def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], today: date, cards: set[str]) -> dict[str, Any]:
     """The whole paycheck view for `today` (every amount a two decimal string; null means unknown)."""
     start, end = cycle_bounds(cfg, today)
-    per_year = cfg.checks_per_year
+    per_month = cfg.checks_per_month
+    extra = is_extra_check(cfg, start)
     accounts = data.get("accounts") or []
     rows = data.get("transactions") or []
     checking, _ = resolve_cash_accounts(finance_cfg, accounts)
@@ -113,9 +130,10 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     cycle_rows = [t for t in rows if _in_cycle(t, start, end)]
     claimed: set[Any] = set()
     lines: list[dict[str, Any]] = []
-    planned = spent_total = ZERO
+    planned = spent_total = bills = ZERO
     for line in cfg.lines:
-        amount_per_check = per_check(line.monthly, per_year)
+        # an extra check skips the bills and the set-asides: the month's regular checks already carry them
+        amount_per_check = ZERO if extra and line.group != "envelope" else per_check(line.monthly, per_month)
         spent = ZERO
         count = 0
         for t in cycle_rows:
@@ -129,7 +147,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
             count += 1
         left = amount_per_check - spent
         if line.group == "fixed":
-            status = "paid" if count else "due"
+            status = "paid" if count else ("skipped" if extra else "due")
         elif amount_per_check > 0 and spent > amount_per_check:
             status = "over"
         elif amount_per_check > 0 and spent >= amount_per_check * Decimal("0.85"):
@@ -151,8 +169,11 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
                 "note": line.note,
             }
         )
-        planned += amount_per_check
-        spent_total += spent
+        if line.group == "fixed":
+            bills += amount_per_check  # a bill is set aside, not spent down: it stays out of the spend totals
+        else:
+            planned += amount_per_check
+            spent_total += spent
 
     # spend in the cycle that no line claims: reported, never hidden
     unplanned = ZERO
@@ -170,11 +191,11 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     savings_rows: list[dict[str, Any]] = []
     savings_planned = ZERO
     for s in cfg.savings:
-        amt = per_check(s.amount, per_year)
+        amt = ZERO if extra else per_check(s.amount, per_month)
         savings_rows.append({"name": s.name, "per_check": money_str(amt), "note": s.note})
         savings_planned += amt
     check_amount = money(check["amount"]) if check["amount"] is not None else None
-    to_savings = check_amount - planned if check_amount is not None else None
+    to_savings = check_amount - bills - planned if check_amount is not None else None
     if to_savings is not None and savings_rows:
         rest = to_savings - savings_planned
         savings_rows[-1]["per_check"] = money_str(money(savings_rows[-1]["per_check"]) + rest)
@@ -186,11 +207,13 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     return {
         "configured": bool(cfg.lines),
         "every": cfg.every,
-        "checks_per_year": per_year,
-        "cycle": {"start": start.isoformat(), "end": end.isoformat(), "days_left": days_left, "days": (end - start).days + 1},
+        "checks_per_year": cfg.checks_per_year,
+        "checks_per_month": per_month,
+        "cycle": {"start": start.isoformat(), "end": end.isoformat(), "days_left": days_left, "days": (end - start).days + 1, "extra": extra},
         "check": check,
         "lines": lines,
         "totals": {
+            "bills": money_str(bills),
             "planned": money_str(planned),
             "spent": money_str(spent_total),
             "left": money_str(planned - spent_total),
@@ -205,7 +228,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
             "quarter_ends": quarter_end.isoformat(),
             "note": cfg.quarterly_note,
         },
-        "words": _words(check, planned, spent_total, unplanned, days_left, to_savings),
+        "words": _words(check, planned, spent_total, unplanned, days_left, to_savings, extra),
         "as_of": today.isoformat(),
     }
 
@@ -215,16 +238,17 @@ def _quarter_end(today: date) -> date:
     return _clamp(today.year, month, 31)
 
 
-def _words(check: dict[str, Any], planned: Decimal, spent: Decimal, unplanned: Decimal, days_left: int, to_savings: Decimal | None) -> str:
+def _words(check: dict[str, Any], planned: Decimal, spent: Decimal, unplanned: Decimal, days_left: int, to_savings: Decimal | None, extra: bool) -> str:
     left = planned - spent
     when = "today" if days_left == 0 else f"in {days_left} day{'s' if days_left != 1 else ''}"
+    kind = "Extra check" if extra else "Check"
     if check["landed"]:
-        head = f"Check landed {check['date']}"
+        head = f"{kind} landed {check['date']}" + (", bills and set-asides skip it" if extra else "")
     elif check["expected"]:
         head = f"Check not in yet, last one was ${money(check['amount']):,.2f}"
     else:
         head = "No paycheck found yet"
-    body = f"{'$' + f'{left:,.2f}' + ' of the plan left' if left >= 0 else '$' + f'{-left:,.2f}' + ' over the plan'}, next check {when}"
+    body = f"{'$' + f'{left:,.2f}' + ' of the spend money left' if left >= 0 else '$' + f'{-left:,.2f}' + ' over the spend money'}, next check {when}"
     tail = f", ${to_savings:,.2f} to savings" if to_savings is not None and to_savings > 0 else ""
-    extra = f". ${unplanned:,.2f} spent outside the plan" if unplanned > 0 else ""
-    return f"{head}. {body}{tail}{extra}."
+    outside = f". ${unplanned:,.2f} spent outside the plan" if unplanned > 0 else ""
+    return f"{head}. {body}{tail}{outside}."

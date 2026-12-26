@@ -164,7 +164,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
         />
       </div>
 
-      <PaycheckPlan />
+      <PaycheckPlan readOnly={readOnly} />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />

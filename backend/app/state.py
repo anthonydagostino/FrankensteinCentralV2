@@ -11,9 +11,11 @@ from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
+from pydantic import ValidationError
+
 from .auth import password_configured
 from .cache import Cache
-from .config_loader import BenefitsCatalog, DashboardConfig
+from .config_loader import BenefitsCatalog, DashboardConfig, PaycheckConfig
 from .db import Database
 from .integrations.firefly import create_piggy_bank, set_recurrence_active, trigger_importer
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
@@ -44,6 +46,7 @@ from .util import iso, local_now, local_tz, money, today_local, utcnow
 from .version import VERSION
 
 SYNC_LAST_KEY = "firefly_sync_last"
+PAYCHECK_PLAN_KEY = "paycheck_plan"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
@@ -265,6 +268,26 @@ class AppState:
                 env["error"] = f"Could not compute {module}: {exc.__class__.__name__}"
                 env["data"] = None
         return env
+
+    # ---- the paycheck plan: dashboard.yaml is the default, an edit on the page is saved over it
+    def paycheck_plan(self) -> PaycheckConfig:
+        """The plan in force: the one saved from the page when it validates, else the config."""
+        saved = self.db.get_json(PAYCHECK_PLAN_KEY, dict)
+        if saved is not None:
+            try:
+                return PaycheckConfig.model_validate(saved)
+            except ValidationError:
+                log.warning("saved paycheck plan no longer validates; using the config")
+        return self.config.paycheck
+
+    def save_paycheck_plan(self, plan: PaycheckConfig) -> None:
+        self.db.set_setting(PAYCHECK_PLAN_KEY, plan.model_dump_json())
+
+    def reset_paycheck_plan(self) -> None:
+        self.db.execute("DELETE FROM settings WHERE key = ?", (PAYCHECK_PLAN_KEY,))
+
+    def paycheck_plan_saved(self) -> bool:
+        return self.db.get_json(PAYCHECK_PLAN_KEY, dict) is not None
 
     # ---- firefly derived
     def firefly_data(self) -> dict[str, Any] | None:

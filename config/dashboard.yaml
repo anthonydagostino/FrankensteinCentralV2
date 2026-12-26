@@ -91,7 +91,7 @@ paycheck:                  # the budget runs per paycheck, not per month (servic
     - { name: Subway, group: envelope, monthly: 80, match: "(?i)transport|omny|nyct|mta|subway" }
     - { name: NJ Transit to Union, group: envelope, monthly: 120, match: "(?i)nj ?transit|njt" }
     - { name: Groceries and home food, group: envelope, monthly: 250, match: "(?i)grocer" }
-    - { name: Dining and drinks out, group: envelope, monthly: 300, match: "(?i)dining|restaurant|alcohol|bar\b|coffee" }
+    - { name: Dining and drinks out, group: envelope, monthly: 300, match: "(?i)dining|restaurant|alcohol|bar\\b|coffee" }
     - { name: Supplements, group: envelope, monthly: 120, match: "(?i)supplement|vitamin|protein|creatine|gnc|vitamin shoppe" }
     - { name: Toiletries and laundry, group: envelope, monthly: 110, match: "(?i)toiletr|laundry|cvs|walgreens|duane" }
     - { name: Home supplies, group: envelope, monthly: 50, match: "(?i)home suppl|household|target|ikea|container store" }

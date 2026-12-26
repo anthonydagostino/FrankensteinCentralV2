@@ -244,33 +244,47 @@ const ROUTES: Record<string, unknown> = {
     ],
   }),
   "/api/finance/paycheck": env("finance", {
+    saved: false,
+    plan: {
+      every: "biweekly",
+      anchor: "2026-12-18",
+      match: "(?i)payroll",
+      lines: [
+        { name: "Rent", group: "fixed", monthly: "4000", match: "(?i)rent", note: "" },
+        { name: "Groceries", group: "envelope", monthly: "250", match: "(?i)grocer", note: "" },
+      ],
+      savings: [{ name: "HYSA", amount: "835", note: "" }],
+      quarterly: [{ name: "Roth IRA", amount: "1875", note: "" }],
+      quarterly_note: "",
+    },
     configured: true,
     every: "biweekly",
     checks_per_year: 26,
-    cycle: { start: "2026-12-18", end: "2026-12-31", days_left: 9, days: 14 },
+    checks_per_month: 2,
+    cycle: { start: "2026-12-18", end: "2026-12-31", days_left: 9, days: 14, extra: false },
     check: { landed: true, amount: "4040.00", date: "2026-12-18", expected: false },
     lines: [
       {
         name: "Rent",
         group: "fixed",
         monthly: "4000.00",
-        per_check: "1846.15",
-        spent: "2000.00",
-        left: "-153.85",
-        pct: 108,
+        per_check: "2000.00",
+        spent: "4000.00",
+        left: "-2000.00",
+        pct: 200,
         count: 1,
         status: "paid",
         note: "",
       },
-      { name: "Internet", group: "fixed", monthly: "70.00", per_check: "32.31", spent: "0.00", left: "32.31", pct: 0, count: 0, status: "due", note: "" },
+      { name: "Internet", group: "fixed", monthly: "70.00", per_check: "35.00", spent: "0.00", left: "35.00", pct: 0, count: 0, status: "due", note: "" },
       {
         name: "Groceries",
         group: "envelope",
         monthly: "250.00",
-        per_check: "115.38",
+        per_check: "125.00",
         spent: "60.00",
-        left: "55.38",
-        pct: 52,
+        left: "65.00",
+        pct: 48,
         count: 2,
         status: "ok",
         note: "",
@@ -279,9 +293,9 @@ const ROUTES: Record<string, unknown> = {
         name: "Dining",
         group: "envelope",
         monthly: "300.00",
-        per_check: "138.46",
-        spent: "150.00",
-        left: "-11.54",
+        per_check: "150.00",
+        spent: "162.00",
+        left: "-12.00",
         pct: 108,
         count: 4,
         status: "over",
@@ -291,22 +305,22 @@ const ROUTES: Record<string, unknown> = {
         name: "Trips",
         group: "sinking",
         monthly: "600.00",
-        per_check: "276.92",
+        per_check: "300.00",
         spent: "0.00",
-        left: "276.92",
+        left: "300.00",
         pct: 0,
         count: 0,
         status: "ok",
         note: "Oktoberfest",
       },
     ],
-    totals: { planned: "2409.22", spent: "2210.00", left: "199.22", unplanned: "33.00", unplanned_count: 1, to_savings: "1630.78" },
+    totals: { bills: "2035.00", planned: "575.00", spent: "222.00", left: "353.00", unplanned: "33.00", unplanned_count: 1, to_savings: "1430.00" },
     savings: [
-      { name: "HYSA", per_check: "385.38", note: "" },
-      { name: "Brokerage", per_check: "1245.40", note: "", rest: true },
+      { name: "HYSA", per_check: "417.50", note: "" },
+      { name: "Brokerage", per_check: "1012.50", note: "", rest: true },
     ],
     quarterly: { lines: [{ name: "Roth IRA", amount: "1875.00", note: "" }], total: "1875.00", quarter_ends: "2026-12-31", note: "" },
-    words: "Check landed 2026-12-18. $199.22 of the plan left, next check in 9 days, $1,630.78 to savings. $33.00 spent outside the plan.",
+    words: "Check landed 2026-12-18. $353.00 of the spend money left, next check in 9 days, $1,430.00 to savings. $33.00 spent outside the plan.",
     as_of: "2026-12-22",
   }),
   "/api/finance/goals": env("finance", {
@@ -502,19 +516,48 @@ describe("new interface", () => {
     const card = await screen.findByRole("region", { name: "This paycheck" });
     expect(card.textContent).toContain("Dec 18 to Dec 31, 9 days left, paid every two weeks");
     expect(card.textContent).toContain("landed Dec 18, $4,040");
-    expect(within(card).getByText("92% used")).toBeTruthy();
-    // a bill is paid or due, never a bar; an envelope has a bar and what is left; over is red
-    expect(within(card).getByText("Rent").parentElement?.textContent).toContain("paid $2,000");
-    expect(within(card).getByText("Internet").parentElement?.textContent).toContain("$32 due");
-    expect(within(card).getByRole("img", { name: "Groceries: $60 of $115" })).toBeTruthy();
+    expect(within(card).getByText("39% used")).toBeTruthy();
+    // a bill is half the month's from this check, paid or due, never a bar; an envelope has a bar and what is left; over is red
+    expect(card.textContent).toContain("half of each month's bills from this check, paid or due");
+    expect(within(card).getByText("Rent").parentElement?.textContent).toContain("paid $4,000");
+    expect(within(card).getByText("Internet").parentElement?.textContent).toContain("$35 due");
+    expect(within(card).getByRole("img", { name: "Groceries: $60 of $125" })).toBeTruthy();
     expect(within(card).getByText("Dining").closest("li")?.textContent).toContain("$12 over");
-    expect(within(card).getByText("Trips").closest("li")?.textContent).toContain("$277 left");
-    // the footer and the rest of the check
+    expect(within(card).getByText("Trips").closest("li")?.textContent).toContain("$300 left");
+    // the footer: spend money and bills apart, and the rest of the check
+    expect(card.textContent).toContain("$222 / $575 spend money, $2,035 to bills");
     expect(within(card).getAllByText(/outside the plan/)[0].textContent).toContain("$33");
-    expect(within(card).getByText("To savings this check").parentElement?.textContent).toContain("$1,631");
-    expect(within(card).getByText("Brokerage").parentElement?.textContent).toContain("$1,245 (the rest)");
+    expect(within(card).getByText("To savings this check").parentElement?.textContent).toContain("$1,430");
+    expect(within(card).getByText("Brokerage").parentElement?.textContent).toContain("$1,013 (the rest)");
     expect(within(card).getByText("Assigned the day it lands").parentElement?.textContent).toContain("$1,875");
     expect(card.textContent).toContain("Quarter ends Dec 31.");
+  });
+
+  it("edits the paycheck plan in place and saves it with a PUT", async () => {
+    mount("/money");
+    const card = await screen.findByRole("region", { name: "This paycheck" });
+    fireEvent.click(within(card).getByRole("button", { name: "Edit the plan" }));
+    const form = within(card).getByRole("form", { name: "Edit the paycheck plan" });
+    expect((within(form).getByLabelText("Line 1 name") as HTMLInputElement).value).toBe("Rent");
+    fireEvent.change(within(form).getByLabelText("Line 2 monthly amount"), { target: { value: "300" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add a line" }));
+    fireEvent.change(within(form).getByLabelText("Line 3 name"), { target: { value: "Haircuts" } });
+    fireEvent.change(within(form).getByLabelText("Line 3 monthly amount"), { target: { value: "50" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Remove HYSA" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Save plan" }));
+    await waitFor(() => {
+      const put = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PUT");
+      expect(put).toBeTruthy();
+      expect(String(put![0])).toContain("/api/finance/paycheck");
+      const body = JSON.parse(String((put![1] as RequestInit).body));
+      expect(body.lines.map((l: { name: string; monthly: string }) => [l.name, l.monthly])).toEqual([
+        ["Rent", "4000"],
+        ["Groceries", "300"],
+        ["Haircuts", "50"],
+      ]);
+      expect(body.savings).toEqual([]);
+      expect(body.anchor).toBe("2026-12-18");
+    });
   });
 
   it("lays the budgets out as a spending plan and lists savings goals with an add form that posts a piggy bank", async () => {
