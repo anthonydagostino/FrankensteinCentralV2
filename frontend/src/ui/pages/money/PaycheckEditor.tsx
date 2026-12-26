@@ -9,7 +9,7 @@ const INPUT =
 const NUM = `${INPUT} text-right tabular-nums`;
 const GROUP_NAMES = { fixed: "Bill", envelope: "Envelope", sinking: "Set aside" } as const;
 
-const blankLine = (): PlanLineEdit => ({ name: "", group: "envelope", monthly: "", match: "", note: "" });
+const blankLine = (): PlanLineEdit => ({ name: "", group: "envelope", monthly: "", match: "", note: "", since: null, opening: "0" });
 const blankTransfer = (): PlanTransferEdit => ({ name: "", amount: "", note: "" });
 
 /** The plan, edited in place: cadence and pay date, every line with its monthly amount and what counts against it,
@@ -39,7 +39,8 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
     if (!ready) return;
     setPulsed(true);
     window.setTimeout(() => setPulsed(false), 250);
-    save.mutate({ ...draft, anchor: draft.anchor || null }, { onSuccess: onDone });
+    const lines = draft.lines.map((l) => ({ ...l, since: l.since || null, opening: l.opening?.trim() ? l.opening : "0" }));
+    save.mutate({ ...draft, lines, anchor: draft.anchor || null }, { onSuccess: onDone });
   };
   const error = save.error ?? reset.error;
 
@@ -118,6 +119,27 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
               >
                 <Trash2 aria-hidden className="h-4 w-4" />
               </button>
+              {l.group === "sinking" && (
+                <div className="col-span-2 flex flex-wrap items-center gap-2 pl-1 text-small text-txt2 sm:col-span-5">
+                  <span>The pot has filled since</span>
+                  <input
+                    className={`${INPUT} w-auto`}
+                    type="date"
+                    aria-label={`Line ${i + 1} pot start`}
+                    value={l.since ?? ""}
+                    onChange={(e) => setLine(i, { since: e.target.value || null })}
+                  />
+                  <span>(empty: the first pay date), and already held</span>
+                  <input
+                    className={`${NUM} w-28`}
+                    inputMode="decimal"
+                    aria-label={`Line ${i + 1} already in the pot`}
+                    value={l.opening ?? ""}
+                    onChange={(e) => setLine(i, { opening: e.target.value })}
+                    placeholder="0"
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>

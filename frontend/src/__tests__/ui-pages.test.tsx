@@ -287,13 +287,28 @@ const ROUTES: Record<string, unknown> = {
       { name: "Internet", group: "fixed", monthly: "70.00", spent: "0.00", left: "70.00", pct: 0, count: 0, status: "due", note: "" },
       { name: "Groceries", group: "envelope", monthly: "250.00", spent: "120.00", left: "130.00", pct: 48, count: 2, status: "ok", note: "" },
       { name: "Dining", group: "envelope", monthly: "300.00", spent: "312.00", left: "-12.00", pct: 104, count: 4, status: "over", note: "" },
-      { name: "Trips", group: "sinking", monthly: "600.00", spent: "0.00", left: "600.00", pct: 0, count: 0, status: "ok", note: "Oktoberfest" },
+      {
+        name: "Trips",
+        group: "sinking",
+        monthly: "600.00",
+        spent: "0.00",
+        left: "600.00",
+        pct: 0,
+        count: 0,
+        status: "ok",
+        note: "Oktoberfest",
+        since: "2026-10-01",
+        funded: "1800.00",
+        drawn: "700.00",
+        balance: "1100.00",
+      },
     ],
     totals: {
       bills: "4070.00",
-      planned: "1150.00",
+      set_aside: "600.00",
+      planned: "550.00",
       spent: "432.00",
-      left: "718.00",
+      left: "118.00",
       unplanned: "33.00",
       unplanned_count: 1,
       to_savings: "2860.00",
@@ -500,15 +515,20 @@ describe("new interface", () => {
     const card = await screen.findByRole("region", { name: "December's plan" });
     expect(card.textContent).toContain("9 days left, paid every two weeks");
     expect(card.textContent).toContain("2 checks in, $8,080");
-    expect(within(card).getByText("38% used")).toBeTruthy();
+    expect(within(card).getByText("79% used")).toBeTruthy();
     // a bill is its monthly amount, posted or due, never a bar; an envelope has a bar and what is left for the month; over is red
     expect(within(card).getByText("Rent").parentElement?.textContent).toContain("paid $4,000");
     expect(within(card).getByText("Internet").parentElement?.textContent).toContain("$70 due");
     expect(within(card).getByRole("img", { name: "Groceries: $120 of $250" })).toBeTruthy();
     expect(within(card).getByText("Dining").closest("li")?.textContent).toContain("$12 over");
-    expect(within(card).getByText("Trips").closest("li")?.textContent).toContain("$600 left");
-    // the footer: spend money and bills apart; the checks and what each is for; the rest of the month
-    expect(card.textContent).toContain("$432 / $1,150 spend money, $4,070 bills");
+    // a set-aside is a pot: what is in it, what goes in each month, what it has paid for
+    const trips = within(card).getByText("Trips").closest("li") as HTMLElement;
+    expect(trips.textContent).toContain("$1,100 in the pot");
+    expect(trips.textContent).toContain("+$600 a month");
+    expect(trips.textContent).toContain("$700 used so far");
+    expect(within(trips).getByRole("img", { name: "Trips: $1,100 in the pot of $1,800 put in" })).toBeTruthy();
+    // the footer: spend money, bills and set-asides apart; the checks and what each is for; the rest of the month
+    expect(card.textContent).toContain("$432 / $550 spend money, $4,070 bills, $600 set aside");
     expect(within(card).getAllByText(/outside the plan/)[0].textContent).toContain("$33");
     expect(card.textContent).toContain("First check rent and the bills $4,070landed Dec 4, $4,040");
     expect(card.textContent).toContain("Second check pay the cards, then savingslanded Dec 18, $4,040");
@@ -545,18 +565,10 @@ describe("new interface", () => {
     });
   });
 
-  it("lays the budgets out as a spending plan and lists savings goals with an add form that posts a piggy bank", async () => {
+  it("lists savings goals with an add form that posts a piggy bank, and no longer draws Firefly's budgets as a second plan", async () => {
     mount("/money");
-    const plan = await screen.findByRole("region", { name: "Spending plan" });
-    // 2,800 spent of 3,000 planned: the chip says 93% used, the footer says what is left
-    expect(within(plan).getByText("93% used")).toBeTruthy();
-    expect(within(plan).getByText("93% used").parentElement?.parentElement?.textContent).toContain("$2,800 / $3,000");
-    const other = within(plan).getByText("Other").closest("li") as HTMLElement;
-    expect(within(other).getByRole("img", { name: "Other: $600 of $550" })).toBeTruthy();
-    expect(other.textContent).toContain("$50 over");
-    // the footer: 200 left of the plan
-    expect(within(plan).getByText("Spending plan").parentElement?.parentElement?.parentElement?.textContent).toContain("$200 left");
-    expect(within(plan).getByRole("img", { name: "Housing: $1,300 of $1,400" })).toBeTruthy();
+    await screen.findByRole("region", { name: "December's plan" });
+    expect(screen.queryByRole("region", { name: "Spending plan" })).toBeNull();
     const goals = screen.getByRole("region", { name: "Savings goals" });
     expect(within(goals).getByText("70%")).toBeTruthy();
     expect(within(goals).getByText("Emergency fund").closest("li")?.textContent).toContain("+$720 this month");

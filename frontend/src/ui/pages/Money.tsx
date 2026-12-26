@@ -1,5 +1,4 @@
 import { ArrowUpRight, Briefcase, Check, CreditCard, Percent, Receipt, Repeat, TrendingUp, Wallet } from "lucide-react";
-import { format } from "date-fns";
 import { Suspense, lazy, useState } from "react";
 import { useActivateCashback, useCards, useCashback, useFinance, useNetWorth, useRecurring, useTransactions } from "../../api/hooks";
 import type { CashbackData, CashbackQuarter } from "../../api/types";
@@ -15,7 +14,7 @@ import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
-import { SavingsGoals, SpendingPlan } from "./money/Plan";
+import { SavingsGoals } from "./money/Plan";
 import { PaycheckPlan } from "./money/Paycheck";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { moneyGlance } from "../lib/home";
@@ -93,7 +92,6 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
   const networth = useNetWorth(90);
   const nw = networth.data?.data ?? null;
   const worthPoints = (nw?.series ?? []).map((p) => ({ x: p.date, y: Math.round(Number(p.net_worth)) }));
-  const budgets = fin?.budgets ?? [];
   const bills = (fin?.bills ?? []).slice().sort((a, b) => a.days - b.days);
   const rec = recurring.data?.data;
   const changed = (rec?.items ?? []).filter((r) => r.previous_amount && r.previous_amount !== r.amount).slice(0, 5);
@@ -169,14 +167,9 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
         <PaycheckPlan readOnly={readOnly} />
       </ErrorBoundary>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <ErrorBoundary name="Spending plan" retryMs={30_000}>
-          <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />
-        </ErrorBoundary>
-        <ErrorBoundary name="Savings goals" retryMs={30_000}>
-          <SavingsGoals readOnly={readOnly} />
-        </ErrorBoundary>
-      </div>
+      <ErrorBoundary name="Savings goals" retryMs={30_000}>
+        <SavingsGoals readOnly={readOnly} />
+      </ErrorBoundary>
 
       {fin && (
         <ClassicIsland>

@@ -12,7 +12,12 @@ const ICON = "h-4 w-4";
 const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint: string }[] = [
   { key: "fixed", title: "Bills", icon: <Receipt aria-hidden className={ICON} />, hint: "paid from the first check, posted or due" },
   { key: "envelope", title: "Envelopes", icon: <Wallet aria-hidden className={ICON} />, hint: "the month's spend money, on the cards" },
-  { key: "sinking", title: "Set aside", icon: <PiggyBank aria-hidden className={ICON} />, hint: "a month's slice of the once a year things" },
+  {
+    key: "sinking",
+    title: "Set aside",
+    icon: <PiggyBank aria-hidden className={ICON} />,
+    hint: "pots that fill every month and pay for the thing when it comes",
+  },
 ];
 const EVERY: Record<PaycheckData["every"], string> = { weekly: "weekly", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "monthly" };
 
@@ -35,6 +40,48 @@ function Line({ line }: { line: PlanLineRow }) {
   const pct = monthly > 0 ? Math.min(100, Math.max(0, (spent / monthly) * 100)) : 0;
   const bar = line.status === "over" ? "bg-urgent" : line.status === "warn" ? "bg-warning" : "bg-money";
   const fixed = line.group === "fixed";
+  if (line.group === "sinking") {
+    const funded = Number(line.funded ?? 0);
+    const drawn = Number(line.drawn ?? 0);
+    const balance = Number(line.balance ?? 0);
+    const short = line.status === "short";
+    const fill = funded > 0 ? Math.min(100, Math.max(0, (Math.max(0, balance) / funded) * 100)) : 0;
+    return (
+      <li className="min-w-0">
+        <div className="flex items-baseline justify-between gap-3 text-body">
+          <span className="truncate text-txt">{line.name}</span>
+          <span className={`shrink-0 tabular-nums ${short ? "text-urgent" : "text-txt2"}`}>
+            <Money value={Math.abs(balance)} whole /> {short ? "short" : "in the pot"}
+          </span>
+        </div>
+        <div
+          role="img"
+          aria-label={`${line.name}: ${dollars(balance)} in the pot of ${dollars(funded)} put in`}
+          className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-raised"
+        >
+          <div className={`h-full rounded-full ${short ? "bg-urgent" : "bg-money"}`} style={{ width: `${fill}%` }} />
+        </div>
+        <p className="mt-0.5 flex justify-between gap-2 text-small tabular-nums text-txt2">
+          <span>
+            +<Money value={monthly} whole /> a month
+          </span>
+          <span>
+            {spent > 0 ? (
+              <>
+                <Money value={spent} whole /> used this month
+              </>
+            ) : drawn > 0 ? (
+              <>
+                <Money value={drawn} whole /> used so far
+              </>
+            ) : (
+              "nothing used yet"
+            )}
+          </span>
+        </p>
+      </li>
+    );
+  }
   return (
     <li className="min-w-0">
       <div className="flex items-baseline justify-between gap-3 text-body">
@@ -228,7 +275,7 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
         <span className="font-semibold tabular-nums text-txt">
           <Money value={spent} whole /> / <Money value={planned} whole /> spend money
           <span className="font-normal text-txt2">
-            , <Money value={bills} whole /> bills
+            , <Money value={bills} whole /> bills, <Money value={data.totals.set_aside} whole /> set aside
           </span>
         </span>
         <div className="flex flex-wrap items-center gap-2">

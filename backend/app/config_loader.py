@@ -85,6 +85,10 @@ class PlanLine(StrictModel):
     monthly: Decimal = Field(ge=0)
     match: str = ""
     note: str = ""
+    # set-asides only: the pot grows by `monthly` every month from `since` (the first pay date when unset), starting
+    # with `opening` (money already put aside), and a charge matched to the line draws from the pot
+    since: date | None = None
+    opening: Decimal = Field(default=Decimal("0"), ge=0)
 
 
 class PlanTransfer(StrictModel):
