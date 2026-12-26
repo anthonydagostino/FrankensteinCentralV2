@@ -243,6 +243,72 @@ const ROUTES: Record<string, unknown> = {
       },
     ],
   }),
+  "/api/finance/paycheck": env("finance", {
+    configured: true,
+    every: "biweekly",
+    checks_per_year: 26,
+    cycle: { start: "2026-12-18", end: "2026-12-31", days_left: 9, days: 14 },
+    check: { landed: true, amount: "4040.00", date: "2026-12-18", expected: false },
+    lines: [
+      {
+        name: "Rent",
+        group: "fixed",
+        monthly: "4000.00",
+        per_check: "1846.15",
+        spent: "2000.00",
+        left: "-153.85",
+        pct: 108,
+        count: 1,
+        status: "paid",
+        note: "",
+      },
+      { name: "Internet", group: "fixed", monthly: "70.00", per_check: "32.31", spent: "0.00", left: "32.31", pct: 0, count: 0, status: "due", note: "" },
+      {
+        name: "Groceries",
+        group: "envelope",
+        monthly: "250.00",
+        per_check: "115.38",
+        spent: "60.00",
+        left: "55.38",
+        pct: 52,
+        count: 2,
+        status: "ok",
+        note: "",
+      },
+      {
+        name: "Dining",
+        group: "envelope",
+        monthly: "300.00",
+        per_check: "138.46",
+        spent: "150.00",
+        left: "-11.54",
+        pct: 108,
+        count: 4,
+        status: "over",
+        note: "",
+      },
+      {
+        name: "Trips",
+        group: "sinking",
+        monthly: "600.00",
+        per_check: "276.92",
+        spent: "0.00",
+        left: "276.92",
+        pct: 0,
+        count: 0,
+        status: "ok",
+        note: "Oktoberfest",
+      },
+    ],
+    totals: { planned: "2409.22", spent: "2210.00", left: "199.22", unplanned: "33.00", unplanned_count: 1, to_savings: "1630.78" },
+    savings: [
+      { name: "HYSA", per_check: "385.38", note: "" },
+      { name: "Brokerage", per_check: "1245.40", note: "", rest: true },
+    ],
+    quarterly: { lines: [{ name: "Roth IRA", amount: "1875.00", note: "" }], total: "1875.00", quarter_ends: "2026-12-31", note: "" },
+    words: "Check landed 2026-12-18. $199.22 of the plan left, next check in 9 days, $1,630.78 to savings. $33.00 spent outside the plan.",
+    as_of: "2026-12-22",
+  }),
   "/api/finance/goals": env("finance", {
     goals: [
       {
@@ -429,6 +495,26 @@ describe("new interface", () => {
     const post = calls.find(([, init]) => init?.method === "POST");
     expect(String(post?.[0])).toContain("/api/cashback/activate");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ quarter: "2027Q1" });
+  });
+
+  it("shows this paycheck: the cycle, the check, each line with its spend, the rest of the check and the quarterly lump", async () => {
+    mount("/money");
+    const card = await screen.findByRole("region", { name: "This paycheck" });
+    expect(card.textContent).toContain("Dec 18 to Dec 31, 9 days left, paid every two weeks");
+    expect(card.textContent).toContain("landed Dec 18, $4,040");
+    expect(within(card).getByText("92% used")).toBeTruthy();
+    // a bill is paid or due, never a bar; an envelope has a bar and what is left; over is red
+    expect(within(card).getByText("Rent").parentElement?.textContent).toContain("paid $2,000");
+    expect(within(card).getByText("Internet").parentElement?.textContent).toContain("$32 due");
+    expect(within(card).getByRole("img", { name: "Groceries: $60 of $115" })).toBeTruthy();
+    expect(within(card).getByText("Dining").closest("li")?.textContent).toContain("$12 over");
+    expect(within(card).getByText("Trips").closest("li")?.textContent).toContain("$277 left");
+    // the footer and the rest of the check
+    expect(within(card).getAllByText(/outside the plan/)[0].textContent).toContain("$33");
+    expect(within(card).getByText("To savings this check").parentElement?.textContent).toContain("$1,631");
+    expect(within(card).getByText("Brokerage").parentElement?.textContent).toContain("$1,245 (the rest)");
+    expect(within(card).getByText("Assigned the day it lands").parentElement?.textContent).toContain("$1,875");
+    expect(card.textContent).toContain("Quarter ends Dec 31.");
   });
 
   it("lays the budgets out as a spending plan and lists savings goals with an add form that posts a piggy bank", async () => {

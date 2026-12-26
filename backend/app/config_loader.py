@@ -71,6 +71,48 @@ class FinanceConfig(StrictModel):
     card_match: str = r"(?i)amex|american express|discover|platinum|gold card|credit card|\bcard\b|visa|mastercard|capital one|sapphire|freedom"
 
 
+PlanGroup = Literal["fixed", "envelope", "sinking"]
+PayEvery = Literal["weekly", "biweekly", "semimonthly", "monthly"]
+CHECKS_PER_YEAR: dict[str, int] = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12}
+
+
+class PlanLine(StrictModel):
+    """One line of the paycheck plan: a monthly amount and what counts against it (a regex on the Firefly category
+    name, then the description). fixed: a bill, tracked by whether it posted this cycle. envelope: spend money
+    for the cycle. sinking: set aside each check for something that comes once or twice a year."""
+
+    name: str
+    group: PlanGroup = "envelope"
+    monthly: Decimal = Field(ge=0)
+    match: str = ""
+    note: str = ""
+
+
+class PlanTransfer(StrictModel):
+    """Where savings go: a name and an amount (monthly for `savings`, per lump for `quarterly`)."""
+
+    name: str
+    amount: Decimal = Field(ge=0)
+    note: str = ""
+
+
+class PaycheckConfig(StrictModel):
+    """The budget runs per paycheck (services/paycheck.py): a pay date anchors the cycles, lines are planned per
+    month and shown per check, and the paycheck itself is the deposit into checking that matches `match`."""
+
+    every: PayEvery = "biweekly"
+    anchor: date | None = None  # any pay date; cycles are counted from it in both directions
+    match: str = r"(?i)payroll|direct dep|salary|paycheck"
+    lines: list[PlanLine] = []
+    savings: list[PlanTransfer] = []  # monthly, in priority order; the rest of the check goes to the last one
+    quarterly: list[PlanTransfer] = []  # what each quarterly lump is assigned to the day it lands
+    quarterly_note: str = ""
+
+    @property
+    def checks_per_year(self) -> int:
+        return CHECKS_PER_YEAR[self.every]
+
+
 class CardConfig(StrictModel):
     id: str
     label: str
@@ -139,6 +181,7 @@ class DashboardConfig(StrictModel):
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()
     trips: list[PlannedTripConfig] = []
+    paycheck: PaycheckConfig = PaycheckConfig()
 
     @model_validator(mode="after")
     def _trip_keys_unique(self) -> DashboardConfig:

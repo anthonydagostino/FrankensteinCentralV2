@@ -13,8 +13,9 @@ from ..auth import require_read, require_write
 from ..deps import get_state
 from ..services.cash import card_ids, is_card_purchase, resolve_cash_accounts
 from ..services.finance import firefly_links, recent_transactions
+from ..services.paycheck import build_paycheck
 from ..state import AppState
-from ..util import money, money_str
+from ..util import money, money_str, today_local
 
 router = APIRouter(prefix="/api", tags=["finance"], dependencies=[Depends(require_read)])
 
@@ -121,6 +122,18 @@ async def finance_recurrence_active(recurrence_id: str, body: RecurrenceBody, st
     except Exception as exc:
         raise HTTPException(502, f"Firefly refused the change: {exc.__class__.__name__}") from exc
     return {"ok": True, "id": recurrence_id, "active": body.active}
+
+
+@router.get("/finance/paycheck")
+async def finance_paycheck(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The budget per paycheck: this cycle, the check, every plan line with its spend, and where the rest goes."""
+
+    def build() -> dict[str, Any]:
+        data = state.firefly_data() or {}
+        cards = card_ids(data.get("accounts") or [], state.config.finance)
+        return build_paycheck(state.config.paycheck, state.config.finance, data, today_local(), cards)
+
+    return state.derived_envelope("finance", build)
 
 
 @router.get("/finance/goals")
