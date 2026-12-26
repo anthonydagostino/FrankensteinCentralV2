@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { ApiError, sendJson } from "./api/client";
 import type { PublicConfig } from "./api/types";
 import { useMe, usePublicConfig } from "./api/hooks";
+import { useFreshBundle } from "./lib/freshBundle";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Header } from "./components/Header";
 import { SectionNav, Sidebar } from "./components/Sidebar";
@@ -47,6 +48,7 @@ function KioskGate() {
   const me = useMe({ refetchInterval: 30_000 });
   const config = usePublicConfig(!!me.data?.authenticated);
   useEffect(() => applyBackdrop(config.data?.ui.backdrop), [config.data?.ui.backdrop]);
+  useFreshBundle(config.data?.version);
   // The reload (to pick up new builds) lives here so it also runs while the kiosk is locked.
   useEffect(() => {
     const t = setTimeout(() => window.location.reload(), KIOSK_RELOAD_MS);
@@ -88,6 +90,7 @@ function Shell() {
   const wide = useWide();
   const config = usePublicConfig(!!me.data?.authenticated);
   useEffect(() => applyBackdrop(config.data?.ui.backdrop), [config.data?.ui.backdrop]);
+  useFreshBundle(config.data?.version);
   const persist = useCallback((value: boolean) => {
     sendJson("/api/settings", "POST", { values: { privacy_blur: String(value) } }).catch(() => {});
   }, []);
