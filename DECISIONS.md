@@ -281,3 +281,6 @@ One line per choice the spec left open, in the order they were made.
 
 ## The savings split is always listed (2.45.0)
 - 2.44.0 showed the Marcus and brokerage amounts only as a note under "Left for savings", and not at all in a short month, which hid them from Anthony in December. They are now their own small list under the total, "Where it goes", or "Where it would go" when the month is short: each fixed transfer at its amount, and the last one taking the rest, floored at zero in a short month so the shortfall is said once, on the Short row.
+
+## Brokerage has a default amount (2.45.1)
+- Brokerage was "everything left" with no amount, so the card showed it as $0 in any short month and as whatever happened to remain otherwise. It now has a default of $930, which is what a normal two-check month leaves after the plan and Marcus; the last transfer still takes anything more the month leaves, so a three-check month shows the larger figure. In a short month it floors at zero as before.

@@ -107,7 +107,7 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Medical and copays, group: sinking, monthly: 50, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
   savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
     - { name: HYSA (Marcus), amount: 835, note: "Puts back the relocation money over twelve months" }
-    - { name: Brokerage, amount: 0, note: "Everything left" }
+    - { name: Brokerage, amount: 930, note: "At least this (a normal two-check month leaves it); anything more the month leaves goes in too" }
   quarterly:               # where each quarterly lump goes the day it lands: about $3,800 AFTER tax (the quarter's slice of the
     - { name: Backdoor Roth IRA, amount: 1875 }   # housing subsidy plus the quarterly award, both withheld at bonus rates)
     - { name: Trips top-up, amount: 1000 }        # $1,875 x 4 fills the year's IRA limit
