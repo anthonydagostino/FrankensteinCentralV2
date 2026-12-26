@@ -56,7 +56,7 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
           </select>
         </label>
         <label className="text-small text-txt2">
-          A pay date (cycles count from it)
+          First pay date (nothing expected before it)
           <input className={INPUT} type="date" value={draft.anchor ?? ""} onChange={(e) => set("anchor", e.target.value || null)} />
         </label>
         <label className="text-small text-txt2">
@@ -130,7 +130,7 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
         {(["savings", "quarterly"] as const).map((key) => (
           <div key={key}>
             <p className="mb-1 text-small text-txt2">
-              {key === "savings" ? "The rest of the check goes to (a month each; the last one takes what is left)" : "Each quarterly lump goes to"}
+              {key === "savings" ? "What the month's checks leave goes to (a month each; the last one takes what is left)" : "Each quarterly lump goes to"}
             </p>
             <ul className="space-y-2">
               {draft[key].map((t, i) => (

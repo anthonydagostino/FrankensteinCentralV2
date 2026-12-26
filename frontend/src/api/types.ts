@@ -221,12 +221,11 @@ export interface PlanLineRow {
   name: string;
   group: "fixed" | "envelope" | "sinking";
   monthly: string;
-  per_check: string;
   spent: string;
   left: string;
   pct: number | null;
   count: number;
-  status: "paid" | "due" | "skipped" | "ok" | "warn" | "over";
+  status: "paid" | "due" | "ok" | "warn" | "over";
   note: string;
 }
 
@@ -254,19 +253,46 @@ export interface PaycheckPlan {
   quarterly_note: string;
 }
 
-/** The budget per paycheck: this cycle, the check, each plan line with its spend, and where the rest goes. */
+export interface CheckRow {
+  n: number;
+  expected: string | null;
+  landed: boolean;
+  date: string | null;
+  amount: string | null;
+  assumed: boolean;
+  job: string;
+  job_amount: string | null;
+}
+
+/** The month's plan funded by the paychecks: the lines month to date, the checks expected and landed, where the rest goes. */
 export interface PaycheckData {
   plan: PaycheckPlan;
   saved: boolean;
   configured: boolean;
   every: PayEvery;
-  checks_per_year: number;
-  checks_per_month: number;
-  cycle: { start: string; end: string; days_left: number; days: number; extra: boolean };
-  check: { landed: boolean; amount: string | null; date: string | null; expected: boolean };
+  month: { start: string; end: string; days_left: number; name: string };
+  checks: {
+    rows: CheckRow[];
+    expected: number;
+    landed: number;
+    income: string;
+    projected_income: string | null;
+    first_pay: string | null;
+    before_start: boolean;
+    next_pay: string | null;
+  };
   lines: PlanLineRow[];
-  totals: { bills: string; planned: string; spent: string; left: string; unplanned: string; unplanned_count: number; to_savings: string | null };
-  savings: { name: string; per_check: string; note: string; rest?: boolean }[];
+  totals: {
+    bills: string;
+    planned: string;
+    spent: string;
+    left: string;
+    unplanned: string;
+    unplanned_count: number;
+    to_savings: string | null;
+    projected: boolean;
+  };
+  savings: { name: string; amount: string; note: string; rest?: boolean }[];
   quarterly: { lines: { name: string; amount: string; note: string }[]; total: string; quarter_ends: string; note: string };
   words: string;
   as_of: string;
