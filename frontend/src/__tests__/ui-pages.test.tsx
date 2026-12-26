@@ -530,16 +530,20 @@ describe("new interface", () => {
     expect(trips.textContent).toContain("$600 to move this month · 3 months in");
     expect(trips.textContent).toContain("$700 used so far");
     expect(within(trips).getByRole("img", { name: "Trips: $1,100 in the pot of $1,800 put in" })).toBeTruthy();
-    // the toggle marks this month's amount as moved to savings and posts it
-    const tick = within(trips).getByRole("button", { name: "Trips: mark this month's amount as moved to savings" });
-    expect(tick.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(tick);
+    // the plus opens the amount in place, prefilled with the line's amount; a different figure is what gets posted
+    const plus = within(trips).getByRole("button", { name: "Trips: add this month's contribution" });
+    expect(within(trips).queryByRole("form")).toBeNull();
+    fireEvent.click(plus);
+    const amount = within(trips).getByLabelText("Trips amount moved this month") as HTMLInputElement;
+    expect(amount.value).toBe("600");
+    fireEvent.change(amount, { target: { value: "250" } });
+    fireEvent.click(within(trips).getByRole("button", { name: "Add to the pot" }));
     await waitFor(() => {
       const post = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
         ([url, init]) => String(url).includes("/api/finance/paycheck/pot") && (init as RequestInit | undefined)?.method === "POST",
       );
       expect(post).toBeTruthy();
-      expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ name: "Trips", month: "2026-12", moved: true });
+      expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ name: "Trips", month: "2026-12", moved: true, amount: "250" });
     });
     // the bottom of the card is one subtraction: checks in, minus bills, spend money and set-asides, is what is left for savings
     const ledger = within(card).getByText("The month").parentElement as HTMLElement;

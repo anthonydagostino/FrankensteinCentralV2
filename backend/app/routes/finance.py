@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from ..auth import require_read, require_write
 from ..config_loader import PaycheckConfig
@@ -175,18 +175,20 @@ class PotMoveBody(BaseModel):
     name: str
     month: str  # YYYY-MM
     moved: bool
+    amount: Decimal | None = Field(default=None, ge=0, le=Decimal("1000000"))  # what went in; the line's monthly amount when omitted
 
 
 @router.post("/finance/paycheck/pot", dependencies=[Depends(require_write)])
 async def finance_pot_move(body: PotMoveBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
-    """Mark a set-aside's contribution for a month as moved to savings (or not). The amount recorded is the line's
-    monthly amount at the time, so a later edit to the line does not rewrite the pot's history."""
+    """Record what went into a set-aside's pot for a month (or take it back out). The amount is Anthony's, the line's
+    monthly amount when he gives none; it is stored as given, so a later edit to the line does not rewrite history."""
     if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", body.month):
         raise HTTPException(400, "month must be YYYY-MM")
     line = next((x for x in state.paycheck_plan().lines if x.name == body.name and x.group == "sinking"), None)
     if line is None:
         raise HTTPException(404, "no set-aside line with that name")
-    moves = state.set_pot_move(body.name, body.month, money_str(line.monthly) if body.moved else None)
+    amount = body.amount if body.amount is not None else line.monthly
+    moves = state.set_pot_move(body.name, body.month, money_str(amount) if body.moved else None)
     return {"ok": True, "name": body.name, "month": body.month, "moved": body.moved, "months": moves.get(body.name, {})}
 
 
