@@ -318,11 +318,14 @@ function MonthLedger({ data }: { data: PaycheckData }) {
             aria-expanded={quarterOpen}
             className="tap-ack flex min-h-10 w-full items-center justify-between gap-3 rounded-control px-1 text-body hover:bg-control/30"
           >
-            <span className="flex items-center gap-1.5 text-txt">
-              <Layers aria-hidden className={`${ICON} text-money`} /> Each quarterly lump
-              <span className="text-small text-txt2">after {formatDateOnly(data.quarterly.quarter_ends)}</span>
+            <span className="flex items-center gap-1.5 text-left text-txt">
+              <Layers aria-hidden className={`${ICON} shrink-0 text-money`} />
+              <span>
+                Each quarterly lump
+                <span className="block text-small text-txt2 sm:ml-1.5 sm:inline">after {formatDateOnly(data.quarterly.quarter_ends)}</span>
+              </span>
             </span>
-            <span className="flex items-center gap-2 tabular-nums text-txt2">
+            <span className="flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums text-txt2">
               <Money value={data.quarterly.total} whole />
               <span key={String(quarterOpen)} className="icon-in flex">
                 {quarterOpen ? <ChevronUp aria-hidden className={ICON} /> : <ChevronDown aria-hidden className={ICON} />}
