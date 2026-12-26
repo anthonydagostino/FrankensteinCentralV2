@@ -252,12 +252,19 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     for s in cfg.savings:
         savings_rows.append({"name": s.name, "amount": money_str(s.amount), "note": s.note})
         savings_planned += s.amount
-    if to_savings is not None and savings_rows:
-        # the last transfer is what the month leaves once everything else is taken out: the number to move, which can be
-        # negative when the checks do not cover the month
-        rest = to_savings - savings_planned
-        savings_rows[-1]["amount"] = money_str(money(savings_rows[-1]["amount"]) + rest)
+    # the last transfer is a budget like every other line: the planned paycheck income (the checks expected this month at
+    # the expected take-home) minus bills, spend money, set-asides and the fixed transfers. It does not move with what
+    # actually landed; the ledger's "Checks in" and "Short" rows carry that. Without an expected take-home it falls back
+    # to the projected income, the best the plan has.
+    n_checks = max(len(expected), len(landed))  # a month before the first pay date still counts the checks that came
+    budget_income = cfg.check * n_checks if cfg.check is not None else projected_income
+    if savings_rows:
         savings_rows[-1]["rest"] = True
+        if n_checks == 0 and not landed:
+            savings_rows[-1]["no_checks"] = True  # nothing planned in: no number to show
+        elif budget_income is not None:
+            rest = budget_income - bills - planned - set_aside - savings_planned
+            savings_rows[-1]["amount"] = money_str(money(savings_rows[-1]["amount"]) + rest)
 
     quarterly_total = sum((q.amount for q in cfg.quarterly), ZERO)
     days_left = (end - today).days
