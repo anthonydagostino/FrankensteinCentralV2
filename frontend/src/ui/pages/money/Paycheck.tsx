@@ -1,5 +1,6 @@
-import { CalendarCheck, Landmark, Layers, PiggyBank, Receipt, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { CalendarCheck, Landmark, Layers, Pencil, PiggyBank, Receipt, Wallet, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { PaycheckEditor } from "./PaycheckEditor";
 import { usePaycheck } from "../../../api/hooks";
 import type { PaycheckData, PlanLineRow } from "../../../api/types";
 import { Money } from "../../../components/Money";
@@ -8,11 +9,23 @@ import { readEnvelope } from "../../lib/tile";
 import { dollars } from "../../lib/words";
 
 const ICON = "h-4 w-4";
-const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint: string }[] = [
-  { key: "fixed", title: "Bills", icon: <Receipt aria-hidden className={ICON} />, hint: "tracked by whether they posted this cycle" },
-  { key: "envelope", title: "Envelopes", icon: <Wallet aria-hidden className={ICON} />, hint: "spend money for the cycle" },
-  { key: "sinking", title: "Set aside", icon: <PiggyBank aria-hidden className={ICON} />, hint: "a slice of every check for the once a year things" },
+const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint: (share: string, extra: boolean) => string }[] = [
+  {
+    key: "fixed",
+    title: "Bills",
+    icon: <Receipt aria-hidden className={ICON} />,
+    hint: (share, extra) =>
+      extra ? "this extra check skips them, the month's regular checks carry them" : `${share} of each month's bills from this check, paid or due`,
+  },
+  { key: "envelope", title: "Envelopes", icon: <Wallet aria-hidden className={ICON} />, hint: (share) => `spend money for the cycle, ${share} of the month's` },
+  {
+    key: "sinking",
+    title: "Set aside",
+    icon: <PiggyBank aria-hidden className={ICON} />,
+    hint: (share, extra) => (extra ? "this extra check skips them" : `${share} of the month's amount for the once a year things`),
+  },
 ];
+const SHARE: Record<number, string> = { 1: "all", 2: "half", 4: "a quarter" };
 const EVERY: Record<PaycheckData["every"], string> = { weekly: "weekly", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "monthly" };
 
 function Chip({ children, tone = "money" }: { children: ReactNode; tone?: "money" | "warning" | "urgent" | "quiet" }) {
@@ -44,6 +57,8 @@ function Line({ line }: { line: PlanLineRow }) {
               <span className="text-money">
                 paid <Money value={spent} whole />
               </span>
+            ) : line.status === "skipped" ? (
+              <span>skipped</span>
             ) : (
               <>
                 <Money value={per} whole /> due
@@ -66,9 +81,9 @@ function Line({ line }: { line: PlanLineRow }) {
             <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-0.5 text-right text-small tabular-nums text-txt2">
-            {left >= 0 ? (
+            {Math.round(-left) <= 0 ? (
               <>
-                <Money value={left} whole /> left
+                <Money value={Math.max(0, left)} whole /> left
               </>
             ) : (
               <span className="text-urgent">
@@ -83,10 +98,27 @@ function Line({ line }: { line: PlanLineRow }) {
 }
 
 /** This paycheck: the cycle, whether the check landed, each plan line with its spend, and where the rest goes. */
-export function PaycheckPlan() {
+export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
   const q = usePaycheck();
   const read = readEnvelope(q, { now: new Date() });
   const data = q.data?.data ?? null;
+  const [editing, setEditing] = useState(false);
+  const editButton = data && !readOnly && (
+    <button
+      type="button"
+      aria-label={editing ? "Close the plan editor" : "Edit the plan"}
+      aria-expanded={editing}
+      onClick={() => setEditing((v) => !v)}
+      className="tap-ack flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-txt2 hover:bg-raised"
+    >
+      <span key={editing ? "x" : "pencil"} className="icon-in flex">
+        {editing ? <X aria-hidden className={ICON} /> : <Pencil aria-hidden className={ICON} />}
+      </span>
+    </button>
+  );
+  const editor = data && editing && (
+    <PaycheckEditor key={data.saved ? "saved" : "config"} plan={data.plan} saved={data.saved} onDone={() => setEditing(false)} />
+  );
   if (!data && read.state === "loading") {
     return (
       <section aria-labelledby="paycheck-title" className="rounded-tile bg-surface p-4">
@@ -103,7 +135,11 @@ export function PaycheckPlan() {
         <h2 id="paycheck-title" className="text-body font-semibold">
           This paycheck
         </h2>
-        <p className="mt-2 text-body text-txt2">{read.problem ?? "No paycheck plan yet. Add lines under paycheck in dashboard.yaml and they show up here."}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="mt-2 text-body text-txt2">{read.problem ?? "No paycheck plan yet. Press the pencil to add the first lines."}</p>
+          {editButton}
+        </div>
+        {editor}
       </section>
     );
   }
@@ -113,6 +149,8 @@ export function PaycheckPlan() {
   const used = planned > 0 ? Math.round((spent / planned) * 100) : null;
   const unplanned = Number(data.totals.unplanned);
   const range = `${formatDateOnly(data.cycle.start)} to ${formatDateOnly(data.cycle.end)}`;
+  const share = SHARE[data.checks_per_month] ?? `a ${data.checks_per_month}th`;
+  const bills = Number(data.totals.bills);
   const daysLeft = data.cycle.days_left === 0 ? "last day" : `${data.cycle.days_left} day${data.cycle.days_left === 1 ? "" : "s"} left`;
   return (
     <section aria-labelledby="paycheck-title" className="rounded-tile bg-surface p-4">
@@ -123,6 +161,7 @@ export function PaycheckPlan() {
           </h2>
           <p className="text-small text-txt2">
             {range}, {daysLeft}, paid {EVERY[data.every]}
+            {data.saved ? ", plan edited here" : ""}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
@@ -137,9 +176,12 @@ export function PaycheckPlan() {
           ) : (
             <Chip tone="quiet">no check found</Chip>
           )}
+          {data.cycle.extra && <Chip tone="warning">extra check this month</Chip>}
           {used !== null && <Chip tone={used >= 100 ? "urgent" : used >= 85 ? "warning" : "money"}>{used}% used</Chip>}
+          {editButton}
         </div>
       </div>
+      {editor}
 
       <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
         {GROUPS.map((g) => {
@@ -156,7 +198,7 @@ export function PaycheckPlan() {
                   <Money value={groupPlanned} whole /> a check
                 </span>
               </div>
-              <p className="text-small text-txt2">{g.hint}</p>
+              <p className="text-small text-txt2">{g.hint(share, data.cycle.extra)}</p>
               <ul className="mt-2 space-y-2">
                 {rows.map((line) => (
                   <Line key={line.name} line={line} />
@@ -169,7 +211,10 @@ export function PaycheckPlan() {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-raised pt-3 text-body">
         <span className="font-semibold tabular-nums text-txt">
-          <Money value={spent} whole /> / <Money value={planned} whole /> planned
+          <Money value={spent} whole /> / <Money value={planned} whole /> spend money
+          <span className="font-normal text-txt2">
+            , <Money value={bills} whole /> to bills
+          </span>
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {unplanned > 0 && (

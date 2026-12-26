@@ -18,6 +18,7 @@ import type {
   GoalRow,
   GoalsData,
   PaycheckData,
+  PaycheckPlan,
   FitnessData,
   FitnessSettings,
   HomelabData,
@@ -148,6 +149,8 @@ export function useRecurrenceActive() {
 /** Mark a purchase as paid from savings (account_id), or clear the mark (null). Every money view reads the marks. */
 export const useGoals = () => useEnvelope<GoalsData>(["goals"], "/api/finance/goals", 5 * MIN);
 export const usePaycheck = () => useEnvelope<PaycheckData>(["paycheck"], "/api/finance/paycheck", 5 * MIN);
+export const useSavePaycheck = () => useSend<PaycheckPlan, { ok: boolean; plan: PaycheckPlan; saved: boolean }>("PUT", "/api/finance/paycheck", [["paycheck"]]);
+export const useResetPaycheck = () => useSend<void, { ok: boolean; plan: PaycheckPlan; saved: boolean }>("DELETE", "/api/finance/paycheck", [["paycheck"]]);
 export const useAddGoal = () =>
   useSend<{ name: string; target: string; account_id: string; target_date: string | null }, { ok: boolean; goal: GoalRow }>("POST", "/api/finance/goals", [
     ["goals"],
