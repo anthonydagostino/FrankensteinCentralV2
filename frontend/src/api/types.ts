@@ -225,8 +225,13 @@ export interface PlanLineRow {
   left: string;
   pct: number | null;
   count: number;
-  status: "paid" | "due" | "ok" | "warn" | "over";
+  status: "paid" | "due" | "ok" | "warn" | "over" | "short";
   note: string;
+  /** set-asides only: the pot */
+  since?: string | null;
+  funded?: string;
+  drawn?: string;
+  balance?: string;
 }
 
 export type PayEvery = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -236,6 +241,9 @@ export interface PlanLineEdit {
   monthly: string;
   match: string;
   note: string;
+  /** set-asides only: when the pot started filling (the first pay date when null) and what was already in it */
+  since?: string | null;
+  opening?: string;
 }
 export interface PlanTransferEdit {
   name: string;
@@ -284,6 +292,7 @@ export interface PaycheckData {
   lines: PlanLineRow[];
   totals: {
     bills: string;
+    set_aside: string;
     planned: string;
     spent: string;
     left: string;

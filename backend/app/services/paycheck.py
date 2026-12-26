@@ -1,5 +1,10 @@
 """The month's plan, funded by the paychecks as they land.
 
+A set-aside line is a pot: it grows by its monthly amount every month from its start (the first pay date unless the
+line says otherwise), starting with whatever was already put aside, and a charge matched to the line draws from the
+pot instead of counting against the month. So a $600 a month trips pot holds $3,600 after six months, and booking a
+$2,000 trip then leaves $1,600 in it rather than reading as $1,400 over for the month.
+
 The budget unit is the calendar month, because everything is paid on cards and the statement closes monthly:
 every line is its monthly amount judged month to date. The paychecks are how the month gets funded, so the
 card also says which checks are expected this month, which have landed, and what each one is for (the first
@@ -68,6 +73,14 @@ def pay_dates(cfg: PaycheckConfig, start: date, end: date) -> list[date]:
                 out.append(x)
             d = _next_month(d)
     return out
+
+
+def months_funded(since: date | None, today: date) -> int:
+    """How many monthly amounts a pot has received by `today`: one per month from the `since` month through the
+    current month, the month's amount counted on its first day. None, or a start in the future, means none yet."""
+    if since is None or since > today:
+        return 0
+    return (today.year - since.year) * 12 + today.month - since.month + 1
 
 
 def _matches(line: PlanLine, t: dict[str, Any]) -> bool:
@@ -145,51 +158,66 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     before_start = first_pay is not None and today < first_pay and not landed
     next_pay = next((d for d in pay_dates(cfg, today, today + timedelta(days=400)) if d >= today), None)
 
-    # the lines, month to date
+    # the lines, month to date; a set-aside also looks back over its whole life, so the pot knows what it paid for
     month_rows = [t for t in rows if _in(t, start, end)]
     claimed: set[Any] = set()
     lines: list[dict[str, Any]] = []
-    planned = spent_total = bills = ZERO
+    planned = spent_total = bills = set_aside = ZERO
     for line in cfg.lines:
-        spent = ZERO
+        since = (line.since or first_pay) if line.group == "sinking" else None
+        pool = [t for t in rows if since is not None and _in(t, since, end)] if line.group == "sinking" else month_rows
+        spent = ZERO  # this month
+        drawn = ZERO  # all time, set-asides only
         count = 0
-        for t in month_rows:
+        for t in pool:
             if t.get("journal_id") in claimed or not _matches(line, t):
                 continue
             sign = spend_sign(t, cards)
             if sign == 0:
                 continue
             claimed.add(t.get("journal_id"))
-            spent += sign * money(t["amount"])
-            count += 1
+            amount = sign * money(t["amount"])
+            drawn += amount
+            if _in(t, start, end):
+                spent += amount
+                count += 1
         left = line.monthly - spent
+        row: dict[str, Any] = {
+            "name": line.name,
+            "group": line.group,
+            "monthly": money_str(line.monthly),
+            "spent": money_str(spent),
+            "left": money_str(left),
+            "pct": int((spent / line.monthly * 100).quantize(Decimal("1"))) if line.monthly > 0 else None,
+            "count": count,
+            "note": line.note,
+        }
         if line.group == "fixed":
-            status = "paid" if count else "due"
-        elif line.monthly > 0 and spent > line.monthly:
-            status = "over"
-        elif line.monthly > 0 and spent >= line.monthly * Decimal("0.85"):
-            status = "warn"
-        else:
-            status = "ok"
-        pct = int((spent / line.monthly * 100).quantize(Decimal("1"))) if line.monthly > 0 else None
-        lines.append(
-            {
-                "name": line.name,
-                "group": line.group,
-                "monthly": money_str(line.monthly),
-                "spent": money_str(spent),
-                "left": money_str(left),
-                "pct": pct,
-                "count": count,
-                "status": status,
-                "note": line.note,
-            }
-        )
-        if line.group == "fixed":
+            row["status"] = "paid" if count else "due"
             bills += line.monthly  # a bill is funded, not spent down: it stays out of the spend totals
+        elif line.group == "sinking":
+            funded = line.opening + line.monthly * months_funded(since, today)
+            balance = funded - drawn
+            row.update(
+                {
+                    "since": since.isoformat() if since else None,
+                    "funded": money_str(funded),
+                    "drawn": money_str(drawn),
+                    "balance": money_str(balance),
+                    "status": "short" if balance < 0 else "ok",
+                }
+            )
+            set_aside += line.monthly  # the month's contribution leaves the month; the pot pays for the thing itself
         else:
+            if line.monthly > 0 and spent > line.monthly:
+                row["status"] = "over"
+            elif line.monthly > 0 and spent >= line.monthly * Decimal("0.85"):
+                row["status"] = "warn"
+            else:
+                row["status"] = "ok"
             planned += line.monthly
             spent_total += spent
+        lines.append(row)
 
     unplanned = ZERO
     unplanned_count = 0
@@ -205,7 +233,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     # the month's income: what landed, plus the checks still expected at the last known amount
     missing = max(0, len(expected) - len(landed))
     projected_income = None if missing and last_amount is None else income + (last_amount or ZERO) * missing
-    to_savings = projected_income - bills - planned if projected_income is not None else None
+    to_savings = projected_income - bills - planned - set_aside if projected_income is not None else None
     savings_rows: list[dict[str, Any]] = []
     savings_planned = ZERO
     for s in cfg.savings:
@@ -236,6 +264,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
         "lines": lines,
         "totals": {
             "bills": money_str(bills),
+            "set_aside": money_str(set_aside),
             "planned": money_str(planned),
             "spent": money_str(spent_total),
             "left": money_str(planned - spent_total),
