@@ -1,7 +1,21 @@
-import { CalendarCheck, CalendarClock, Check as CheckIcon, Landmark, Layers, Pencil, PiggyBank, Plus, Receipt, Wallet, X } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarClock,
+  Check as CheckIcon,
+  ChevronDown,
+  ChevronUp,
+  Landmark,
+  Layers,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useMovePot, usePaycheck } from "../../../api/hooks";
-import type { CheckRow, PaycheckData, PlanLineRow } from "../../../api/types";
+import type { PaycheckData, PlanLineRow } from "../../../api/types";
 import { Money } from "../../../components/Money";
 import { formatDateOnly } from "../../../lib/format";
 import { readEnvelope } from "../../lib/tile";
@@ -168,32 +182,171 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
   );
 }
 
-function Check({ row }: { row: CheckRow }) {
+function Row({
+  label,
+  note,
+  amount,
+  tone = "quiet",
+  minus = false,
+  bold = false,
+}: {
+  label: string;
+  note?: ReactNode;
+  amount: ReactNode;
+  tone?: "quiet" | "money" | "urgent";
+  minus?: boolean;
+  bold?: boolean;
+}) {
+  const color = tone === "money" ? "text-money" : tone === "urgent" ? "text-urgent" : bold ? "text-txt" : "text-txt2";
   return (
-    <li className="flex items-baseline justify-between gap-3 text-body">
-      <span className="min-w-0 truncate text-txt">
-        <span className="text-txt2">{row.n === 1 ? "First" : row.n === 2 ? "Second" : `${row.n}th`} check</span> {row.job}
-        {row.job_amount && (
-          <span className="text-txt2">
-            {" "}
-            <Money value={row.job_amount} whole />
-          </span>
-        )}
-      </span>
-      <span className="shrink-0 tabular-nums text-small">
-        {row.landed ? (
-          <span className="text-money">
-            landed {formatDateOnly(row.date)}, <Money value={row.amount} whole />
-          </span>
-        ) : row.amount ? (
-          <span className="text-txt2">
-            {formatDateOnly(row.expected)}, about <Money value={row.amount} whole />
-          </span>
-        ) : (
-          <span className="text-txt2">{formatDateOnly(row.expected)}, amount unknown</span>
-        )}
-      </span>
+    <li className={`py-1 ${bold ? "border-t border-raised font-semibold" : ""}`}>
+      <div className="flex items-baseline justify-between gap-3 text-body">
+        <span className="text-txt">{label}</span>
+        <span className={`shrink-0 tabular-nums ${color}`}>
+          {minus && <span aria-hidden>- </span>}
+          {amount}
+        </span>
+      </div>
+      {note && <p className="text-small font-normal text-txt2">{note}</p>}
     </li>
+  );
+}
+
+/** The bottom of the card as one subtraction: the checks in, minus bills, spend money and set-asides, is what is left for savings. */
+function MonthLedger({ data }: { data: PaycheckData }) {
+  const [quarterOpen, setQuarterOpen] = useState(false);
+  const c = data.checks;
+  const t = data.totals;
+  const planned = Number(t.planned);
+  const left = Number(t.left);
+  const toSavings = t.to_savings === null ? null : Number(t.to_savings);
+  const landed = c.rows.filter((r) => r.landed);
+  const next = c.rows.find((r) => !r.landed);
+  const income = t.projected ? c.projected_income : c.income;
+  const checksNote =
+    c.before_start && c.first_pay
+      ? `none before ${formatDateOnly(c.first_pay, "MMM d, yyyy")}`
+      : c.rows.length === 0
+        ? "none expected this month"
+        : [
+            landed.length > 0 ? `landed ${landed.map((r) => formatDateOnly(r.date)).join(" and ")}` : "none in yet",
+            next
+              ? next.amount
+                ? `next ${formatDateOnly(next.expected)}, about ${dollars(Number(next.amount))}`
+                : `next ${formatDateOnly(next.expected)}, amount unknown`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
+  const split = data.savings
+    .filter((s) => Number(s.amount) > 0)
+    .map((s) => `${dollars(Number(s.amount))} to ${s.name}`)
+    .join(", ");
+  return (
+    <div className="mt-4 border-t border-raised pt-3">
+      <h3 className="flex items-center gap-1.5 text-small font-semibold uppercase tracking-wide text-txt2">
+        <Landmark aria-hidden className={`${ICON} text-money`} /> The month
+      </h3>
+      <ul className="mt-1">
+        <Row
+          label="Checks in"
+          note={checksNote}
+          amount={income === null ? "unknown" : <Money value={income} whole />}
+          tone={income === null ? "quiet" : "money"}
+        />
+        {Number(t.bills) > 0 && <Row label="Bills" amount={<Money value={t.bills} whole />} minus />}
+        {planned > 0 && (
+          <Row
+            label="Spend money"
+            amount={<Money value={planned} whole />}
+            minus
+            note={
+              left >= 0 ? (
+                <>
+                  <Money value={t.spent} whole /> used, <Money value={left} whole /> left
+                </>
+              ) : (
+                <span className="text-urgent">
+                  <Money value={t.spent} whole /> used, <Money value={-left} whole /> over
+                </span>
+              )
+            }
+          />
+        )}
+        {Number(t.set_aside) > 0 && (
+          <Row
+            label="Set aside"
+            amount={<Money value={t.set_aside} whole />}
+            minus
+            note={
+              <>
+                <Money value={t.set_aside_moved} whole /> moved so far
+              </>
+            }
+          />
+        )}
+        {toSavings === null ? (
+          <Row label="Left for savings" amount="unknown" note="until the first check lands" bold />
+        ) : toSavings < 0 ? (
+          <Row
+            label="Short"
+            amount={<Money value={-toSavings} whole />}
+            tone="urgent"
+            note={t.projected ? "the checks will not cover the month" : "the checks do not cover the month"}
+            bold
+          />
+        ) : (
+          <Row
+            label={t.projected ? "Left for savings, once the checks are in" : "Left for savings"}
+            amount={<Money value={toSavings} whole />}
+            tone="money"
+            note={split || undefined}
+            bold
+          />
+        )}
+      </ul>
+      {Number(t.unplanned) > 0 && (
+        <p className="mt-2 text-small text-txt2">
+          <Money value={t.unplanned} whole /> on the cards matched no line ({t.unplanned_count} charge{t.unplanned_count === 1 ? "" : "s"}).
+        </p>
+      )}
+      {data.quarterly.lines.length > 0 && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setQuarterOpen((v) => !v)}
+            aria-expanded={quarterOpen}
+            className="tap-ack flex min-h-10 w-full items-center justify-between gap-3 rounded-control px-1 text-body hover:bg-control/30"
+          >
+            <span className="flex items-center gap-1.5 text-txt">
+              <Layers aria-hidden className={`${ICON} text-money`} /> Each quarterly lump
+              <span className="text-small text-txt2">after {formatDateOnly(data.quarterly.quarter_ends)}</span>
+            </span>
+            <span className="flex items-center gap-2 tabular-nums text-txt2">
+              <Money value={data.quarterly.total} whole />
+              <span key={String(quarterOpen)} className="icon-in flex">
+                {quarterOpen ? <ChevronUp aria-hidden className={ICON} /> : <ChevronDown aria-hidden className={ICON} />}
+              </span>
+            </span>
+          </button>
+          {quarterOpen && (
+            <div className="px-1 pb-1">
+              <ul className="text-body">
+                {data.quarterly.lines.map((l) => (
+                  <li key={l.name} className="flex items-baseline justify-between gap-3 py-0.5">
+                    <span className="text-txt">{l.name}</span>
+                    <span className="shrink-0 tabular-nums text-txt2">
+                      <Money value={l.amount} whole />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-small text-txt2">Assigned the day it lands.{data.quarterly.note ? ` ${data.quarterly.note}.` : ""}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -245,10 +398,7 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
   }
   const planned = Number(data.totals.planned);
   const spent = Number(data.totals.spent);
-  const left = Number(data.totals.left);
   const used = planned > 0 ? Math.round((spent / planned) * 100) : null;
-  const unplanned = Number(data.totals.unplanned);
-  const bills = Number(data.totals.bills);
   const c = data.checks;
   const daysLeft = data.month.days_left === 0 ? "last day" : `${data.month.days_left} day${data.month.days_left === 1 ? "" : "s"} left`;
   return (
@@ -309,103 +459,7 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-raised pt-3 text-body">
-        <span className="font-semibold tabular-nums text-txt">
-          <Money value={spent} whole /> / <Money value={planned} whole /> spend money
-          <span className="font-normal text-txt2">
-            , <Money value={bills} whole /> bills, <Money value={data.totals.set_aside_moved} whole /> of <Money value={data.totals.set_aside} whole /> set
-            aside moved
-          </span>
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {unplanned > 0 && (
-            <Chip tone="warning">
-              <Money value={unplanned} whole /> outside the plan ({data.totals.unplanned_count})
-            </Chip>
-          )}
-          <Chip tone={left < 0 ? "urgent" : "money"}>
-            {left >= 0 ? (
-              <>
-                <Money value={left} whole /> left
-              </>
-            ) : (
-              <>
-                <Money value={-left} whole /> over
-              </>
-            )}
-          </Chip>
-        </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <h3 className="flex items-center gap-1.5 text-small font-semibold uppercase tracking-wide text-txt2">
-            <Landmark aria-hidden className={`${ICON} text-money`} /> The checks and where they go
-          </h3>
-          {c.rows.length === 0 ? (
-            <p className="mt-1 text-small text-txt2">
-              {c.before_start && c.first_pay
-                ? `Nothing expected before ${formatDateOnly(c.first_pay, "MMM d, yyyy")}. The plan still tracks this month's spending.`
-                : "No check expected this month."}
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-1">
-              {c.rows.map((row) => (
-                <Check key={row.n} row={row} />
-              ))}
-            </ul>
-          )}
-          {data.totals.to_savings !== null && (
-            <ul className="mt-2 space-y-1 text-body">
-              {data.savings.map((s) => (
-                <li key={s.name} className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-txt">
-                    {s.name}
-                    {s.note && <span className="text-small text-txt2"> {s.note}</span>}
-                  </span>
-                  <span className="shrink-0 tabular-nums text-txt2">
-                    <Money value={s.amount} whole />
-                    {s.rest && <span className="text-small"> (the rest)</span>}
-                  </span>
-                </li>
-              ))}
-              <li className="flex items-baseline justify-between gap-3 border-t border-raised pt-1 font-semibold">
-                <span className="text-txt">To savings this month{data.totals.projected ? ", once the checks are in" : ""}</span>
-                <span className={`shrink-0 tabular-nums ${Number(data.totals.to_savings) < 0 ? "text-urgent" : "text-money"}`}>
-                  <Money value={data.totals.to_savings} whole />
-                </span>
-              </li>
-            </ul>
-          )}
-        </div>
-        {data.quarterly.lines.length > 0 && (
-          <div>
-            <h3 className="flex items-center gap-1.5 text-small font-semibold uppercase tracking-wide text-txt2">
-              <Layers aria-hidden className={`${ICON} text-money`} /> Each quarterly lump
-            </h3>
-            <ul className="mt-2 space-y-1 text-body">
-              {data.quarterly.lines.map((l) => (
-                <li key={l.name} className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-txt">{l.name}</span>
-                  <span className="shrink-0 tabular-nums text-txt2">
-                    <Money value={l.amount} whole />
-                  </span>
-                </li>
-              ))}
-              <li className="flex items-baseline justify-between gap-3 border-t border-raised pt-1 font-semibold">
-                <span className="text-txt">Assigned the day it lands</span>
-                <span className="shrink-0 tabular-nums text-money">
-                  <Money value={data.quarterly.total} whole />
-                </span>
-              </li>
-            </ul>
-            <p className="mt-1 text-small text-txt2">
-              Quarter ends {formatDateOnly(data.quarterly.quarter_ends)}.{data.quarterly.note ? ` ${data.quarterly.note}.` : ""}
-            </p>
-          </div>
-        )}
-      </div>
-      <p className="mt-3 text-small text-txt2">{data.words}</p>
+      <MonthLedger data={data} />
     </section>
   );
 }

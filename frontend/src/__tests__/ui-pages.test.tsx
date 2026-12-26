@@ -541,15 +541,24 @@ describe("new interface", () => {
       expect(post).toBeTruthy();
       expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ name: "Trips", month: "2026-12", moved: true });
     });
-    // the footer: spend money, bills and set-asides apart; the checks and what each is for; the rest of the month
-    expect(card.textContent).toContain("$432 / $550 spend money, $4,070 bills, $0 of $600 set aside moved");
-    expect(within(card).getAllByText(/outside the plan/)[0].textContent).toContain("$33");
-    expect(card.textContent).toContain("First check rent and the bills $4,070landed Dec 4, $4,040");
-    expect(card.textContent).toContain("Second check pay the cards, then savingslanded Dec 18, $4,040");
-    expect(within(card).getByText("To savings this month").parentElement?.textContent).toContain("$2,860");
-    expect(within(card).getByText("Brokerage").parentElement?.textContent).toContain("$2,025 (the rest)");
-    expect(within(card).getByText("Assigned the day it lands").parentElement?.textContent).toContain("$1,875");
-    expect(card.textContent).toContain("Quarter ends Dec 31.");
+    // the bottom of the card is one subtraction: checks in, minus bills, spend money and set-asides, is what is left for savings
+    const ledger = within(card).getByText("The month").parentElement as HTMLElement;
+    const row = (label: string) => within(ledger).getByText(label).closest("li") as HTMLElement;
+    expect(row("Checks in").textContent).toBe("Checks in$8,080landed Dec 4 and Dec 18");
+    expect(row("Bills").textContent).toBe("Bills- $4,070");
+    expect(row("Spend money").textContent).toBe("Spend money- $550$432 used, $118 left");
+    expect(row("Set aside").textContent).toBe("Set aside- $600$0 moved so far");
+    expect(row("Left for savings").textContent).toBe("Left for savings$2,860$835 to HYSA, $2,025 to Brokerage");
+    expect(card.textContent).toContain("$33 on the cards matched no line (1 charge).");
+    // the quarterly lump is one row that opens in place
+    const quarter = within(card).getByRole("button", { name: /Each quarterly lump/ });
+    expect(quarter.textContent).toContain("after Dec 31");
+    expect(quarter.textContent).toContain("$1,875");
+    expect(within(card).queryByText("Roth IRA")).toBeNull();
+    fireEvent.click(quarter);
+    expect(within(card).getByText("Roth IRA").parentElement?.textContent).toContain("$1,875");
+    expect(card.textContent).toContain("Assigned the day it lands.");
+    expect(quarter.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("edits the paycheck plan in place and saves it with a PUT", async () => {
