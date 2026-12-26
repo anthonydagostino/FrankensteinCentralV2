@@ -306,7 +306,7 @@ export interface PaycheckData {
     to_savings: string | null;
     projected: boolean;
   };
-  savings: { name: string; amount: string; note: string; rest?: boolean }[];
+  savings: { name: string; amount: string; note: string; rest?: boolean; no_checks?: boolean }[];
   quarterly: { lines: { name: string; amount: string; note: string }[]; total: string; quarter_ends: string; note: string };
   words: string;
   as_of: string;

@@ -302,25 +302,26 @@ function MonthLedger({ data }: { data: PaycheckData }) {
       </ul>
       {data.savings.length > 0 && (
         <div className="mt-1 ml-3 border-l-2 border-raised pl-3">
-          <p className="text-small font-semibold text-txt2">{toSavings !== null && toSavings < 0 ? "Where it would go" : "Where it goes"}</p>
+          <p className="text-small font-semibold text-txt2">To savings each month</p>
           <ul>
             {data.savings.map((s) => {
               const amount = Number(s.amount);
-              const short = toSavings !== null && toSavings < 0;
               return (
                 <li key={s.name} className="flex items-baseline justify-between gap-3 py-0.5 text-body">
                   <span className="min-w-0 text-txt">
                     {s.name}
                     {s.note && <span className="block text-small text-txt2">{s.note}</span>}
                   </span>
-                  <span className={`shrink-0 text-right tabular-nums ${s.rest && amount < 0 ? "text-urgent" : short ? "text-txt2" : "text-money"}`}>
+                  <span className={`shrink-0 text-right tabular-nums ${s.rest && amount < 0 ? "text-urgent" : "text-money"}`}>
                     {s.rest ? (
-                      toSavings === null ? (
+                      s.no_checks ? (
+                        <span className="text-small text-txt2">no checks planned this month</span>
+                      ) : toSavings === null ? (
                         "unknown until the first check lands"
                       ) : (
                         <>
                           <Money value={amount} whole />
-                          <span className="block text-small text-txt2">{amount < 0 ? "the month comes up short" : "what the month leaves"}</span>
+                          <span className="block text-small text-txt2">{amount < 0 ? "the plan does not add up" : "what the plan leaves"}</span>
                         </>
                       )
                     ) : (

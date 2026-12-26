@@ -196,7 +196,7 @@ def test_before_the_first_pay_date_nothing_is_expected_and_nothing_is_assumed():
         "job": "rent and the bills",
         "job_amount": "4000.00",
     }
-    assert "rest" not in jan["savings"][1]
+    assert jan["savings"][1]["rest"] is True and "no_checks" not in jan["savings"][1]  # unknown until the first check lands
     # a deposit into a card with a payroll word is not a paycheck: only checking counts
     wrong = build_paycheck(
         CFG, FIN, {"accounts": ACCOUNTS, "transactions": [tx(2, "deposit", "9.00", "2027-01-16", "x", "3", "PAYROLL REFUND")]}, date(2027, 1, 20), CARDS
@@ -343,7 +343,18 @@ def test_a_check_not_landed_counts_at_the_expected_take_home_and_the_last_transf
     bare = PaycheckConfig(**{**cfg.model_dump(), "check": None})
     out = build_paycheck(bare, FIN, {"accounts": ACCOUNTS, "transactions": rows[:1]}, date(2027, 2, 5), CARDS)
     assert out["checks"]["projected_income"] == "4380.00"
-    # a short month: the target goes negative rather than hiding
+    # the brokerage budget is the plan's number, not the month's luck: a smaller real check changes "Checks in" and
+    # "to savings", not the budget
+    small = [rows[0], tx(3, "deposit", "2190.00", "2027-02-12", "9", "1", "PALANTIR PAYROLL", "")]
+    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": small}, date(2027, 2, 15), CARDS)
+    assert out["totals"]["to_savings"] == "2080.00" and out["savings"][-1]["amount"] == "3445.00"
+    # before the first pay date: the checks that came still count (the old job's), and with none at all there is no number
+    early = PaycheckConfig(**{**cfg.model_dump(), "anchor": date(2027, 3, 12)})
+    out = build_paycheck(early, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 2, 15), CARDS)
+    assert out["checks"]["expected"] == 0 and out["checks"]["landed"] == 1 and out["savings"][-1]["amount"] == "-945.00"
+    out = build_paycheck(early, FIN, {"accounts": ACCOUNTS, "transactions": []}, date(2027, 2, 15), CARDS)
+    assert out["savings"][-1] == {"name": "Brokerage", "amount": "0.00", "note": "", "rest": True, "no_checks": True}
+    # a plan that does not add up goes negative rather than hiding
     short = PaycheckConfig(**{**cfg.model_dump(), "check": Decimal("2000")})
     out = build_paycheck(short, FIN, {"accounts": ACCOUNTS, "transactions": rows[:1]}, date(2027, 2, 5), CARDS)
     assert out["totals"]["to_savings"] == "-500.00" and out["savings"][-1]["amount"] == "-1335.00"
