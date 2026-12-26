@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -133,7 +134,7 @@ async def finance_paycheck(state: AppState = Depends(get_state)) -> dict[str, An
         data = state.firefly_data() or {}
         cards = card_ids(data.get("accounts") or [], state.config.finance)
         plan = state.paycheck_plan()
-        out = build_paycheck(plan, state.config.finance, data, today_local(), cards)
+        out = build_paycheck(plan, state.config.finance, data, today_local(), cards, state.pot_moves())
         out["plan"] = plan.model_dump(mode="json")
         out["saved"] = state.paycheck_plan_saved()
         return out
@@ -168,6 +169,25 @@ async def finance_reset_paycheck(state: AppState = Depends(get_state)) -> dict[s
     """Forget the saved plan; the card goes back to the config defaults."""
     state.reset_paycheck_plan()
     return {"ok": True, "plan": state.config.paycheck.model_dump(mode="json"), "saved": False}
+
+
+class PotMoveBody(BaseModel):
+    name: str
+    month: str  # YYYY-MM
+    moved: bool
+
+
+@router.post("/finance/paycheck/pot", dependencies=[Depends(require_write)])
+async def finance_pot_move(body: PotMoveBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Mark a set-aside's contribution for a month as moved to savings (or not). The amount recorded is the line's
+    monthly amount at the time, so a later edit to the line does not rewrite the pot's history."""
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", body.month):
+        raise HTTPException(400, "month must be YYYY-MM")
+    line = next((x for x in state.paycheck_plan().lines if x.name == body.name and x.group == "sinking"), None)
+    if line is None:
+        raise HTTPException(404, "no set-aside line with that name")
+    moves = state.set_pot_move(body.name, body.month, money_str(line.monthly) if body.moved else None)
+    return {"ok": True, "name": body.name, "month": body.month, "moved": body.moved, "months": moves.get(body.name, {})}
 
 
 @router.get("/finance/goals")

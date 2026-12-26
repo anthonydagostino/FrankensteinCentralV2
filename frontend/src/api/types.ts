@@ -230,6 +230,8 @@ export interface PlanLineRow {
   /** set-asides only: the pot */
   since?: string | null;
   funded?: string;
+  months_moved?: number;
+  moved_this_month?: boolean;
   drawn?: string;
   balance?: string;
 }
@@ -278,7 +280,7 @@ export interface PaycheckData {
   saved: boolean;
   configured: boolean;
   every: PayEvery;
-  month: { start: string; end: string; days_left: number; name: string };
+  month: { start: string; end: string; days_left: number; name: string; key: string };
   checks: {
     rows: CheckRow[];
     expected: number;
@@ -293,6 +295,7 @@ export interface PaycheckData {
   totals: {
     bills: string;
     set_aside: string;
+    set_aside_moved: string;
     planned: string;
     spent: string;
     left: string;

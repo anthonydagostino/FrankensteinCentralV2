@@ -47,6 +47,7 @@ from .version import VERSION
 
 SYNC_LAST_KEY = "firefly_sync_last"
 PAYCHECK_PLAN_KEY = "paycheck_plan"
+POT_MOVES_KEY = "paycheck_pot_moves"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
@@ -288,6 +289,24 @@ class AppState:
 
     def paycheck_plan_saved(self) -> bool:
         return self.db.get_json(PAYCHECK_PLAN_KEY, dict) is not None
+
+    def pot_moves(self) -> dict[str, dict[str, str]]:
+        """Set-aside contributions marked as moved to savings: line name -> {"YYYY-MM": amount}."""
+        raw = self.db.get_json(POT_MOVES_KEY, dict) or {}
+        return {str(k): {str(m): str(a) for m, a in v.items()} for k, v in raw.items() if isinstance(v, dict)}
+
+    def set_pot_move(self, name: str, month: str, amount: str | None) -> dict[str, dict[str, str]]:
+        """Mark (amount given) or unmark (None) one line's contribution for one month."""
+        moves = self.pot_moves()
+        months = moves.setdefault(name, {})
+        if amount is None:
+            months.pop(month, None)
+            if not months:
+                moves.pop(name, None)
+        else:
+            months[month] = amount
+        self.db.set_setting(POT_MOVES_KEY, json.dumps(moves))
+        return moves
 
     # ---- firefly derived
     def firefly_data(self) -> dict[str, Any] | None:

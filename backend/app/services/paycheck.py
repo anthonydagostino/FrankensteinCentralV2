@@ -1,9 +1,9 @@
 """The month's plan, funded by the paychecks as they land.
 
-A set-aside line is a pot: it grows by its monthly amount every month from its start (the first pay date unless the
-line says otherwise), starting with whatever was already put aside, and a charge matched to the line draws from the
-pot instead of counting against the month. So a $600 a month trips pot holds $3,600 after six months, and booking a
-$2,000 trip then leaves $1,600 in it rather than reading as $1,400 over for the month.
+A set-aside line is a pot. Each month Anthony marks whether he moved that month's amount to savings (a toggle on the
+card; the dashboard never assumes it), the pot is the opening amount plus every month marked moved, and a charge
+matched to the line draws from the pot instead of counting against the month. So six months of $600 moved make a
+$3,600 trips pot, booking a $2,000 trip leaves $1,600 in it, and a bigger booking takes it negative and says so.
 
 The budget unit is the calendar month, because everything is paid on cards and the statement closes monthly:
 every line is its monthly amount judged month to date. The paychecks are how the month gets funded, so the
@@ -75,12 +75,16 @@ def pay_dates(cfg: PaycheckConfig, start: date, end: date) -> list[date]:
     return out
 
 
-def months_funded(since: date | None, today: date) -> int:
-    """How many monthly amounts a pot has received by `today`: one per month from the `since` month through the
-    current month, the month's amount counted on its first day. None, or a start in the future, means none yet."""
-    if since is None or since > today:
-        return 0
-    return (today.year - since.year) * 12 + today.month - since.month + 1
+Moves = dict[str, dict[str, str]]  # line name -> {"YYYY-MM": amount moved that month}
+
+
+def pot_funded(line: PlanLine, moves: Moves) -> tuple[Decimal, int]:
+    """What has gone into a pot: the opening amount plus every month Anthony marked as moved (at the amount recorded
+    then, so a later change to the line does not rewrite history). Nothing is assumed: a month not marked is a month
+    nothing went in."""
+    months = moves.get(line.name) or {}
+    total = sum((money(v) for v in months.values()), ZERO)
+    return line.opening + total, len(months)
 
 
 def _matches(line: PlanLine, t: dict[str, Any]) -> bool:
@@ -137,9 +141,12 @@ def _check_rows(expected: list[date], landed: list[dict[str, Any]], last_amount:
     return rows
 
 
-def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], today: date, cards: set[str]) -> dict[str, Any]:
-    """The month's plan for `today` (every amount a two decimal string; null means unknown)."""
+def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], today: date, cards: set[str], moves: Moves | None = None) -> dict[str, Any]:
+    """The month's plan for `today` (every amount a two decimal string; null means unknown). `moves` are the set-aside
+    contributions marked as moved to savings, per line and month."""
+    moves = moves or {}
     start, end = month_bounds(today)
+    this_month = start.strftime("%Y-%m")
     accounts = data.get("accounts") or []
     rows = data.get("transactions") or []
     checking, _ = resolve_cash_accounts(finance_cfg, accounts)
@@ -162,7 +169,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     month_rows = [t for t in rows if _in(t, start, end)]
     claimed: set[Any] = set()
     lines: list[dict[str, Any]] = []
-    planned = spent_total = bills = set_aside = ZERO
+    planned = spent_total = bills = set_aside = set_aside_moved = ZERO
     for line in cfg.lines:
         since = (line.since or first_pay) if line.group == "sinking" else None
         pool = [t for t in rows if since is not None and _in(t, since, end)] if line.group == "sinking" else month_rows
@@ -196,18 +203,23 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
             row["status"] = "paid" if count else "due"
             bills += line.monthly  # a bill is funded, not spent down: it stays out of the spend totals
         elif line.group == "sinking":
-            funded = line.opening + line.monthly * months_funded(since, today)
+            funded, months_moved = pot_funded(line, moves)
             balance = funded - drawn
+            moved_now = this_month in (moves.get(line.name) or {})
             row.update(
                 {
                     "since": since.isoformat() if since else None,
                     "funded": money_str(funded),
+                    "months_moved": months_moved,
+                    "moved_this_month": moved_now,
                     "drawn": money_str(drawn),
                     "balance": money_str(balance),
                     "status": "short" if balance < 0 else "ok",
                 }
             )
             set_aside += line.monthly  # the month's contribution leaves the month; the pot pays for the thing itself
+            if moved_now:
+                set_aside_moved += money((moves.get(line.name) or {})[this_month])
         else:
             if line.monthly > 0 and spent > line.monthly:
                 row["status"] = "over"
@@ -250,7 +262,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     return {
         "configured": bool(cfg.lines),
         "every": cfg.every,
-        "month": {"start": start.isoformat(), "end": end.isoformat(), "days_left": days_left, "name": start.strftime("%B")},
+        "month": {"start": start.isoformat(), "end": end.isoformat(), "days_left": days_left, "name": start.strftime("%B"), "key": this_month},
         "checks": {
             "rows": checks,
             "expected": len(expected),
@@ -265,6 +277,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
         "totals": {
             "bills": money_str(bills),
             "set_aside": money_str(set_aside),
+            "set_aside_moved": money_str(set_aside_moved),
             "planned": money_str(planned),
             "spent": money_str(spent_total),
             "left": money_str(planned - spent_total),

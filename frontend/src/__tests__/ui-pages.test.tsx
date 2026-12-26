@@ -259,7 +259,7 @@ const ROUTES: Record<string, unknown> = {
     },
     configured: true,
     every: "biweekly",
-    month: { start: "2026-12-01", end: "2026-12-31", days_left: 9, name: "December" },
+    month: { start: "2026-12-01", end: "2026-12-31", days_left: 9, name: "December", key: "2026-12" },
     checks: {
       rows: [
         { n: 1, expected: "2026-12-04", landed: true, date: "2026-12-04", amount: "4040.00", assumed: false, job: "rent and the bills", job_amount: "4070.00" },
@@ -299,6 +299,8 @@ const ROUTES: Record<string, unknown> = {
         note: "Oktoberfest",
         since: "2026-10-01",
         funded: "1800.00",
+        months_moved: 3,
+        moved_this_month: false,
         drawn: "700.00",
         balance: "1100.00",
       },
@@ -306,6 +308,7 @@ const ROUTES: Record<string, unknown> = {
     totals: {
       bills: "4070.00",
       set_aside: "600.00",
+      set_aside_moved: "0.00",
       planned: "550.00",
       spent: "432.00",
       left: "118.00",
@@ -524,11 +527,22 @@ describe("new interface", () => {
     // a set-aside is a pot: what is in it, what goes in each month, what it has paid for
     const trips = within(card).getByText("Trips").closest("li") as HTMLElement;
     expect(trips.textContent).toContain("$1,100 in the pot");
-    expect(trips.textContent).toContain("+$600 a month");
+    expect(trips.textContent).toContain("$600 to move this month · 3 months in");
     expect(trips.textContent).toContain("$700 used so far");
     expect(within(trips).getByRole("img", { name: "Trips: $1,100 in the pot of $1,800 put in" })).toBeTruthy();
+    // the toggle marks this month's amount as moved to savings and posts it
+    const tick = within(trips).getByRole("button", { name: "Trips: mark this month's amount as moved to savings" });
+    expect(tick.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(tick);
+    await waitFor(() => {
+      const post = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+        ([url, init]) => String(url).includes("/api/finance/paycheck/pot") && (init as RequestInit | undefined)?.method === "POST",
+      );
+      expect(post).toBeTruthy();
+      expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ name: "Trips", month: "2026-12", moved: true });
+    });
     // the footer: spend money, bills and set-asides apart; the checks and what each is for; the rest of the month
-    expect(card.textContent).toContain("$432 / $550 spend money, $4,070 bills, $600 set aside");
+    expect(card.textContent).toContain("$432 / $550 spend money, $4,070 bills, $0 of $600 set aside moved");
     expect(within(card).getAllByText(/outside the plan/)[0].textContent).toContain("$33");
     expect(card.textContent).toContain("First check rent and the bills $4,070landed Dec 4, $4,040");
     expect(card.textContent).toContain("Second check pay the cards, then savingslanded Dec 18, $4,040");

@@ -1,6 +1,6 @@
-import { CalendarCheck, CalendarClock, Landmark, Layers, Pencil, PiggyBank, Receipt, Wallet, X } from "lucide-react";
+import { CalendarCheck, CalendarClock, Check as CheckIcon, Landmark, Layers, Pencil, PiggyBank, Plus, Receipt, Wallet, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { usePaycheck } from "../../../api/hooks";
+import { useMovePot, usePaycheck } from "../../../api/hooks";
 import type { CheckRow, PaycheckData, PlanLineRow } from "../../../api/types";
 import { Money } from "../../../components/Money";
 import { formatDateOnly } from "../../../lib/format";
@@ -16,7 +16,7 @@ const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint:
     key: "sinking",
     title: "Set aside",
     icon: <PiggyBank aria-hidden className={ICON} />,
-    hint: "pots that fill every month and pay for the thing when it comes",
+    hint: "pots: tick a month once its amount is in Marcus; the thing is paid from the pot",
   },
 ];
 const EVERY: Record<PaycheckData["every"], string> = { weekly: "weekly", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "monthly" };
@@ -33,7 +33,33 @@ function Chip({ children, tone = "money" }: { children: ReactNode; tone?: "money
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-small font-semibold tabular-nums ${look}`}>{children}</span>;
 }
 
-function Line({ line }: { line: PlanLineRow }) {
+/** The toggle on a set-aside: this month's amount moved to savings, or not yet. Pulses once; the pot updates on the reply. */
+function MovedToggle({ line, month }: { line: PlanLineRow; month: string }) {
+  const move = useMovePot();
+  const [pulsed, setPulsed] = useState(false);
+  const moved = !!line.moved_this_month;
+  const flip = () => {
+    setPulsed(true);
+    window.setTimeout(() => setPulsed(false), 250);
+    move.mutate({ name: line.name, month, moved: !moved });
+  };
+  return (
+    <button
+      type="button"
+      onClick={flip}
+      disabled={move.isPending}
+      aria-pressed={moved}
+      aria-label={moved ? `${line.name}: moved this month, press to unmark` : `${line.name}: mark this month's amount as moved to savings`}
+      className={`tap-ack flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${moved ? "bg-money/15 text-money" : "bg-raised text-txt2 hover:bg-control/30"} ${pulsed ? "confirm-pulse" : ""}`}
+    >
+      <span key={String(moved)} className="icon-in flex">
+        {moved ? <CheckIcon aria-hidden className={ICON} /> : <Plus aria-hidden className={ICON} />}
+      </span>
+    </button>
+  );
+}
+
+function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; readOnly: boolean }) {
   const monthly = Number(line.monthly);
   const spent = Number(line.spent);
   const left = Number(line.left);
@@ -47,38 +73,50 @@ function Line({ line }: { line: PlanLineRow }) {
     const short = line.status === "short";
     const fill = funded > 0 ? Math.min(100, Math.max(0, (Math.max(0, balance) / funded) * 100)) : 0;
     return (
-      <li className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3 text-body">
-          <span className="truncate text-txt">{line.name}</span>
-          <span className={`shrink-0 tabular-nums ${short ? "text-urgent" : "text-txt2"}`}>
-            <Money value={Math.abs(balance)} whole /> {short ? "short" : "in the pot"}
-          </span>
+      <li className="flex min-w-0 items-start gap-2">
+        {!readOnly && <MovedToggle line={line} month={month} />}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3 text-body">
+            <span className="truncate text-txt">{line.name}</span>
+            <span className={`shrink-0 tabular-nums ${short ? "text-urgent" : "text-txt2"}`}>
+              <Money value={Math.abs(balance)} whole /> {short ? "short" : "in the pot"}
+            </span>
+          </div>
+          <div
+            role="img"
+            aria-label={`${line.name}: ${dollars(balance)} in the pot of ${dollars(funded)} put in`}
+            className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-raised"
+          >
+            <div className={`h-full rounded-full ${short ? "bg-urgent" : "bg-money"}`} style={{ width: `${fill}%` }} />
+          </div>
+          <p className="mt-0.5 flex justify-between gap-2 text-small tabular-nums text-txt2">
+            <span>
+              {line.moved_this_month ? (
+                <span className="text-money">
+                  <Money value={monthly} whole /> moved this month
+                </span>
+              ) : (
+                <>
+                  <Money value={monthly} whole /> to move this month
+                </>
+              )}
+              {line.months_moved ? ` · ${line.months_moved} month${line.months_moved === 1 ? "" : "s"} in` : ""}
+            </span>
+            <span>
+              {spent > 0 ? (
+                <>
+                  <Money value={spent} whole /> used this month
+                </>
+              ) : drawn > 0 ? (
+                <>
+                  <Money value={drawn} whole /> used so far
+                </>
+              ) : (
+                "nothing used yet"
+              )}
+            </span>
+          </p>
         </div>
-        <div
-          role="img"
-          aria-label={`${line.name}: ${dollars(balance)} in the pot of ${dollars(funded)} put in`}
-          className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-raised"
-        >
-          <div className={`h-full rounded-full ${short ? "bg-urgent" : "bg-money"}`} style={{ width: `${fill}%` }} />
-        </div>
-        <p className="mt-0.5 flex justify-between gap-2 text-small tabular-nums text-txt2">
-          <span>
-            +<Money value={monthly} whole /> a month
-          </span>
-          <span>
-            {spent > 0 ? (
-              <>
-                <Money value={spent} whole /> used this month
-              </>
-            ) : drawn > 0 ? (
-              <>
-                <Money value={drawn} whole /> used so far
-              </>
-            ) : (
-              "nothing used yet"
-            )}
-          </span>
-        </p>
       </li>
     );
   }
@@ -263,7 +301,7 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
               <p className="text-small text-txt2">{g.hint}</p>
               <ul className="mt-2 space-y-2">
                 {rows.map((line) => (
-                  <Line key={line.name} line={line} />
+                  <Line key={line.name} line={line} month={data.month.key} readOnly={readOnly} />
                 ))}
               </ul>
             </div>
@@ -275,7 +313,8 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
         <span className="font-semibold tabular-nums text-txt">
           <Money value={spent} whole /> / <Money value={planned} whole /> spend money
           <span className="font-normal text-txt2">
-            , <Money value={bills} whole /> bills, <Money value={data.totals.set_aside} whole /> set aside
+            , <Money value={bills} whole /> bills, <Money value={data.totals.set_aside_moved} whole /> of <Money value={data.totals.set_aside} whole /> set
+            aside moved
           </span>
         </span>
         <div className="flex flex-wrap items-center gap-2">
