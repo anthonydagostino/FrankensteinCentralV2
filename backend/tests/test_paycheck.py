@@ -1,21 +1,22 @@
-"""The paycheck plan: cycle math swept across a calendar, per-check amounts, line matching, the check itself,
-and the honesty rules (spend outside the plan is reported, unknown is null)."""
+"""The month's plan: pay dates swept across a calendar, the lines month to date, the checks and what each is for,
+and the honesty rules (spend outside the plan is reported, unknown is null, a projection says it is one)."""
 
 from datetime import date, timedelta
 from decimal import Decimal
 
 from app.config_loader import FinanceConfig, PaycheckConfig, PlanLine, PlanTransfer
-from app.services.paycheck import build_paycheck, cycle_bounds, is_extra_check, per_check
+from app.services.paycheck import build_paycheck, month_bounds, pay_dates
 
-ANCHOR = date(2027, 1, 15)
+FIRST = date(2027, 1, 15)
 CFG = PaycheckConfig(
     every="biweekly",
-    anchor=ANCHOR,
+    anchor=FIRST,
     match="(?i)payroll",
     lines=[
         PlanLine(name="Rent", group="fixed", monthly=Decimal("4000"), match="(?i)rent|hous"),
         PlanLine(name="Groceries", group="envelope", monthly=Decimal("250"), match="(?i)grocer"),
         PlanLine(name="Dining", group="envelope", monthly=Decimal("300"), match="(?i)dining"),
+        PlanLine(name="Haircuts", group="envelope", monthly=Decimal("50"), match="(?i)barber"),
         PlanLine(name="Buffer", group="envelope", monthly=Decimal("200"), match=""),
         PlanLine(name="Trips", group="sinking", monthly=Decimal("600"), match="(?i)travel"),
     ],
@@ -44,123 +45,152 @@ def tx(jid: int, kind: str, amount: str, day: str, src: str, dst: str, desc: str
     }
 
 
-def test_biweekly_cycles_hold_every_day_of_the_year_and_line_up_with_the_anchor():
-    day = date(2026, 1, 1)
-    while day <= date(2027, 12, 31):
-        start, end = cycle_bounds(CFG, day)
-        assert start <= day <= end
-        assert (end - start).days == 13
-        assert (start - ANCHOR).days % 14 == 0
-        day += timedelta(days=1)
+def pay(jid: int, day: str, amount: str = "4040.00") -> dict:
+    return tx(jid, "deposit", amount, day, "Palantir", "1", "PALANTIR PAYROLL", "Salary")
 
 
-def test_other_cadences():
-    weekly = PaycheckConfig(every="weekly", anchor=date(2027, 1, 8))  # a Friday
-    s, e = cycle_bounds(weekly, date(2027, 3, 3))
-    assert (s, e) == (date(2027, 2, 26), date(2027, 3, 4))
-    semi = PaycheckConfig(every="semimonthly")
-    assert cycle_bounds(semi, date(2027, 2, 3)) == (date(2027, 2, 1), date(2027, 2, 14))
-    assert cycle_bounds(semi, date(2027, 2, 20)) == (date(2027, 2, 15), date(2027, 2, 28))
+def test_pay_dates_follow_the_cadence_from_the_first_pay_date_and_never_come_before_it():
+    # biweekly from Jan 15 2027: Jan 15, 29; Feb 12, 26; Mar 12, 26; ... two months of the year have three
+    assert pay_dates(CFG, *month_bounds(date(2026, 12, 20))) == []  # before the first pay date: nothing
+    assert pay_dates(CFG, *month_bounds(date(2027, 1, 3))) == [date(2027, 1, 15), date(2027, 1, 29)]
+    assert pay_dates(CFG, *month_bounds(date(2027, 2, 3))) == [date(2027, 2, 12), date(2027, 2, 26)]
+    assert pay_dates(CFG, *month_bounds(date(2027, 7, 1))) == [date(2027, 7, 2), date(2027, 7, 16), date(2027, 7, 30)]  # a three-check month
+    assert pay_dates(CFG, *month_bounds(date(2027, 4, 1))) == [date(2027, 4, 9), date(2027, 4, 23)]
+    months = [len(pay_dates(CFG, *month_bounds(date(2027, m, 1)))) for m in range(1, 13)]
+    assert sum(months) == 26 and months.count(3) == 2  # Jan 15 plus 25 fortnights lands on Dec 31: 26 checks, two three-check months
+    day = date(2027, 1, 1)
+    while day <= date(2028, 12, 31):  # every pay date is 14 days from the first, and each month's list is in order
+        ds = pay_dates(CFG, *month_bounds(day))
+        assert ds == sorted(ds) and all((d - FIRST).days % 14 == 0 and d >= FIRST for d in ds)
+        day = (day + timedelta(days=32)).replace(day=1)
+
+
+def test_other_cadences_and_no_first_pay_date():
+    weekly = PaycheckConfig(every="weekly", anchor=date(2027, 1, 8))
+    assert pay_dates(weekly, *month_bounds(date(2027, 1, 1))) == [date(2027, 1, 8), date(2027, 1, 15), date(2027, 1, 22), date(2027, 1, 29)]
+    semi = PaycheckConfig(every="semimonthly", anchor=date(2027, 1, 15))
+    assert pay_dates(semi, *month_bounds(date(2027, 1, 1))) == [date(2027, 1, 15)]  # the 1st is before the first pay date
+    assert pay_dates(semi, *month_bounds(date(2027, 2, 1))) == [date(2027, 2, 1), date(2027, 2, 15)]
     monthly = PaycheckConfig(every="monthly", anchor=date(2027, 1, 31))
-    assert cycle_bounds(monthly, date(2027, 2, 10)) == (date(2027, 1, 31), date(2027, 2, 27))  # pay day clamps to Feb 28
-    assert cycle_bounds(monthly, date(2027, 2, 28)) == (date(2027, 2, 28), date(2027, 3, 30))
-    assert cycle_bounds(PaycheckConfig(every="biweekly"), date(2027, 5, 5))[0] == date(2027, 5, 5)  # no anchor: today starts a cycle
+    assert pay_dates(monthly, *month_bounds(date(2027, 2, 1))) == [date(2027, 2, 28)]  # clamps to the month's end
+    assert pay_dates(PaycheckConfig(every="biweekly"), *month_bounds(date(2027, 5, 5))) == []  # no first pay date: nothing expected
+    assert month_bounds(date(2028, 2, 10)) == (date(2028, 2, 1), date(2028, 2, 29))
 
 
-def test_per_check_amounts_are_a_months_share_over_the_regular_checks():
-    assert per_check(Decimal("4000"), 2) == Decimal("2000.00")  # two biweekly checks cover the rent in full
-    assert per_check(Decimal("4000"), 4) == Decimal("1000.00")  # weekly
-    assert per_check(Decimal("333.33"), 2) == Decimal("166.67")
-    assert per_check(Decimal("100"), 1) == Decimal("100.00")
-
-
-def test_the_third_check_in_a_month_is_extra():
-    # anchor 2027-01-15 biweekly: pay dates Jan 1, 15, 29; Feb 12, 26; Mar 12, 26; Apr 9, 23; ... Jul 2, 16, 30
-    assert is_extra_check(CFG, date(2027, 1, 1)) is False
-    assert is_extra_check(CFG, date(2027, 1, 15)) is False
-    assert is_extra_check(CFG, date(2027, 1, 29)) is True
-    assert is_extra_check(CFG, date(2027, 2, 26)) is False
-    assert is_extra_check(CFG, date(2027, 7, 30)) is True
-    year = [d for d in (ANCHOR + timedelta(days=14 * k) for k in range(-1, 25)) if d.year == 2027]
-    assert len(year) == 26 and sum(is_extra_check(CFG, d) for d in year) == 2
-    weekly = PaycheckConfig(every="weekly", anchor=date(2027, 1, 1))
-    assert [is_extra_check(weekly, date(2027, 1, 1) + timedelta(days=7 * k)) for k in range(5)] == [False, False, False, False, True]
-    assert is_extra_check(PaycheckConfig(every="semimonthly"), date(2027, 1, 15)) is False
-
-
-def test_lines_absorb_their_rows_and_the_rest_is_reported():
-    today = date(2027, 1, 20)  # cycle Jan 15 to Jan 28
+def test_lines_are_judged_month_to_date_and_the_rest_is_reported():
+    today = date(2027, 2, 20)  # February: checks expected Feb 12 and 26, one landed
     rows = [
-        tx(1, "deposit", "4040.00", "2027-01-15", "Palantir", "1", "PALANTIR PAYROLL", "Salary"),
-        tx(2, "withdrawal", "2000.00", "2027-01-16", "1", "9", "RENT JAN", "Housing"),
-        tx(3, "withdrawal", "60.00", "2027-01-17", "3", "9", "TRADER JOES", "Groceries"),
-        tx(4, "withdrawal", "40.00", "2027-01-18", "3", "9", "CHILI'S", "Dining"),
-        tx(5, "deposit", "15.00", "2027-01-19", "9", "3", "CHILI'S REFUND", "Dining"),  # a refund comes back to its line
-        tx(6, "withdrawal", "500.00", "2027-01-19", "3", "9", "UNITED AIRLINES", "Travel"),
-        tx(7, "withdrawal", "33.00", "2027-01-20", "3", "9", "PRIMARK", None),  # matches no line
-        tx(8, "transfer", "835.00", "2027-01-20", "1", "2", "TO MARCUS"),  # a transfer is never spend
-        tx(9, "withdrawal", "99.00", "2027-01-30", "3", "9", "DINING NEXT CYCLE", "Dining"),  # outside the cycle
+        pay(1, "2027-01-29"),
+        pay(2, "2027-02-12"),
+        tx(3, "withdrawal", "4000.00", "2027-02-01", "1", "9", "RENT FEB", "Housing"),
+        tx(4, "withdrawal", "50.00", "2027-02-03", "3", "9", "BARBER", None),  # the whole month's haircut money on the 3rd is fine
+        tx(5, "withdrawal", "160.00", "2027-02-05", "3", "9", "TRADER JOES", "Groceries"),
+        tx(6, "withdrawal", "60.00", "2027-02-17", "3", "9", "WEGMANS", "Groceries"),
+        tx(7, "withdrawal", "40.00", "2027-02-18", "3", "9", "CHILI'S", "Dining"),
+        tx(8, "deposit", "15.00", "2027-02-19", "9", "3", "CHILI'S REFUND", "Dining"),
+        tx(9, "withdrawal", "700.00", "2027-02-19", "3", "9", "UNITED AIRLINES", "Travel"),
+        tx(10, "withdrawal", "33.00", "2027-02-20", "3", "9", "PRIMARK", None),  # matches no line
+        tx(11, "transfer", "835.00", "2027-02-20", "1", "2", "TO MARCUS"),  # never spend
+        tx(12, "withdrawal", "99.00", "2027-03-01", "3", "9", "MARCH DINING", "Dining"),  # next month
     ]
     out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS)
-    assert out["cycle"] == {"start": "2027-01-15", "end": "2027-01-28", "days_left": 8, "days": 14, "extra": False}
-    assert out["check"] == {"landed": True, "amount": "4040.00", "date": "2027-01-15", "expected": False}
+    assert out["month"] == {"start": "2027-02-01", "end": "2027-02-28", "days_left": 8, "name": "February"}
     by = {line["name"]: line for line in out["lines"]}
-    # a bill: half the month's rent from this check, and it posted (the whole month's rent, which is fine)
-    assert by["Rent"]["status"] == "paid" and by["Rent"]["spent"] == "2000.00" and by["Rent"]["per_check"] == "2000.00"
-    assert (
-        by["Groceries"]["per_check"] == "125.00"
-        and by["Groceries"]["spent"] == "60.00"
-        and by["Groceries"]["left"] == "65.00"
-        and by["Groceries"]["status"] == "ok"
-    )
-    warm = build_paycheck(
-        CFG, FIN, {"accounts": ACCOUNTS, "transactions": [*rows, tx(10, "withdrawal", "50.00", "2027-01-21", "3", "9", "WEGMANS", "Groceries")]}, today, CARDS
-    )
-    assert {row["name"]: row["status"] for row in warm["lines"]}["Groceries"] == "warn"  # 110 of 125
-    assert by["Dining"]["spent"] == "25.00" and by["Dining"]["pct"] == 17 and by["Dining"]["status"] == "ok"
-    assert by["Buffer"]["spent"] == "0.00" and by["Buffer"]["pct"] == 0
-    assert by["Trips"]["spent"] == "500.00" and by["Trips"]["status"] == "over"
+    assert by["Rent"]["status"] == "paid" and by["Rent"]["spent"] == "4000.00" and "per_check" not in by["Rent"]
+    assert by["Haircuts"]["spent"] == "50.00" and by["Haircuts"]["left"] == "0.00" and by["Haircuts"]["status"] == "warn"  # all of it, not over
+    assert by["Groceries"]["spent"] == "220.00" and by["Groceries"]["pct"] == 88 and by["Groceries"]["status"] == "warn"
+    assert by["Dining"]["spent"] == "25.00" and by["Dining"]["pct"] == 8 and by["Dining"]["status"] == "ok"
+    assert by["Trips"]["spent"] == "700.00" and by["Trips"]["status"] == "over"
     t = out["totals"]
-    # bills are set aside, not spent down: the spend totals are the envelopes and the set-asides only
-    assert t["bills"] == "2000.00" and t["planned"] == "675.00" and t["spent"] == "585.00" and t["left"] == "90.00"
+    assert t["bills"] == "4000.00" and t["planned"] == "1400.00" and t["spent"] == "995.00" and t["left"] == "405.00"
     assert t["unplanned"] == "33.00" and t["unplanned_count"] == 1
-    assert t["to_savings"] == "1365.00"  # the check minus the bills and the spend money
-    assert out["savings"][0]["per_check"] == "417.50" and out["savings"][1] == {"name": "Brokerage", "per_check": "947.50", "note": "", "rest": True}
-    assert out["quarterly"]["total"] == "6875.00" and out["quarterly"]["quarter_ends"] == "2027-03-31"
-    assert out["words"].startswith("Check landed 2027-01-15. $90.00 of the spend money left") and "$33.00 spent outside the plan" in out["words"]
-
-
-def test_an_extra_check_skips_the_bills_and_set_asides_and_goes_to_savings():
-    today = date(2027, 2, 2)  # cycle Jan 29 to Feb 11: the third check of January
-    rows = [
-        tx(1, "deposit", "4040.00", "2027-01-29", "Palantir", "1", "PALANTIR PAYROLL", "Salary"),
-        tx(2, "withdrawal", "30.00", "2027-02-01", "3", "9", "TRADER JOES", "Groceries"),
+    # one of two checks in: income is what landed, the projection assumes the second at the last amount, and says so
+    c = out["checks"]
+    assert c["expected"] == 2 and c["landed"] == 1 and c["income"] == "4040.00" and c["projected_income"] == "8080.00" and c["before_start"] is False
+    assert c["next_pay"] == "2027-02-26"
+    assert c["rows"] == [
+        {
+            "n": 1,
+            "expected": "2027-02-12",
+            "landed": True,
+            "date": "2027-02-12",
+            "amount": "4040.00",
+            "assumed": False,
+            "job": "rent and the bills",
+            "job_amount": "4000.00",
+        },
+        {
+            "n": 2,
+            "expected": "2027-02-26",
+            "landed": False,
+            "date": None,
+            "amount": "4040.00",
+            "assumed": True,
+            "job": "pay the cards, then savings",
+            "job_amount": None,
+        },
     ]
-    out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS)
-    assert out["cycle"]["extra"] is True
-    by = {line["name"]: line for line in out["lines"]}
-    assert by["Rent"] | {"note": ""} == by["Rent"] and by["Rent"]["per_check"] == "0.00" and by["Rent"]["status"] == "skipped"
-    assert by["Trips"]["per_check"] == "0.00" and by["Trips"]["pct"] is None
-    assert by["Groceries"]["per_check"] == "125.00" and by["Groceries"]["spent"] == "30.00"  # 14 days of living still happen
-    t = out["totals"]
-    assert t["bills"] == "0.00" and t["planned"] == "375.00" and t["to_savings"] == "3665.00"
-    assert out["savings"][0]["per_check"] == "0.00" and out["savings"][1]["per_check"] == "3665.00"
-    assert out["words"].startswith("Extra check landed 2027-01-29, bills and set-asides skip it.")
+    assert t["to_savings"] == "2680.00" and t["projected"] is True  # 8080 - 4000 - 1400
+    assert out["savings"] == [{"name": "HYSA", "amount": "835.00", "note": ""}, {"name": "Brokerage", "amount": "1845.00", "note": "", "rest": True}]
+    assert out["quarterly"]["total"] == "6875.00" and out["quarterly"]["quarter_ends"] == "2027-03-31"
+    assert (
+        out["words"]
+        == "1 of 2 checks in for February. $405.00 of the spend money left, 8 days left in the month, $2,680.00 to savings once the checks are in. $33.00 spent outside the plan."
+    )
 
 
-def test_no_check_yet_uses_the_last_one_as_the_expectation_and_nothing_as_unknown():
-    today = date(2027, 2, 15)  # cycle Feb 12 to Feb 25, a regular check
-    rows = [tx(1, "deposit", "4040.00", "2027-01-29", "Palantir", "1", "PALANTIR PAYROLL", "Salary")]
+def test_all_checks_in_and_a_three_check_month():
+    today = date(2027, 1, 30)  # January 2027: Jan 15 and 29 expected (the first pay date is the 15th)
+    rows = [pay(1, "2027-01-15"), pay(2, "2027-01-29", "4100.00")]
     out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS)
-    assert out["check"] == {"landed": False, "amount": "4040.00", "date": "2027-01-29", "expected": True}
-    assert out["totals"]["to_savings"] == "1365.00"
-    assert out["words"].startswith("Check not in yet, last one was $4,040.00.")
-    none = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": []}, today, CARDS)
-    assert none["check"]["amount"] is None and none["totals"]["to_savings"] is None
-    assert none["savings"][1]["per_check"] == "0.00" and "rest" not in none["savings"][1]
+    c = out["checks"]
+    assert c["expected"] == 2 and c["landed"] == 2 and c["income"] == "8140.00" and c["projected_income"] == "8140.00"
+    assert out["totals"]["to_savings"] == "2740.00" and out["totals"]["projected"] is False
+    assert out["words"].startswith("All 2 checks in for January.")
+    # a month with three pay dates lists the third as whole to savings
+    cfg = PaycheckConfig(**{**CFG.model_dump(), "anchor": date(2027, 1, 1)})
+    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": [pay(1, "2027-01-01")]}, date(2027, 1, 2), CARDS)
+    assert [r["job"] for r in out["checks"]["rows"]] == ["rent and the bills", "pay the cards, then savings", "whole to savings"]
+    assert out["checks"]["projected_income"] == "12120.00"
+
+
+def test_before_the_first_pay_date_nothing_is_expected_and_nothing_is_assumed():
+    today = date(2026, 12, 28)  # between jobs: no checks until Jan 15
+    rows = [tx(1, "withdrawal", "60.00", "2026-12-27", "3", "9", "TRADER JOES", "Groceries")]
+    out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS)
+    c = out["checks"]
+    assert c == {
+        "rows": [],
+        "expected": 0,
+        "landed": 0,
+        "income": "0.00",
+        "projected_income": "0.00",
+        "first_pay": "2027-01-15",
+        "before_start": True,
+        "next_pay": "2027-01-15",
+    }
+    assert out["totals"]["to_savings"] == "-5400.00" and out["totals"]["projected"] is False  # the month costs that much with no income: true, and said
+    assert out["lines"][1]["spent"] == "60.00"  # spending is still tracked
+    assert out["words"].startswith("No paychecks until 2027-01-15. $1,340.00 of the spend money left")
+    # a check expected but never seen before: nothing to assume, so the projection is unknown rather than invented
+    jan = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": []}, date(2027, 1, 20), CARDS)
+    assert jan["checks"]["projected_income"] is None and jan["totals"]["to_savings"] is None
+    assert jan["checks"]["rows"][0] == {
+        "n": 1,
+        "expected": "2027-01-15",
+        "landed": False,
+        "date": None,
+        "amount": None,
+        "assumed": False,
+        "job": "rent and the bills",
+        "job_amount": "4000.00",
+    }
+    assert "rest" not in jan["savings"][1]
     # a deposit into a card with a payroll word is not a paycheck: only checking counts
-    wrong = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": [tx(2, "deposit", "9.00", "2027-02-14", "x", "3", "PAYROLL REFUND")]}, today, CARDS)
-    assert wrong["check"]["landed"] is False
+    wrong = build_paycheck(
+        CFG, FIN, {"accounts": ACCOUNTS, "transactions": [tx(2, "deposit", "9.00", "2027-01-16", "x", "3", "PAYROLL REFUND")]}, date(2027, 1, 20), CARDS
+    )
+    assert wrong["checks"]["landed"] == 0
 
 
 def test_empty_plan_is_not_configured():
@@ -189,8 +219,8 @@ def test_plan_round_trips_through_the_page(client):
     r = client.put("/api/finance/paycheck", json=plan)
     assert r.status_code == 200 and r.json()["saved"] is True
     data = client.get("/api/finance/paycheck").json()["data"]
-    assert data["saved"] is True and data["every"] == "semimonthly" and data["checks_per_year"] == 24
-    assert data["checks_per_month"] == 2 and [line["per_check"] for line in data["lines"]] == ["2050.00", "120.00"]
+    assert data["saved"] is True and data["every"] == "semimonthly"
+    assert [line["monthly"] for line in data["lines"]] == ["4100.00", "240.00"]
     assert data["plan"]["lines"][1] == {"name": "Fun", "group": "envelope", "monthly": "240", "match": "", "note": ""}
     # bad plans are refused with the field named, and the saved one stays
     assert client.put("/api/finance/paycheck", json={**plan, "every": "yearly"}).status_code == 400

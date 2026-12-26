@@ -73,10 +73,6 @@ class FinanceConfig(StrictModel):
 
 PlanGroup = Literal["fixed", "envelope", "sinking"]
 PayEvery = Literal["weekly", "biweekly", "semimonthly", "monthly"]
-CHECKS_PER_YEAR: dict[str, int] = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12}
-# the regular checks in a month: a line's share of each check is the monthly amount over this, so two biweekly
-# checks cover a month's rent in full; the third check that some months bring is extra and skips the bills
-CHECKS_PER_MONTH: dict[str, int] = {"weekly": 4, "biweekly": 2, "semimonthly": 2, "monthly": 1}
 
 
 class PlanLine(StrictModel):
@@ -100,25 +96,17 @@ class PlanTransfer(StrictModel):
 
 
 class PaycheckConfig(StrictModel):
-    """The budget runs per paycheck (services/paycheck.py): a pay date anchors the cycles, lines are planned per
-    month and each regular check carries a month's share (half, when paid every two weeks), and the paycheck
-    itself is the deposit into checking that matches `match`."""
+    """The month's plan, funded by the paychecks (services/paycheck.py): lines are monthly amounts judged month to
+    date, the checks expected in a month follow `every` from the first pay date `anchor` (none before it), and
+    the paycheck itself is the deposit into checking that matches `match`."""
 
     every: PayEvery = "biweekly"
-    anchor: date | None = None  # any pay date; cycles are counted from it in both directions
+    anchor: date | None = None  # the first pay date; no check is expected before it, and the cadence counts from it
     match: str = r"(?i)payroll|direct dep|salary|paycheck"
     lines: list[PlanLine] = []
-    savings: list[PlanTransfer] = []  # monthly, in priority order; the rest of the check goes to the last one
+    savings: list[PlanTransfer] = []  # monthly, in priority order; the rest of the month's income goes to the last one
     quarterly: list[PlanTransfer] = []  # what each quarterly lump is assigned to the day it lands
     quarterly_note: str = ""
-
-    @property
-    def checks_per_year(self) -> int:
-        return CHECKS_PER_YEAR[self.every]
-
-    @property
-    def checks_per_month(self) -> int:
-        return CHECKS_PER_MONTH[self.every]
 
 
 class CardConfig(StrictModel):

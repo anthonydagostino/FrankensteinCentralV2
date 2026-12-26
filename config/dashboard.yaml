@@ -75,9 +75,9 @@ ui:
   accent: "#4ade80"        # "Frankenstein green"
   kiosk_rotate_seconds: 0  # 0 means no page rotation
 
-paycheck:                  # the budget runs per paycheck, not per month (services/paycheck.py); amounts are monthly, shown per check
+paycheck:                  # the month's plan, funded by the paychecks (services/paycheck.py); every amount is a month's
   every: biweekly
-  anchor: "2027-01-15"     # any pay date; every cycle is counted from it. Set the real first pay date when known
+  anchor: "2027-01-15"     # the FIRST pay date: no check is expected before it. A placeholder until the real one is known
   match: "(?i)payroll|direct dep|palantir|salary|paycheck"   # the deposit into checking that is the paycheck
   lines:
     # fixed: a bill, tracked by whether it posted this cycle
@@ -105,7 +105,7 @@ paycheck:                  # the budget runs per paycheck, not per month (servic
     - { name: Trips, group: sinking, monthly: 600, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united|delta|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
     - { name: Dental, group: sinking, monthly: 200, match: "(?i)dental|dentist|ortho", note: "Veneers on the two front teeth" }
     - { name: Medical and copays, group: sinking, monthly: 50, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
-  savings:                 # monthly, in priority order; whatever the check has left after the lines goes here, the rest to the last one
+  savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
     - { name: HYSA (Marcus), amount: 835, note: "Puts back the relocation money over twelve months" }
     - { name: Brokerage, amount: 0, note: "Everything left" }
   quarterly:               # where each quarterly lump goes the day it lands
