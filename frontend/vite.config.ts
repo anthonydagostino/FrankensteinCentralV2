@@ -1,9 +1,14 @@
 /// <reference types="vitest" />
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// the product version (VERSION at the repository root) baked into the bundle, so a page can tell it is running an old build
+const version = readFileSync(new URL("../VERSION", import.meta.url), "utf8").trim();
+
 export default defineConfig({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   server: {
     port: 5173,
     proxy: {

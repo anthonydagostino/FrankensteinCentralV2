@@ -17,6 +17,7 @@ import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
 import { SavingsGoals, SpendingPlan } from "./money/Plan";
 import { PaycheckPlan } from "./money/Paycheck";
+import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
@@ -164,11 +165,17 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
         />
       </div>
 
-      <PaycheckPlan readOnly={readOnly} />
+      <ErrorBoundary name="The month's plan" retryMs={30_000}>
+        <PaycheckPlan readOnly={readOnly} />
+      </ErrorBoundary>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />
-        <SavingsGoals readOnly={readOnly} />
+        <ErrorBoundary name="Spending plan" retryMs={30_000}>
+          <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />
+        </ErrorBoundary>
+        <ErrorBoundary name="Savings goals" retryMs={30_000}>
+          <SavingsGoals readOnly={readOnly} />
+        </ErrorBoundary>
       </div>
 
       {fin && (
