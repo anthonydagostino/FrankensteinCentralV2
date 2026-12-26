@@ -313,13 +313,14 @@ function MonthLedger({ data }: { data: PaycheckData }) {
                     {s.name}
                     {s.note && <span className="block text-small text-txt2">{s.note}</span>}
                   </span>
-                  <span className={`shrink-0 tabular-nums ${short ? "text-txt2" : "text-money"}`}>
+                  <span className={`shrink-0 text-right tabular-nums ${s.rest && amount < 0 ? "text-urgent" : short ? "text-txt2" : "text-money"}`}>
                     {s.rest ? (
                       toSavings === null ? (
-                        "the rest, unknown"
+                        "unknown until the first check lands"
                       ) : (
                         <>
-                          <Money value={Math.max(0, amount)} whole /> <span className="text-small text-txt2">(the rest)</span>
+                          <Money value={amount} whole />
+                          <span className="block text-small text-txt2">{amount < 0 ? "the month comes up short" : "what the month leaves"}</span>
                         </>
                       )
                     ) : (

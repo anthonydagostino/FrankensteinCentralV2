@@ -256,6 +256,8 @@ export interface PlanTransferEdit {
 export interface PaycheckPlan {
   every: PayEvery;
   anchor: string | null;
+  /** the expected take-home of one check; a check not landed yet is counted at this */
+  check?: string | null;
   match: string;
   lines: PlanLineEdit[];
   savings: PlanTransferEdit[];

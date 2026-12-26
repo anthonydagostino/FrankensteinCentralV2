@@ -159,7 +159,8 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     landed = [t for t in deposits if _in(t, start, end)]
     earlier = [t for t in deposits if (d := _day(t)) is not None and d < start]
     known = landed or earlier
-    last_amount = money(known[-1]["amount"]) if known else None
+    # a check not landed yet is counted at the plan's expected take-home, else at the last one seen
+    last_amount = cfg.check if cfg.check is not None else (money(known[-1]["amount"]) if known else None)
     income = sum((money(t["amount"]) for t in landed), ZERO)
     first_pay = cfg.anchor
     before_start = first_pay is not None and today < first_pay and not landed
@@ -252,6 +253,8 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
         savings_rows.append({"name": s.name, "amount": money_str(s.amount), "note": s.note})
         savings_planned += s.amount
     if to_savings is not None and savings_rows:
+        # the last transfer is what the month leaves once everything else is taken out: the number to move, which can be
+        # negative when the checks do not cover the month
         rest = to_savings - savings_planned
         savings_rows[-1]["amount"] = money_str(money(savings_rows[-1]["amount"]) + rest)
         savings_rows[-1]["rest"] = True

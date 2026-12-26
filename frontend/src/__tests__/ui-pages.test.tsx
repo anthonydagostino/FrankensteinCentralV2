@@ -552,7 +552,7 @@ describe("new interface", () => {
     // and where it goes, always listed: the fixed transfers, then the last one takes the rest
     expect(within(ledger).getByText("Where it goes")).toBeTruthy();
     expect(within(ledger).getByText("HYSA").closest("li")?.textContent).toBe("HYSA$835");
-    expect(within(ledger).getByText("Brokerage").closest("li")?.textContent).toBe("Brokerage$2,025 (the rest)");
+    expect(within(ledger).getByText("Brokerage").closest("li")?.textContent).toBe("Brokerage$2,025what the month leaves");
     expect(card.textContent).toContain("$33 on the cards matched no line (1 charge).");
     // the quarterly lump is one row that opens in place
     const quarter = within(card).getByRole("button", { name: /Each quarterly lump/ });

@@ -40,7 +40,7 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
     setPulsed(true);
     window.setTimeout(() => setPulsed(false), 250);
     const lines = draft.lines.map((l) => ({ ...l, since: l.since || null, opening: l.opening?.trim() ? l.opening : "0" }));
-    save.mutate({ ...draft, lines, anchor: draft.anchor || null }, { onSuccess: onDone });
+    save.mutate({ ...draft, lines, anchor: draft.anchor || null, check: draft.check?.trim() ? draft.check : null }, { onSuccess: onDone });
   };
   const error = save.error ?? reset.error;
 
@@ -59,6 +59,16 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
         <label className="text-small text-txt2">
           First pay date (nothing expected before it)
           <input className={INPUT} type="date" value={draft.anchor ?? ""} onChange={(e) => set("anchor", e.target.value || null)} />
+        </label>
+        <label className="text-small text-txt2">
+          Expected take-home per check (counts a check not landed yet)
+          <input
+            className={INPUT}
+            inputMode="decimal"
+            value={draft.check ?? ""}
+            onChange={(e) => set("check", e.target.value || null)}
+            placeholder="unknown: the last check seen stands in"
+          />
         </label>
         <label className="text-small text-txt2">
           The paycheck deposit looks like
