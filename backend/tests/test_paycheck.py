@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from app.config_loader import FinanceConfig, PaycheckConfig, PlanLine, PlanTransfer
-from app.services.paycheck import build_paycheck, month_bounds, months_funded, pay_dates
+from app.services.paycheck import build_paycheck, month_bounds, pay_dates
+from app.util import money
 
 FIRST = date(2027, 1, 15)
 CFG = PaycheckConfig(
@@ -93,20 +94,26 @@ def test_lines_are_judged_month_to_date_and_the_rest_is_reported():
         tx(11, "transfer", "835.00", "2027-02-20", "1", "2", "TO MARCUS"),  # never spend
         tx(12, "withdrawal", "99.00", "2027-03-01", "3", "9", "MARCH DINING", "Dining"),  # next month
     ]
-    out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS)
-    assert out["month"] == {"start": "2027-02-01", "end": "2027-02-28", "days_left": 8, "name": "February"}
+    moves = {"Trips": {"2027-01": "600.00", "2027-02": "600.00"}}
+    out = build_paycheck(CFG, FIN, {"accounts": ACCOUNTS, "transactions": rows}, today, CARDS, moves)
+    assert out["month"] == {"start": "2027-02-01", "end": "2027-02-28", "days_left": 8, "name": "February", "key": "2027-02"}
     by = {line["name"]: line for line in out["lines"]}
     assert by["Rent"]["status"] == "paid" and by["Rent"]["spent"] == "4000.00" and "per_check" not in by["Rent"]
     assert by["Haircuts"]["spent"] == "50.00" and by["Haircuts"]["left"] == "0.00" and by["Haircuts"]["status"] == "warn"  # all of it, not over
     assert by["Groceries"]["spent"] == "220.00" and by["Groceries"]["pct"] == 88 and by["Groceries"]["status"] == "warn"
     assert by["Dining"]["spent"] == "25.00" and by["Dining"]["pct"] == 8 and by["Dining"]["status"] == "ok"
-    # the trips pot: $600 for January and $600 for February (since the first pay date, Jan 15), the booking drew $700
-    assert by["Trips"] | {"note": ""} == by["Trips"]
-    assert by["Trips"]["since"] == "2027-01-15" and by["Trips"]["funded"] == "1200.00" and by["Trips"]["drawn"] == "700.00"
-    assert by["Trips"]["balance"] == "500.00" and by["Trips"]["status"] == "ok" and by["Trips"]["spent"] == "700.00"
+    # the trips pot: January and February marked as moved ($600 each), the booking drew $700 (charges count since the first pay date)
+    assert (
+        by["Trips"]["since"] == "2027-01-15"
+        and by["Trips"]["funded"] == "1200.00"
+        and by["Trips"]["months_moved"] == 2
+        and by["Trips"]["moved_this_month"] is True
+    )
+    assert by["Trips"]["drawn"] == "700.00" and by["Trips"]["balance"] == "500.00" and by["Trips"]["status"] == "ok" and by["Trips"]["spent"] == "700.00"
     t = out["totals"]
     # spend money is the envelopes only; the set-aside contribution leaves the month like a bill does
-    assert t["bills"] == "4000.00" and t["set_aside"] == "600.00" and t["planned"] == "800.00" and t["spent"] == "295.00" and t["left"] == "505.00"
+    assert t["bills"] == "4000.00" and t["set_aside"] == "600.00" and t["set_aside_moved"] == "600.00" and t["planned"] == "800.00"
+    assert t["spent"] == "295.00" and t["left"] == "505.00"
     assert t["unplanned"] == "33.00" and t["unplanned_count"] == 1
     # one of two checks in: income is what landed, the projection assumes the second at the last amount, and says so
     c = out["checks"]
@@ -197,12 +204,7 @@ def test_before_the_first_pay_date_nothing_is_expected_and_nothing_is_assumed():
     assert wrong["checks"]["landed"] == 0
 
 
-def test_a_set_aside_is_a_pot_that_a_booking_draws_from():
-    assert months_funded(date(2027, 1, 15), date(2027, 1, 1)) == 0  # not started
-    assert months_funded(date(2027, 1, 15), date(2027, 1, 20)) == 1
-    assert months_funded(date(2027, 1, 15), date(2027, 7, 1)) == 7
-    assert months_funded(date(2026, 11, 3), date(2027, 2, 28)) == 4
-    assert months_funded(None, date(2027, 2, 28)) == 0
+def test_a_set_aside_is_a_pot_of_the_months_marked_moved_that_a_booking_draws_from():
     cfg = PaycheckConfig(
         every="biweekly",
         anchor=FIRST,
@@ -212,24 +214,44 @@ def test_a_set_aside_is_a_pot_that_a_booking_draws_from():
         ],
     )
     rows = [
-        tx(1, "withdrawal", "2000.00", "2027-04-02", "3", "9", "AIRBNB", "Travel"),  # booked in April from a pot funded Jan to July
+        tx(1, "withdrawal", "2000.00", "2027-04-02", "3", "9", "AIRBNB", "Travel"),
         tx(2, "withdrawal", "250.00", "2027-06-10", "3", "9", "UNITED AIRLINES", "Travel"),
         tx(3, "withdrawal", "900.00", "2027-07-03", "3", "9", "GIFT SHOP", "Gifts"),
     ]
-    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 7, 10), CARDS)
+    # Anthony moved the trips money five months out of seven (skipped March and July), the gifts money every month so far
+    moves = {
+        "Trips": dict.fromkeys(("2027-01", "2027-02", "2027-04", "2027-05", "2027-06"), "600.00"),
+        "Gifts": dict.fromkeys(("2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07"), "160.00"),
+    }
+    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 7, 10), CARDS, moves)
     trips, gifts = out["lines"]
-    # trips: 7 months x 600 = 4200 funded, 2250 drawn, 1950 in the pot; nothing this month
-    assert (trips["funded"], trips["drawn"], trips["balance"], trips["spent"], trips["status"]) == ("4200.00", "2250.00", "1950.00", "0.00", "ok")
-    # gifts: 300 opening + 10 months (Oct 2026 to Jul 2027) x 160 = 1900 funded, 900 drawn this month, 1000 left
-    assert (gifts["funded"], gifts["drawn"], gifts["balance"], gifts["spent"], gifts["status"]) == ("1900.00", "900.00", "1000.00", "900.00", "ok")
-    assert out["totals"]["set_aside"] == "760.00" and out["totals"]["planned"] == "0.00" and out["totals"]["spent"] == "0.00"
-    # the booking in April, seen from April: the pot had 4 months in it and goes short, which is said, not hidden
-    april = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 4, 5), CARDS)
-    assert april["lines"][0]["funded"] == "2400.00" and april["lines"][0]["balance"] == "400.00" and april["lines"][0]["status"] == "ok"
-    big = build_paycheck(
-        cfg, FIN, {"accounts": ACCOUNTS, "transactions": [tx(1, "withdrawal", "3000.00", "2027-04-02", "3", "9", "AIRBNB", "Travel")]}, date(2027, 4, 5), CARDS
+    # trips: 5 x 600 = 3000 in, 2250 out, 750 in the pot, July not moved yet
+    assert (trips["funded"], trips["months_moved"], trips["drawn"], trips["balance"], trips["status"], trips["moved_this_month"]) == (
+        "3000.00",
+        5,
+        "2250.00",
+        "750.00",
+        "ok",
+        False,
     )
-    assert big["lines"][0]["balance"] == "-600.00" and big["lines"][0]["status"] == "short"
+    # gifts: 300 opening + 10 x 160 = 1900 in, 900 out this month, 1000 left
+    assert (gifts["funded"], gifts["drawn"], gifts["balance"], gifts["spent"], gifts["status"], gifts["moved_this_month"]) == (
+        "1900.00",
+        "900.00",
+        "1000.00",
+        "900.00",
+        "ok",
+        True,
+    )
+    assert out["totals"]["set_aside"] == "760.00" and out["totals"]["set_aside_moved"] == "160.00"
+    # nothing marked: nothing in the pot, however many months have passed; the booking takes it negative and it says so
+    bare = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 7, 10), CARDS, {})
+    assert bare["lines"][0]["funded"] == "0.00" and bare["lines"][0]["balance"] == "-2250.00" and bare["lines"][0]["status"] == "short"
+    assert bare["lines"][1]["funded"] == "300.00"  # the opening amount still counts
+    # the amount recorded at the time stands even if the line changes later
+    later = PaycheckConfig(**{**cfg.model_dump(), "lines": [{**cfg.lines[0].model_dump(), "monthly": Decimal("900")}, cfg.lines[1].model_dump()]})
+    again = build_paycheck(later, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 7, 10), CARDS, moves)
+    assert again["lines"][0]["funded"] == "3000.00" and again["totals"]["set_aside"] == "1060.00"
 
 
 def test_empty_plan_is_not_configured():
@@ -271,3 +293,24 @@ def test_plan_round_trips_through_the_page(client):
     assert client.delete("/api/finance/paycheck").json()["saved"] is False
     data = client.get("/api/finance/paycheck").json()["data"]
     assert data["saved"] is False and data["every"] == "biweekly"
+
+
+def test_marking_a_months_contribution_as_moved_fills_the_pot(client):
+    data = client.get("/api/finance/paycheck").json()["data"]
+    month = data["month"]["key"]
+    trips = next(line for line in data["lines"] if line["name"] == "Trips")
+    assert trips["moved_this_month"] is False
+    opening = money(trips["funded"])
+    r = client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": True})
+    assert r.status_code == 200 and r.json()["months"] == {month: "600.00"}
+    trips = next(line for line in client.get("/api/finance/paycheck").json()["data"]["lines"] if line["name"] == "Trips")
+    assert trips["moved_this_month"] is True and money(trips["funded"]) == opening + Decimal("600")
+    # an earlier month can be marked too, and unmarking takes it back out
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": "2026-11", "moved": True}).json()["months"] == {
+        month: "600.00",
+        "2026-11": "600.00",
+    }
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": False}).json()["months"] == {"2026-11": "600.00"}
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": "2026-13", "moved": True}).status_code == 400
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Rent", "month": month, "moved": True}).status_code == 404  # a bill is not a pot
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Nope", "month": month, "moved": True}).status_code == 404
