@@ -217,6 +217,34 @@ export interface GoalRow {
   notes: string;
   order: number;
 }
+export interface PlanLineRow {
+  name: string;
+  group: "fixed" | "envelope" | "sinking";
+  monthly: string;
+  per_check: string;
+  spent: string;
+  left: string;
+  pct: number | null;
+  count: number;
+  status: "paid" | "due" | "ok" | "warn" | "over";
+  note: string;
+}
+
+/** The budget per paycheck: this cycle, the check, each plan line with its spend, and where the rest goes. */
+export interface PaycheckData {
+  configured: boolean;
+  every: "weekly" | "biweekly" | "semimonthly" | "monthly";
+  checks_per_year: number;
+  cycle: { start: string; end: string; days_left: number; days: number };
+  check: { landed: boolean; amount: string | null; date: string | null; expected: boolean };
+  lines: PlanLineRow[];
+  totals: { planned: string; spent: string; left: string; unplanned: string; unplanned_count: number; to_savings: string | null };
+  savings: { name: string; per_check: string; note: string; rest?: boolean }[];
+  quarterly: { lines: { name: string; amount: string; note: string }[]; total: string; quarter_ends: string; note: string };
+  words: string;
+  as_of: string;
+}
+
 export interface GoalsData {
   goals: GoalRow[];
   total_saved: string;

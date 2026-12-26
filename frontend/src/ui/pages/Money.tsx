@@ -16,6 +16,7 @@ import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
 import { SavingsGoals, SpendingPlan } from "./money/Plan";
+import { PaycheckPlan } from "./money/Paycheck";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
 import { readEnvelope } from "../lib/tile";
@@ -162,6 +163,8 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           }
         />
       </div>
+
+      <PaycheckPlan />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <SpendingPlan budgets={budgets} month={format(now, "MMMM")} />
