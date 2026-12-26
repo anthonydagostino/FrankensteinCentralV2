@@ -4,6 +4,8 @@ WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci
 COPY frontend/ ./
+# the build bakes the product version into the bundle (vite.config.ts reads ../VERSION)
+COPY VERSION /VERSION
 RUN npm run build
 
 # Stage 2: python runtime
