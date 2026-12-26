@@ -302,7 +302,15 @@ def test_marking_a_months_contribution_as_moved_fills_the_pot(client):
     assert trips["moved_this_month"] is False
     opening = money(trips["funded"])
     r = client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": True})
-    assert r.status_code == 200 and r.json()["months"] == {month: "600.00"}
+    assert r.status_code == 200 and r.json()["months"] == {month: "600.00"}  # no amount given: the line's monthly amount
+    # an amount of his own replaces it, and the row says what went in
+    r = client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": True, "amount": "250"})
+    assert r.status_code == 200 and r.json()["months"] == {month: "250.00"}
+    row = next(line for line in client.get("/api/finance/paycheck").json()["data"]["lines"] if line["name"] == "Trips")
+    assert row["moved_this_month"] is True and row["moved_amount"] == "250.00" and money(row["funded"]) == opening + Decimal("250")
+    assert client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": True, "amount": "-5"}).status_code == 422
+    r = client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": month, "moved": True})
+    assert r.json()["months"] == {month: "600.00"}
     trips = next(line for line in client.get("/api/finance/paycheck").json()["data"]["lines"] if line["name"] == "Trips")
     assert trips["moved_this_month"] is True and money(trips["funded"]) == opening + Decimal("600")
     # an earlier month can be marked too, and unmarking takes it back out

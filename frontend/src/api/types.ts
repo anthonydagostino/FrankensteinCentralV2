@@ -232,6 +232,7 @@ export interface PlanLineRow {
   funded?: string;
   months_moved?: number;
   moved_this_month?: boolean;
+  moved_amount?: string | null;
   drawn?: string;
   balance?: string;
 }

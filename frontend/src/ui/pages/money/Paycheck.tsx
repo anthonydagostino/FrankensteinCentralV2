@@ -30,7 +30,7 @@ const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint:
     key: "sinking",
     title: "Set aside",
     icon: <PiggyBank aria-hidden className={ICON} />,
-    hint: "pots: tick a month once its amount is in Marcus; the thing is paid from the pot",
+    hint: "pots: press the plus and say what went to Marcus this month; the thing is paid from the pot",
   },
 ];
 const EVERY: Record<PaycheckData["every"], string> = { weekly: "weekly", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "monthly" };
@@ -47,24 +47,17 @@ function Chip({ children, tone = "money" }: { children: ReactNode; tone?: "money
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-small font-semibold tabular-nums ${look}`}>{children}</span>;
 }
 
-/** The toggle on a set-aside: this month's amount moved to savings, or not yet. Pulses once; the pot updates on the reply. */
-function MovedToggle({ line, month }: { line: PlanLineRow; month: string }) {
-  const move = useMovePot();
-  const [pulsed, setPulsed] = useState(false);
+/** The button on a set-aside: a plus before anything went in this month, a check after. Either opens the amount form in
+ *  place; the pot updates on the reply. */
+function PotButton({ line, open, onToggle }: { line: PlanLineRow; open: boolean; onToggle: () => void }) {
   const moved = !!line.moved_this_month;
-  const flip = () => {
-    setPulsed(true);
-    window.setTimeout(() => setPulsed(false), 250);
-    move.mutate({ name: line.name, month, moved: !moved });
-  };
   return (
     <button
       type="button"
-      onClick={flip}
-      disabled={move.isPending}
-      aria-pressed={moved}
-      aria-label={moved ? `${line.name}: moved this month, press to unmark` : `${line.name}: mark this month's amount as moved to savings`}
-      className={`tap-ack flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${moved ? "bg-money/15 text-money" : "bg-raised text-txt2 hover:bg-control/30"} ${pulsed ? "confirm-pulse" : ""}`}
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={moved ? `${line.name}: change what went in this month` : `${line.name}: add this month's contribution`}
+      className={`tap-ack flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${moved ? "bg-money/15 text-money" : "bg-raised text-txt2 hover:bg-control/30"}`}
     >
       <span key={String(moved)} className="icon-in flex">
         {moved ? <CheckIcon aria-hidden className={ICON} /> : <Plus aria-hidden className={ICON} />}
@@ -73,7 +66,58 @@ function MovedToggle({ line, month }: { line: PlanLineRow; month: string }) {
   );
 }
 
+/** What went into the pot this month: prefilled with the line's amount (or what is already in), one button to record it,
+ *  and a way to take it back out. */
+function PotForm({ line, month, onDone }: { line: PlanLineRow; month: string; onDone: () => void }) {
+  const move = useMovePot();
+  const [amount, setAmount] = useState(line.moved_amount ?? String(Math.round(Number(line.monthly))));
+  const [pulsed, setPulsed] = useState(false);
+  const moved = !!line.moved_this_month;
+  const valid = amount.trim() !== "" && Number.isFinite(Number(amount)) && Number(amount) >= 0;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    setPulsed(true);
+    window.setTimeout(() => setPulsed(false), 250);
+    move.mutate({ name: line.name, month, moved: true, amount }, { onSuccess: onDone });
+  };
+  return (
+    <form onSubmit={submit} aria-label={`${line.name}: this month's contribution`} className="mt-2 flex flex-wrap items-center gap-2 text-small text-txt2">
+      <span>Moved to savings this month</span>
+      <input
+        className="h-10 w-28 rounded-control border border-control/40 bg-surface px-2 text-right text-body tabular-nums text-txt"
+        inputMode="decimal"
+        aria-label={`${line.name} amount moved this month`}
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        autoFocus
+      />
+      <button
+        type="submit"
+        disabled={!valid || move.isPending}
+        className={`tap-ack h-10 rounded-control bg-money/15 px-3 text-body font-semibold text-money disabled:opacity-50 ${pulsed ? "confirm-pulse" : ""}`}
+      >
+        {moved ? "Save" : "Add to the pot"}
+      </button>
+      {moved && (
+        <button
+          type="button"
+          disabled={move.isPending}
+          onClick={() => move.mutate({ name: line.name, month, moved: false }, { onSuccess: onDone })}
+          className="tap-ack h-10 rounded-control px-3 text-body text-txt2 hover:bg-control/30"
+        >
+          Take it out
+        </button>
+      )}
+      <button type="button" onClick={onDone} className="tap-ack h-10 rounded-control px-3 text-body text-txt2 hover:bg-control/30">
+        Cancel
+      </button>
+    </form>
+  );
+}
+
 function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; readOnly: boolean }) {
+  const [potOpen, setPotOpen] = useState(false);
   const monthly = Number(line.monthly);
   const spent = Number(line.spent);
   const left = Number(line.left);
@@ -88,7 +132,7 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
     const fill = funded > 0 ? Math.min(100, Math.max(0, (Math.max(0, balance) / funded) * 100)) : 0;
     return (
       <li className="flex min-w-0 items-start gap-2">
-        {!readOnly && <MovedToggle line={line} month={month} />}
+        {!readOnly && <PotButton line={line} open={potOpen} onToggle={() => setPotOpen((v) => !v)} />}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3 text-body">
             <span className="truncate text-txt">{line.name}</span>
@@ -107,7 +151,7 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
             <span>
               {line.moved_this_month ? (
                 <span className="text-money">
-                  <Money value={monthly} whole /> moved this month
+                  <Money value={line.moved_amount ?? monthly} whole /> moved this month
                 </span>
               ) : (
                 <>
@@ -130,6 +174,7 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
               )}
             </span>
           </p>
+          {potOpen && !readOnly && <PotForm key={line.moved_amount ?? "none"} line={line} month={month} onDone={() => setPotOpen(false)} />}
         </div>
       </li>
     );

@@ -293,3 +293,6 @@ One line per choice the spec left open, in the order they were made.
 
 ## Brokerage is a budget from the planned paycheck income (2.47.1)
 - 2.47.0 computed the brokerage target from the month's actual or projected income, so a month paid by the old job's smaller checks drove it deep negative. Anthony wants the arithmetic he said out loud: paycheck income X, minus bills Y, minus everything else Z, is A, the amount to put in each month. X is now the planned income, the checks of the month (expected, or landed if more came) at the expected take-home, so A is a fixed budget number like every other line; the ledger's "Checks in" and "Short" rows carry what actually happened. A month with no check expected or landed says "no checks planned this month" instead of a number.
+
+## The pot's plus asks how much went in (2.48.0)
+- The tick on a set-aside recorded the line's monthly amount and nothing else, but the transfer to Marcus is by hand and the amount varies. The plus now opens a small form in place: the amount, prefilled with the line's monthly figure (or what is already in for the month), one button to add it to the pot, and once a month is in, the check opens the same form to change it or take it out. The route takes an optional amount and keeps the monthly figure as the default when none is given, so the API of 2.43.0 still works.
