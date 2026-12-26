@@ -238,10 +238,6 @@ function MonthLedger({ data }: { data: PaycheckData }) {
           ]
             .filter(Boolean)
             .join(", ");
-  const split = data.savings
-    .filter((s) => Number(s.amount) > 0)
-    .map((s) => `${dollars(Number(s.amount))} to ${s.name}`)
-    .join(", ");
   return (
     <div className="mt-4 border-t border-raised pt-3">
       <h3 className="flex items-center gap-1.5 text-small font-semibold uppercase tracking-wide text-txt2">
@@ -300,11 +296,42 @@ function MonthLedger({ data }: { data: PaycheckData }) {
             label={t.projected ? "Left for savings, once the checks are in" : "Left for savings"}
             amount={<Money value={toSavings} whole />}
             tone="money"
-            note={split || undefined}
             bold
           />
         )}
       </ul>
+      {data.savings.length > 0 && (
+        <div className="mt-1 ml-3 border-l-2 border-raised pl-3">
+          <p className="text-small font-semibold text-txt2">{toSavings !== null && toSavings < 0 ? "Where it would go" : "Where it goes"}</p>
+          <ul>
+            {data.savings.map((s) => {
+              const amount = Number(s.amount);
+              const short = toSavings !== null && toSavings < 0;
+              return (
+                <li key={s.name} className="flex items-baseline justify-between gap-3 py-0.5 text-body">
+                  <span className="min-w-0 text-txt">
+                    {s.name}
+                    {s.note && <span className="block text-small text-txt2">{s.note}</span>}
+                  </span>
+                  <span className={`shrink-0 tabular-nums ${short ? "text-txt2" : "text-money"}`}>
+                    {s.rest ? (
+                      toSavings === null ? (
+                        "the rest, unknown"
+                      ) : (
+                        <>
+                          <Money value={Math.max(0, amount)} whole /> <span className="text-small text-txt2">(the rest)</span>
+                        </>
+                      )
+                    ) : (
+                      <Money value={amount} whole />
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {Number(t.unplanned) > 0 && (
         <p className="mt-2 text-small text-txt2">
           <Money value={t.unplanned} whole /> on the cards matched no line ({t.unplanned_count} charge{t.unplanned_count === 1 ? "" : "s"}).

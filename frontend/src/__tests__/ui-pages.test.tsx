@@ -548,7 +548,11 @@ describe("new interface", () => {
     expect(row("Bills").textContent).toBe("Bills- $4,070");
     expect(row("Spend money").textContent).toBe("Spend money- $550$432 used, $118 left");
     expect(row("Set aside").textContent).toBe("Set aside- $600$0 moved so far");
-    expect(row("Left for savings").textContent).toBe("Left for savings$2,860$835 to HYSA, $2,025 to Brokerage");
+    expect(row("Left for savings").textContent).toBe("Left for savings$2,860");
+    // and where it goes, always listed: the fixed transfers, then the last one takes the rest
+    expect(within(ledger).getByText("Where it goes")).toBeTruthy();
+    expect(within(ledger).getByText("HYSA").closest("li")?.textContent).toBe("HYSA$835");
+    expect(within(ledger).getByText("Brokerage").closest("li")?.textContent).toBe("Brokerage$2,025 (the rest)");
     expect(card.textContent).toContain("$33 on the cards matched no line (1 charge).");
     // the quarterly lump is one row that opens in place
     const quarter = within(card).getByRole("button", { name: /Each quarterly lump/ });
