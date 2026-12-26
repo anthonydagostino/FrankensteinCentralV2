@@ -314,3 +314,36 @@ def test_marking_a_months_contribution_as_moved_fills_the_pot(client):
     assert client.post("/api/finance/paycheck/pot", json={"name": "Trips", "month": "2026-13", "moved": True}).status_code == 400
     assert client.post("/api/finance/paycheck/pot", json={"name": "Rent", "month": month, "moved": True}).status_code == 404  # a bill is not a pot
     assert client.post("/api/finance/paycheck/pot", json={"name": "Nope", "month": month, "moved": True}).status_code == 404
+
+
+def test_a_check_not_landed_counts_at_the_expected_take_home_and_the_last_transfer_is_the_target():
+    cfg = PaycheckConfig(
+        every="biweekly",
+        anchor=FIRST,
+        check=Decimal("4390"),
+        lines=[
+            PlanLine(name="Rent", group="fixed", monthly=Decimal("4000"), match="(?i)rent"),
+            PlanLine(name="Food", group="envelope", monthly=Decimal("500"), match="(?i)food"),
+        ],
+        savings=[PlanTransfer(name="Marcus", amount=Decimal("835")), PlanTransfer(name="Brokerage", amount=Decimal("0"))],
+    )
+    # February 2027: checks on the 12th and 26th; none landed yet on the 5th, and the last check ever seen was a smaller one
+    rows = [tx(1, "deposit", "2190.00", "2026-12-18", "9", "1", "OLD JOB PAYROLL", "")]
+    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 2, 5), CARDS)
+    assert out["checks"]["income"] == "0.00" and out["checks"]["projected_income"] == "8780.00"
+    assert [r["amount"] for r in out["checks"]["rows"]] == ["4390.00", "4390.00"] and all(r["assumed"] for r in out["checks"]["rows"])
+    # 8780 - 4000 - 500 = 4280 to savings; Marcus takes 835; brokerage is the number the plan leaves
+    assert out["totals"]["to_savings"] == "4280.00" and out["totals"]["projected"] is True
+    assert out["savings"][-1] == {"name": "Brokerage", "amount": "3445.00", "note": "", "rest": True}
+    # a real check replaces the expectation for that slot only
+    rows.append(tx(2, "deposit", "4512.00", "2027-02-12", "9", "1", "PALANTIR PAYROLL", ""))
+    out = build_paycheck(cfg, FIN, {"accounts": ACCOUNTS, "transactions": rows}, date(2027, 2, 15), CARDS)
+    assert out["checks"]["income"] == "4512.00" and out["checks"]["projected_income"] == "8902.00"
+    # with no expected amount set, the last check seen stands in, as before
+    bare = PaycheckConfig(**{**cfg.model_dump(), "check": None})
+    out = build_paycheck(bare, FIN, {"accounts": ACCOUNTS, "transactions": rows[:1]}, date(2027, 2, 5), CARDS)
+    assert out["checks"]["projected_income"] == "4380.00"
+    # a short month: the target goes negative rather than hiding
+    short = PaycheckConfig(**{**cfg.model_dump(), "check": Decimal("2000")})
+    out = build_paycheck(short, FIN, {"accounts": ACCOUNTS, "transactions": rows[:1]}, date(2027, 2, 5), CARDS)
+    assert out["totals"]["to_savings"] == "-500.00" and out["savings"][-1]["amount"] == "-1335.00"

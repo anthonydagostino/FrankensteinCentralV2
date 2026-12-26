@@ -78,6 +78,7 @@ ui:
 paycheck:                  # the month's plan, funded by the paychecks (services/paycheck.py); every amount is a month's
   every: biweekly
   anchor: "2027-01-15"     # the FIRST pay date: no check is expected before it. A placeholder until the real one is known
+  check: 4390              # the expected take-home of one check; a check not landed yet is counted at this
   match: "(?i)payroll|direct dep|palantir|salary|paycheck"   # the deposit into checking that is the paycheck
   lines:
     # fixed: a bill, tracked by whether it posted this cycle
@@ -107,7 +108,7 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Medical and copays, group: sinking, monthly: 50, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
   savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
     - { name: HYSA (Marcus), amount: 835, note: "Puts back the relocation money over twelve months" }
-    - { name: Brokerage, amount: 930, note: "At least this (a normal two-check month leaves it); anything more the month leaves goes in too" }
+    - { name: Brokerage, amount: 0, note: "What the month leaves once everything else is taken out" }
   quarterly:               # where each quarterly lump goes the day it lands: about $3,800 AFTER tax (the quarter's slice of the
     - { name: Backdoor Roth IRA, amount: 1875 }   # housing subsidy plus the quarterly award, both withheld at bonus rates)
     - { name: Trips top-up, amount: 1000 }        # $1,875 x 4 fills the year's IRA limit

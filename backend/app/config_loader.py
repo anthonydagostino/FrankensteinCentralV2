@@ -106,6 +106,7 @@ class PaycheckConfig(StrictModel):
 
     every: PayEvery = "biweekly"
     anchor: date | None = None  # the first pay date; no check is expected before it, and the cadence counts from it
+    check: Decimal | None = Field(default=None, ge=0)  # the expected take-home of one check, used for checks not landed yet
     match: str = r"(?i)payroll|direct dep|salary|paycheck"
     lines: list[PlanLine] = []
     savings: list[PlanTransfer] = []  # monthly, in priority order; the rest of the month's income goes to the last one
