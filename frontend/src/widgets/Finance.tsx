@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useFinance, useFinanceSync, useNetWorth, useTransactions } from "../api/hooks";
 import type { AccountRow, FinanceSummary, TransactionRow } from "../api/types";
-import { Chip, ProgressBar } from "../components/Bars";
+import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
 import { Money } from "../components/Money";
 import { SectionLabel } from "../components/SectionLabel";
@@ -14,24 +14,22 @@ import { usePrivacy } from "../lib/privacyContext";
 import { CashPositionCard, PaidFromButton } from "./CashPosition";
 import { RecurrencesCard } from "./Recurrences";
 import { GoalsList } from "./Goals";
+import { PaycheckPlan } from "../ui/pages/money/Paycheck";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
 
-function BudgetTotal({ budgets }: { budgets: FinanceSummary["budgets"] }) {
-  const limit = budgets.reduce((sum, b) => sum + Number(b.limit), 0);
-  const spent = budgets.reduce((sum, b) => sum + Number(b.spent), 0);
-  const left = limit - spent;
-  return (
-    <div className="mt-2 flex items-center justify-between border-t border-ink-700/60 pt-2 text-xs">
-      <span className="text-ink-200">
-        <Money value={spent} /> / <Money value={limit} />
-      </span>
-      <Chip tone={left < 0 ? "bad" : "good"}>
-        <Money value={Math.abs(left)} /> {left < 0 ? "over" : "left"}
-      </Chip>
-    </div>
-  );
-}
+/* The classic palette, handed to the month's plan card (which is drawn with the new interface's tokens) so it sits in
+   this card as charcoal rather than navy. Green, amber and red keep their meaning. */
+const CLASSIC_TOKENS = {
+  "--c-surface": "26 27 30",
+  "--c-raised": "38 40 44",
+  "--c-text": "207 210 215",
+  "--c-text2": "157 161 168",
+  "--c-control": "85 88 95",
+  "--c-money": "74 222 128",
+  "--c-warning": "251 191 36",
+  "--c-urgent": "248 113 113",
+} as React.CSSProperties;
 
 function Tile({ label, value, sub, href }: { label: string; value: React.ReactNode; sub?: React.ReactNode; href?: string }) {
   return (
@@ -268,6 +266,9 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
           </div>
         </div>
       </div>
+      <div style={CLASSIC_TOKENS}>
+        <PaycheckPlan dense />
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="min-w-0 space-y-3">
           <CashPositionCard cash={data.cash} />
@@ -276,31 +277,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
           <AccountList title="Liabilities" rows={data.accounts.liabilities} owed />
         </div>
         <div className="min-w-0">
-          <SectionLabel>Budgets this month</SectionLabel>
-          <ul className="space-y-2">
-            {data.budgets.length === 0 && <li className="text-xs text-ink-500">No budgets set in Firefly</li>}
-            {data.budgets.map((b) => (
-              <li key={b.id}>
-                <div className="flex justify-between text-xs">
-                  <span className="text-ink-200">{b.name}</span>
-                  <span className="text-ink-400">
-                    <Money value={b.spent} /> / <Money value={b.limit} />
-                  </span>
-                </div>
-                <ProgressBar
-                  value={b.pct ?? 0}
-                  color={b.level === "over" ? "bg-red-500" : b.level === "warn" ? "bg-amber-400" : "bg-accent"}
-                  className="mt-1"
-                  label={b.name}
-                />
-                <div className={`mt-0.5 text-right text-[11px] ${Number(b.limit) - Number(b.spent) < 0 ? "text-red-300" : "text-ink-500"}`}>
-                  <Money value={Math.abs(Number(b.limit) - Number(b.spent))} /> {Number(b.limit) - Number(b.spent) < 0 ? "over" : "left"}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {data.budgets.length > 0 && <BudgetTotal budgets={data.budgets} />}
-          <GoalsList className="mt-4" />
+          <GoalsList />
         </div>
         <div className="min-w-0">
           <SectionLabel>Upcoming bills</SectionLabel>

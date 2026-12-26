@@ -381,7 +381,7 @@ function MonthLedger({ data }: { data: PaycheckData }) {
 }
 
 /** The month's plan funded by the paychecks: the lines month to date, the checks expected and landed, and where the rest goes. */
-export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
+export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: boolean; dense?: boolean }) {
   const q = usePaycheck();
   const read = readEnvelope(q, { now: new Date() });
   const data = q.data?.data ?? null;
@@ -463,7 +463,7 @@ export function PaycheckPlan({ readOnly = false }: { readOnly?: boolean }) {
       </div>
       {editor}
 
-      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className={`mt-3 grid grid-cols-1 gap-4 ${dense ? "md:grid-cols-2 2xl:grid-cols-3" : "md:grid-cols-3"}`}>
         {GROUPS.map((g) => {
           const rows = data.lines.filter((l) => l.group === g.key);
           if (rows.length === 0) return null;

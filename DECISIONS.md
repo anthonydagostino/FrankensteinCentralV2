@@ -284,3 +284,6 @@ One line per choice the spec left open, in the order they were made.
 
 ## Brokerage has a default amount (2.45.1)
 - Brokerage was "everything left" with no amount, so the card showed it as $0 in any short month and as whatever happened to remain otherwise. It now has a default of $930, which is what a normal two-check month leaves after the plan and Marcus; the last transfer still takes anything more the month leaves, so a three-check month shows the larger figure. In a short month it floors at zero as before.
+
+## The month's plan is in the classic Finances card too (2.46.0)
+- Anthony prefers the classic interface, and the month's plan lived only in the new one, so the classic Finances card still showed Firefly's budgets. The plan card now sits in the classic card, full width above the cash position, in place of the budgets list (which said the same thing from a second set of limits). The card is one component drawn once: the classic host hands it the charcoal palette through the design-token variables, and a dense layout puts the three groups in two columns at the classic card's width. The Firefly budgets stay in Firefly and in the "left to spend" tile's wording until that tile is redone.
