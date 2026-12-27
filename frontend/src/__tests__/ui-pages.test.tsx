@@ -303,6 +303,12 @@ const ROUTES: Record<string, unknown> = {
         moved_this_month: false,
         drawn: "700.00",
         balance: "1100.00",
+        paid: [{ date: "2026-10-03", description: "AIRBNB LISBON", amount: "700.00" }],
+        moves: [
+          { month: "2026-12", amount: "600.00" },
+          { month: "2026-11", amount: "600.00" },
+          { month: "2026-10", amount: "600.00" },
+        ],
       },
     ],
     totals: {
@@ -544,6 +550,28 @@ describe("new interface", () => {
       );
       expect(post).toBeTruthy();
       expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ name: "Trips", month: "2026-12", moved: true, amount: "250" });
+    });
+    // the pot row opens in place: the months put in and what it paid for
+    fireEvent.click(within(trips).getByRole("button", { name: "Trips: open" }));
+    expect(trips.textContent).toContain("Put in");
+    expect(trips.textContent).toContain("Dec 2026$600");
+    expect(trips.textContent).toContain("Paid for");
+    expect(trips.textContent).toContain("Oct 3 AIRBNB LISBON$700");
+    // any line opens to change its amount, saved as the whole plan with that one figure replaced
+    const groceries = within(card).getByText("Groceries").closest("li") as HTMLElement;
+    fireEvent.click(within(groceries).getByRole("button", { name: "Groceries: open" }));
+    const amountBox = within(groceries).getByLabelText("Groceries monthly amount") as HTMLInputElement;
+    expect(amountBox.value).toBe("250");
+    fireEvent.change(amountBox, { target: { value: "300" } });
+    fireEvent.click(within(groceries).getByRole("button", { name: "Save amount" }));
+    await waitFor(() => {
+      const put = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+        ([url, init]) => String(url).includes("/api/finance/paycheck") && (init as RequestInit | undefined)?.method === "PUT",
+      );
+      expect(put).toBeTruthy();
+      const body = JSON.parse(String((put![1] as RequestInit).body));
+      expect(body.lines.find((l: { name: string }) => l.name === "Groceries").monthly).toBe("300");
+      expect(body.lines.find((l: { name: string }) => l.name === "Rent").monthly).toBe("4000");
     });
     // the bottom of the card is one subtraction: checks in, minus bills, spend money and set-asides, is what is left for savings
     const ledger = within(card).getByText("The month").parentElement as HTMLElement;

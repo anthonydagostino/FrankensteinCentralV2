@@ -13,9 +13,10 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { format } from "date-fns";
 import { useState, type ReactNode } from "react";
-import { useMovePot, usePaycheck } from "../../../api/hooks";
-import type { PaycheckData, PlanLineRow } from "../../../api/types";
+import { useMovePot, usePaycheck, useSavePaycheck } from "../../../api/hooks";
+import type { PaycheckData, PaycheckPlan as Plan, PlanLineRow } from "../../../api/types";
 import { Money } from "../../../components/Money";
 import { formatDateOnly } from "../../../lib/format";
 import { readEnvelope } from "../../lib/tile";
@@ -116,8 +117,118 @@ function PotForm({ line, month, onDone }: { line: PlanLineRow; month: string; on
   );
 }
 
-function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; readOnly: boolean }) {
+/** Change one line's monthly amount from the card: the whole plan is saved with that one figure replaced. */
+function AmountForm({ line, plan, onDone }: { line: PlanLineRow; plan: Plan; onDone: () => void }) {
+  const save = useSavePaycheck();
+  const [value, setValue] = useState(String(Math.round(Number(line.monthly))));
+  const [pulsed, setPulsed] = useState(false);
+  const valid = value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    setPulsed(true);
+    window.setTimeout(() => setPulsed(false), 250);
+    save.mutate({ ...plan, lines: plan.lines.map((l) => (l.name === line.name ? { ...l, monthly: value } : l)) }, { onSuccess: onDone });
+  };
+  return (
+    <form onSubmit={submit} aria-label={`${line.name}: monthly amount`} className="mt-2 flex flex-wrap items-center gap-2 text-small text-txt2">
+      <span>{line.group === "fixed" ? "Bill" : line.group === "sinking" ? "Put in each month" : "Budget"}</span>
+      <input
+        className="h-10 w-28 rounded-control border border-control/40 bg-surface px-2 text-right text-body tabular-nums text-txt"
+        inputMode="decimal"
+        aria-label={`${line.name} monthly amount`}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button
+        type="submit"
+        disabled={!valid || save.isPending}
+        className={`tap-ack h-10 rounded-control bg-money/15 px-3 text-body font-semibold text-money disabled:opacity-50 ${pulsed ? "confirm-pulse" : ""}`}
+      >
+        Save amount
+      </button>
+      <button type="button" onClick={onDone} className="tap-ack h-10 rounded-control px-3 text-body text-txt2 hover:bg-control/30">
+        Cancel
+      </button>
+      {save.isError && <span className="text-urgent">Not saved: {save.error.message}</span>}
+    </form>
+  );
+}
+
+const monthName = (key: string) => {
+  const [y, m] = key.split("-").map(Number);
+  return format(new Date(y, (m || 1) - 1, 1), "MMM yyyy");
+};
+
+/** A pot's history: the months put in and every charge it paid for. */
+function PotHistory({ line }: { line: PlanLineRow }) {
+  const moves = line.moves ?? [];
+  const paid = line.paid ?? [];
+  const opening = Number(line.funded ?? 0) - moves.reduce((sum, m) => sum + Number(m.amount), 0);
+  return (
+    <div className="mt-2 grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
+      <div>
+        <p className="font-semibold text-txt2">Put in</p>
+        {moves.length === 0 && opening <= 0 && <p className="text-txt2">nothing yet</p>}
+        <ul>
+          {opening > 0 && (
+            <li className="flex justify-between gap-3 py-0.5 text-txt">
+              <span>already in the pot</span>
+              <span className="tabular-nums text-money">
+                <Money value={opening} whole />
+              </span>
+            </li>
+          )}
+          {moves.map((m) => (
+            <li key={m.month} className="flex justify-between gap-3 py-0.5 text-txt">
+              <span>{monthName(m.month)}</span>
+              <span className="tabular-nums text-money">
+                <Money value={m.amount} whole />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className="font-semibold text-txt2">Paid for</p>
+        {paid.length === 0 && <p className="text-txt2">nothing yet</p>}
+        <ul>
+          {paid.map((r, i) => (
+            <li key={`${r.date}-${i}`} className="flex justify-between gap-3 py-0.5 text-txt">
+              <span className="min-w-0 truncate">
+                <span className="text-txt2">{r.date ? formatDateOnly(r.date) : ""}</span> {r.description}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                <Money value={r.amount} whole />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Line({ line, month, readOnly, plan }: { line: PlanLineRow; month: string; readOnly: boolean; plan: Plan }) {
   const [potOpen, setPotOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const detail = open && (
+    <div className="rounded-control bg-raised/40 px-2 pb-2">
+      {!readOnly && <AmountForm key={line.monthly} line={line} plan={plan} onDone={() => setOpen(false)} />}
+      {line.group === "sinking" && <PotHistory line={line} />}
+    </div>
+  );
+  const header = (content: ReactNode) => (
+    <button
+      type="button"
+      onClick={() => setOpen((v) => !v)}
+      aria-expanded={open}
+      aria-label={`${line.name}: open`}
+      className="tap-ack flex min-h-10 w-full items-baseline justify-between gap-3 rounded-control text-left text-body hover:bg-control/20"
+    >
+      {content}
+    </button>
+  );
   const monthly = Number(line.monthly);
   const spent = Number(line.spent);
   const left = Number(line.left);
@@ -134,12 +245,14 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
       <li className="flex min-w-0 items-start gap-2">
         {!readOnly && <PotButton line={line} open={potOpen} onToggle={() => setPotOpen((v) => !v)} />}
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3 text-body">
-            <span className="truncate text-txt">{line.name}</span>
-            <span className={`shrink-0 tabular-nums ${short ? "text-urgent" : "text-txt2"}`}>
-              <Money value={Math.abs(balance)} whole /> {short ? "short" : "in the pot"}
-            </span>
-          </div>
+          {header(
+            <>
+              <span className="truncate text-txt">{line.name}</span>
+              <span className={`shrink-0 tabular-nums ${short ? "text-urgent" : "text-txt2"}`}>
+                <Money value={Math.abs(balance)} whole /> {short ? "short" : "in the pot"}
+              </span>
+            </>,
+          )}
           <div
             role="img"
             aria-label={`${line.name}: ${dollars(balance)} in the pot of ${dollars(funded)} put in`}
@@ -175,32 +288,35 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
             </span>
           </p>
           {potOpen && !readOnly && <PotForm key={line.moved_amount ?? "none"} line={line} month={month} onDone={() => setPotOpen(false)} />}
+          {detail}
         </div>
       </li>
     );
   }
   return (
     <li className="min-w-0">
-      <div className="flex items-baseline justify-between gap-3 text-body">
-        <span className="truncate text-txt">{line.name}</span>
-        <span className="shrink-0 tabular-nums text-txt2">
-          {fixed ? (
-            line.status === "paid" ? (
-              <span className="text-money">
-                paid <Money value={spent} whole />
-              </span>
+      {header(
+        <>
+          <span className="truncate text-txt">{line.name}</span>
+          <span className="shrink-0 tabular-nums text-txt2">
+            {fixed ? (
+              line.status === "paid" ? (
+                <span className="text-money">
+                  paid <Money value={spent} whole />
+                </span>
+              ) : (
+                <>
+                  <Money value={monthly} whole /> due
+                </>
+              )
             ) : (
               <>
-                <Money value={monthly} whole /> due
+                <Money value={spent} whole /> / <Money value={monthly} whole />
               </>
-            )
-          ) : (
-            <>
-              <Money value={spent} whole /> / <Money value={monthly} whole />
-            </>
-          )}
-        </span>
-      </div>
+            )}
+          </span>
+        </>,
+      )}
       {!fixed && (
         <>
           <div
@@ -223,6 +339,7 @@ function Line({ line, month, readOnly }: { line: PlanLineRow; month: string; rea
           </p>
         </>
       )}
+      {detail}
     </li>
   );
 }
@@ -528,7 +645,7 @@ export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: b
               <p className="text-small text-txt2">{g.hint}</p>
               <ul className="mt-2 space-y-2">
                 {rows.map((line) => (
-                  <Line key={line.name} line={line} month={data.month.key} readOnly={readOnly} />
+                  <Line key={line.name} line={line} month={data.month.key} readOnly={readOnly} plan={data.plan} />
                 ))}
               </ul>
             </div>

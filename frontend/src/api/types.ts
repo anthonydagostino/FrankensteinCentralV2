@@ -235,6 +235,9 @@ export interface PlanLineRow {
   moved_amount?: string | null;
   drawn?: string;
   balance?: string;
+  /** set-asides only: every charge the pot paid for, newest first, and the months put in */
+  paid?: { date: string | null; description: string; amount: string }[];
+  moves?: { month: string; amount: string }[];
 }
 
 export type PayEvery = "weekly" | "biweekly" | "semimonthly" | "monthly";

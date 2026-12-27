@@ -300,3 +300,7 @@ One line per choice the spec left open, in the order they were made.
 ## The plan trimmed, and the classic goals list gone (2.49.0)
 - Anthony's numbers: gifts $50 a month (was $160), trips $300 (was $600), buffer $100 (was $200), since the plan covers most things. The set-asides are $650 a month and the envelopes $1,480; the brokerage line is the rest, so it rises to $1,440 in a normal two-check month with no other change.
 - The savings goals list is out of the classic Finances card and its widget is deleted. It read Firefly's piggy banks, which do not match how the money is now planned (the pots). Cash position and upcoming bills share the row. The new interface's Savings goals card is untouched.
+
+## Pot history and the amount on the line (2.50.0)
+- Every row of the plan opens in place when pressed. A set-aside shows "Put in" (the opening amount and each month moved, newest first) and "Paid for" (every charge the pot covered, newest first, at most 40, from the row's `paid` and `moves`). The amounts the pot pays are the same matched charges the balance already uses, so the list and the number cannot disagree.
+- Every line, bill, envelope or pot, also opens to a one-field form for its monthly amount, saved as the whole plan with that one figure replaced through the existing PUT. The pencil editor stays for everything else (names, patterns, cadence). Once saved this way, the plan is the saved copy, as before: "Back to the config defaults" in the editor drops it.
