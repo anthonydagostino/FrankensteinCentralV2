@@ -307,3 +307,6 @@ One line per choice the spec left open, in the order they were made.
 
 ## Clothing is a pot, copays smaller (2.50.1)
 - Clothing moves from the envelopes to the set-asides at $50 a month (was a $100 envelope), since clothes are bought in lumps, not every month. Medical and copays drops to $25. Set-asides are $675 a month and envelopes $1,380; brokerage, the rest, rises by $75.
+
+## No phone bill (2.50.2)
+- The Phone line ($70 a month) leaves the bills: Anthony does not pay for his phone. Bills are $4,305 a month; brokerage, the rest, rises by $70.

@@ -85,7 +85,6 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Rent, group: fixed, monthly: 4000, match: "(?i)^rent|^hous|landlord" }
     - { name: Electric and gas, group: fixed, monthly: 120, match: "(?i)electric|con ?ed|coned|utilit|gas bill|national grid" }
     - { name: Internet, group: fixed, monthly: 70, match: "(?i)internet|verizon fios|spectrum|optimum" }
-    - { name: Phone, group: fixed, monthly: 70, match: "(?i)phone|t-mobile|verizon wireless|at&t" }
     - { name: Renters insurance, group: fixed, monthly: 15, match: "(?i)renters|lemonade|insurance" }
     - { name: Subscriptions, group: fixed, monthly: 100, match: "(?i)subscri" }
     # envelope: spend money for the cycle
