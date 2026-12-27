@@ -99,11 +99,11 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Clothing, group: envelope, monthly: 100, match: "(?i)cloth|shopping|apparel" }
     - { name: Haircuts and grooming, group: envelope, monthly: 50, match: "(?i)haircut|barber|grooming|salon" }
     - { name: Hobbies, group: envelope, monthly: 200, match: "(?i)hobb|golf|snowboard|ski|jiu|bjj|gym|activit" }
-    - { name: Buffer, group: envelope, monthly: 200, match: "" }
+    - { name: Buffer, group: envelope, monthly: 100, match: "" }
     # sinking: a pot that fills every month (when ticked on the card) for things that come once or twice a year
-    - { name: Gifts, group: sinking, monthly: 160, match: "(?i)gift|flower|florist", note: "Christmas for six, Valentine, Ayla's birthday, flowers, family birthdays" }
+    - { name: Gifts, group: sinking, monthly: 50, match: "(?i)gift|flower|florist", note: "Christmas for six, Valentine, Ayla's birthday, flowers, family birthdays" }
     - { name: Concerts, group: sinking, monthly: 50, match: "(?i)concert|ticketmaster|axs|live nation|stubhub" }
-    - { name: Trips, group: sinking, monthly: 600, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united|delta|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
+    - { name: Trips, group: sinking, monthly: 300, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united|delta|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
     - { name: Dental, group: sinking, monthly: 200, match: "(?i)dental|dentist|ortho", note: "Veneers on the two front teeth" }
     - { name: Medical and copays, group: sinking, monthly: 50, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
   savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
