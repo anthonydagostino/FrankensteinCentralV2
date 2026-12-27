@@ -13,7 +13,6 @@ import { netWorthChange } from "../lib/networth";
 import { usePrivacy } from "../lib/privacyContext";
 import { CashPositionCard, PaidFromButton } from "./CashPosition";
 import { RecurrencesCard } from "./Recurrences";
-import { GoalsList } from "./Goals";
 import { PaycheckPlan } from "../ui/pages/money/Paycheck";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
@@ -269,15 +268,12 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
       <div style={CLASSIC_TOKENS}>
         <PaycheckPlan dense />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="min-w-0 space-y-3">
           <CashPositionCard cash={data.cash} />
           <AccountList title="Assets" rows={data.accounts.assets} />
           <AccountList title="Credit cards" rows={data.accounts.credit_cards} owed />
           <AccountList title="Liabilities" rows={data.accounts.liabilities} owed />
-        </div>
-        <div className="min-w-0">
-          <GoalsList />
         </div>
         <div className="min-w-0">
           <SectionLabel>Upcoming bills</SectionLabel>

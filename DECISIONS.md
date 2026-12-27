@@ -296,3 +296,7 @@ One line per choice the spec left open, in the order they were made.
 
 ## The pot's plus asks how much went in (2.48.0)
 - The tick on a set-aside recorded the line's monthly amount and nothing else, but the transfer to Marcus is by hand and the amount varies. The plus now opens a small form in place: the amount, prefilled with the line's monthly figure (or what is already in for the month), one button to add it to the pot, and once a month is in, the check opens the same form to change it or take it out. The route takes an optional amount and keeps the monthly figure as the default when none is given, so the API of 2.43.0 still works.
+
+## The plan trimmed, and the classic goals list gone (2.49.0)
+- Anthony's numbers: gifts $50 a month (was $160), trips $300 (was $600), buffer $100 (was $200), since the plan covers most things. The set-asides are $650 a month and the envelopes $1,480; the brokerage line is the rest, so it rises to $1,440 in a normal two-check month with no other change.
+- The savings goals list is out of the classic Finances card and its widget is deleted. It read Firefly's piggy banks, which do not match how the money is now planned (the pots). Cash position and upcoming bills share the row. The new interface's Savings goals card is untouched.
