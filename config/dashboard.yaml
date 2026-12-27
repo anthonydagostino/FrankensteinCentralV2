@@ -96,7 +96,6 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Supplements, group: envelope, monthly: 120, match: "(?i)supplement|vitamin|protein|creatine|gnc|vitamin shoppe" }
     - { name: Toiletries and laundry, group: envelope, monthly: 110, match: "(?i)toiletr|laundry|cvs|walgreens|duane" }
     - { name: Home supplies, group: envelope, monthly: 50, match: "(?i)home suppl|household|target|ikea|container store" }
-    - { name: Clothing, group: envelope, monthly: 100, match: "(?i)cloth|shopping|apparel" }
     - { name: Haircuts and grooming, group: envelope, monthly: 50, match: "(?i)haircut|barber|grooming|salon" }
     - { name: Hobbies, group: envelope, monthly: 200, match: "(?i)hobb|golf|snowboard|ski|jiu|bjj|gym|activit" }
     - { name: Buffer, group: envelope, monthly: 100, match: "" }
@@ -105,7 +104,8 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Concerts, group: sinking, monthly: 50, match: "(?i)concert|ticketmaster|axs|live nation|stubhub" }
     - { name: Trips, group: sinking, monthly: 300, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united|delta|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
     - { name: Dental, group: sinking, monthly: 200, match: "(?i)dental|dentist|ortho", note: "Veneers on the two front teeth" }
-    - { name: Medical and copays, group: sinking, monthly: 50, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
+    - { name: Clothing, group: sinking, monthly: 50, match: "(?i)cloth|shopping|apparel" }
+    - { name: Medical and copays, group: sinking, monthly: 25, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
   savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
     - { name: HYSA (Marcus), amount: 835, note: "Puts back the relocation money over twelve months" }
     - { name: Brokerage, amount: 0, note: "What the month leaves once everything else is taken out" }
