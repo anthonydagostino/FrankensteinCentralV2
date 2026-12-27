@@ -304,3 +304,6 @@ One line per choice the spec left open, in the order they were made.
 ## Pot history and the amount on the line (2.50.0)
 - Every row of the plan opens in place when pressed. A set-aside shows "Put in" (the opening amount and each month moved, newest first) and "Paid for" (every charge the pot covered, newest first, at most 40, from the row's `paid` and `moves`). The amounts the pot pays are the same matched charges the balance already uses, so the list and the number cannot disagree.
 - Every line, bill, envelope or pot, also opens to a one-field form for its monthly amount, saved as the whole plan with that one figure replaced through the existing PUT. The pencil editor stays for everything else (names, patterns, cadence). Once saved this way, the plan is the saved copy, as before: "Back to the config defaults" in the editor drops it.
+
+## Clothing is a pot, copays smaller (2.50.1)
+- Clothing moves from the envelopes to the set-asides at $50 a month (was a $100 envelope), since clothes are bought in lumps, not every month. Medical and copays drops to $25. Set-asides are $675 a month and envelopes $1,380; brokerage, the rest, rises by $75.
