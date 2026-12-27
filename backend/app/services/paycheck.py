@@ -177,6 +177,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
         spent = ZERO  # this month
         drawn = ZERO  # all time, set-asides only
         count = 0
+        paid: list[dict[str, Any]] = []  # set-asides only: every charge the pot paid for
         for t in pool:
             if t.get("journal_id") in claimed or not _matches(line, t):
                 continue
@@ -189,6 +190,9 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
             if _in(t, start, end):
                 spent += amount
                 count += 1
+            if line.group == "sinking":
+                d = _day(t)
+                paid.append({"date": d.isoformat() if d else None, "description": str(t.get("description") or ""), "amount": money_str(amount)})
         left = line.monthly - spent
         row: dict[str, Any] = {
             "name": line.name,
@@ -217,6 +221,8 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
                     "drawn": money_str(drawn),
                     "balance": money_str(balance),
                     "status": "short" if balance < 0 else "ok",
+                    "paid": sorted(paid, key=lambda r: r["date"] or "", reverse=True)[:40],
+                    "moves": [{"month": m, "amount": money_str(money(a))} for m, a in sorted((moves.get(line.name) or {}).items(), reverse=True)],
                 }
             )
             set_aside += line.monthly  # the month's contribution leaves the month; the pot pays for the thing itself

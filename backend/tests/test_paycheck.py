@@ -234,6 +234,12 @@ def test_a_set_aside_is_a_pot_of_the_months_marked_moved_that_a_booking_draws_fr
         "ok",
         False,
     )
+    # the pot says what it paid for, newest first, and which months went in
+    assert trips["paid"] == [
+        {"date": "2027-06-10", "description": "UNITED AIRLINES", "amount": "250.00"},
+        {"date": "2027-04-02", "description": "AIRBNB", "amount": "2000.00"},
+    ]
+    assert trips["moves"][:2] == [{"month": "2027-06", "amount": "600.00"}, {"month": "2027-05", "amount": "600.00"}] and len(trips["moves"]) == 5
     # gifts: 300 opening + 10 x 160 = 1900 in, 900 out this month, 1000 left
     assert (gifts["funded"], gifts["drawn"], gifts["balance"], gifts["spent"], gifts["status"], gifts["moved_this_month"]) == (
         "1900.00",
