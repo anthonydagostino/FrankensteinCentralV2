@@ -8,6 +8,7 @@ import { ClassicIsland } from "../components/ClassicIsland";
 import { SectionTitle, Status } from "../components/Bits";
 import { Bars } from "../components/Charts";
 import { Tile } from "../components/Tile";
+import { trainsAhead } from "../lib/home";
 import { readEnvelope } from "../lib/tile";
 import { clock } from "../lib/words";
 import { KIND_LABEL, homeLine, tripDates, tripHeadline } from "../../lib/plans";
@@ -17,7 +18,7 @@ const GlobeWidget = lazy(() => import("../../widgets/Globe").then((m) => ({ defa
 const BucketWidget = lazy(() => import("../../widgets/Bucket").then((m) => ({ default: m.BucketWidget })));
 const TripWidget = lazy(() => import("../../widgets/Trip").then((m) => ({ default: m.TripWidget })));
 
-const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" });
+const dayLabel = (date: string) => formatDateOnly(date, "EEE");
 
 /** Life: the week's calendar, the forecast, both train boards, Plex, places and the bucket list. */
 export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly: boolean }) {
@@ -57,7 +58,11 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
             span={12}
             answer={tripHeadline(trip)}
             context={`${KIND_LABEL[trip.kind]}, ${tripDates(trip)}. ${
-              trip.packing.total - trip.packing.packed === 0 ? "All packed." : `${trip.packing.total - trip.packing.packed} of ${trip.packing.total} to pack.`
+              trip.packing.total === 0
+                ? "Nothing on the packing list yet."
+                : trip.packing.total === trip.packing.packed
+                  ? "All packed."
+                  : `${trip.packing.total - trip.packing.packed} of ${trip.packing.total} to pack.`
             } ${trip.status === "away" || trip.back ? homeLine(trip) + "." : trip.depart || ""}`.trim()}
           >
             {trip.weather && trip.weather.daily.length > 0 && (
@@ -168,8 +173,7 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
                 <div key={dir}>
                   <p className="text-small text-txt2">{dir === "outbound" ? `${tr.from.name} to ${tr.to.name}` : `${tr.to.name} to ${tr.from.name}`}</p>
                   <ul className="mt-1 space-y-1">
-                    {tr[dir]
-                      .filter((d) => d.state !== "departed")
+                    {trainsAhead(tr[dir], now)
                       .slice(0, 4)
                       .map((d) => (
                         <li key={d.train_id} className="flex items-center justify-between gap-2 tabular-nums">
@@ -177,7 +181,7 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
                           {d.state === "delayed" ? (
                             <Status level="warning">{d.delay_min} min late</Status>
                           ) : d.state === "cancelled" ? (
-                            <Status level="urgent">Cancelled</Status>
+                            <Status level="urgent">Canceled</Status>
                           ) : (
                             <span className="text-small text-txt2">{d.track ? `track ${d.track}` : "on time"}</span>
                           )}

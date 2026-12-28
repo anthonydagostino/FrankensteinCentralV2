@@ -37,7 +37,7 @@ import {
 } from "../lib/fitness";
 
 const INPUT_CLASS = "mt-1 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200";
-const BUTTON_CLASS = "rounded bg-accent/20 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/30 disabled:opacity-50";
+const BUTTON_CLASS = "min-h-10 rounded bg-accent/20 px-3 text-sm font-medium text-accent hover:bg-accent/30 disabled:opacity-50";
 const weekLabel = (v: unknown) => `Week of ${formatDateOnly(String(v))}`;
 
 /** A chevron toggled block; `defaultOpen` picks the first state. */
@@ -439,7 +439,7 @@ function VolumeRow({ m, zones, scale, open, onToggle }: { m: VolumeMuscle; zones
   const pctOf = (v: number) => `${Math.min(100, (v / scale) * 100)}%`;
   return (
     <li className="border-b border-ink-800 last:border-0">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 py-1.5 text-left hover:bg-ink-800/40">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-10 w-full items-center gap-3 py-1.5 text-left hover:bg-ink-800/40">
         <span className="w-20 shrink-0 text-xs text-ink-300">{titleCase(m.muscle)}</span>
         <span className="relative h-3 flex-1 overflow-hidden rounded-full bg-ink-800">
           <span
@@ -747,7 +747,7 @@ export function FitnessPage({ readOnly }: { readOnly: boolean }) {
   const env = q.data;
   const data = env?.data ?? null;
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-3 py-1 text-sm ${isActive ? "bg-ink-800 text-ink-200" : "text-ink-300 hover:bg-ink-700 hover:text-ink-200"}`;
+    `inline-flex min-h-10 items-center rounded-md px-3 text-sm ${isActive ? "bg-ink-800 text-ink-200" : "text-ink-300 hover:bg-ink-700 hover:text-ink-200"}`;
   return (
     <main className="mx-auto max-w-[1400px] space-y-4 px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

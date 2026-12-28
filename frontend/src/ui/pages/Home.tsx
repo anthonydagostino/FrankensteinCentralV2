@@ -26,7 +26,7 @@ import {
 import { MODE_LABEL } from "../../lib/modes";
 import { tasksLine } from "../../lib/tasks";
 import { useNow } from "../../lib/useNow";
-import { Money } from "../../components/Money";
+import { Amounts, Money } from "../../components/Money";
 import { SectionTitle } from "../components/Bits";
 import { Bars, Progress, Trend } from "../components/Charts";
 import { DayLine } from "../components/DayLine";
@@ -96,21 +96,23 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   );
   const gotIt = (id: string) => {
     setGone((prev) => new Set(prev).add(id));
-    dismiss.mutate({ id, location });
+    // not saved: it comes back rather than hide something nobody waved away
+    dismiss.mutate({ id, location }, { onError: () => setGone((prev) => new Set([...prev].filter((x) => x !== id))) });
   };
-  const needsLoading = attention.isLoading && brief.isLoading;
+  const needsLoading = attention.isLoading && (brief.isLoading || needs.length === 0);
 
   const money = moneyGlance(fin, now);
   const workout = workoutGlance(tr, ou);
   const weight = weightGlance(wi, tr);
   const sleep = sleepGlance(ou);
-  const trains = trainsGlance(transit.data?.data, subway.data?.data?.disruptions ?? 0, subway.data?.data?.alerts.flatMap((a) => a.routes) ?? []);
+  const slowRoutes = [...new Set((subway.data?.data?.alerts ?? []).filter((a) => a.disruption).flatMap((a) => a.routes))];
+  const trains = trainsGlance(transit.data?.data, subway.data?.data?.disruptions ?? 0, slowRoutes, now);
   const wxGlance = weatherGlance(wx, br, now);
   const trip = nextTrip(cal, now, 14, plans.data?.data?.next);
   const traveling = modeData?.mode === "WORK_TRAVEL" || modeData?.mode === "VACATION" || modeData?.mode === "WEEKEND_AWAY";
 
   const moneyRead = readEnvelope(finance, { now, empty: !!fin && fin.left_to_spend === null && fin.bills.length === 0 });
-  const workoutRead = readEnvelope(training.data ? training : oura, { now, empty: !workout });
+  const workoutRead = readEnvelope(training.data?.data || !oura.data?.data ? training : oura, { now, empty: !workout });
   const weightRead = readEnvelope(withings.data?.data ? withings : training, { now, empty: !weight });
   const sleepRead = readEnvelope(oura, { now, empty: !sleep });
   const trainsRead = readEnvelope(transit, { now, empty: !trains });
@@ -172,9 +174,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
         answer={workout?.answer}
         context={
           workout
-            ? [workout.reason, workout.streak !== null ? `${workout.streak} day streak${workout.atRisk ? ", at risk today" : ""}` : null]
-                .filter(Boolean)
-                .join(". ")
+            ? [workout.reason, workout.streak ? `${workout.streak} day streak${workout.atRisk ? ", at risk today" : ""}` : null].filter(Boolean).join(". ")
             : undefined
         }
         chart={
@@ -304,10 +304,12 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
             ? trip.packLeft !== undefined
               ? trip.away
                 ? "Weather there and the way home are on the Life page."
-                : trip.packLeft === 0
-                  ? "All packed. The weather there is on the Life page."
-                  : `${trip.packLeft} thing${trip.packLeft === 1 ? "" : "s"} left to pack.`
-              : `${clock(trip.start)}${trip.location ? `, ${trip.location}` : ""}. Bookings and tasks live on the calendar.`
+                : trip.packTotal === 0
+                  ? "Nothing on the packing list yet. The weather there is on the Life page."
+                  : trip.packLeft === 0
+                    ? "All packed. The weather there is on the Life page."
+                    : `${trip.packLeft} thing${trip.packLeft === 1 ? "" : "s"} left to pack.`
+              : `${trip.allDay ? "All day" : clock(trip.start)}${trip.location ? `, ${trip.location}` : ""}. Bookings and tasks live on the calendar.`
             : undefined
         }
       />
@@ -325,7 +327,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
         mode={modeData ? MODE_LABEL[modeData.mode] : null}
       />
 
-      <NeedsYou items={needs} loading={needsLoading} onDismiss={readOnly ? undefined : gotIt} />
+      <NeedsYou items={needs} loading={needsLoading} unknown={!attention.data?.data} onDismiss={readOnly ? undefined : gotIt} />
 
       <section aria-labelledby="today-title">
         <SectionTitle id="today-title">Today</SectionTitle>
@@ -348,7 +350,9 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
               {coming.map((c) => (
                 <li key={c.key}>
                   <Link to={c.to} className="tap-ack flex min-h-[48px] items-center justify-between gap-3 px-4 py-2 hover:bg-raised/60">
-                    <span className="min-w-0 truncate text-body text-txt">{c.text}</span>
+                    <span className="min-w-0 truncate text-body text-txt">
+                      <Amounts text={c.text} open={c.open} />
+                    </span>
                     <span className="shrink-0 text-small text-txt2">{c.detail}</span>
                   </Link>
                 </li>

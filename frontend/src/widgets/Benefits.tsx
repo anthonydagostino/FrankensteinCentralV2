@@ -56,7 +56,7 @@ function CardBlock({ card }: { card: BenefitSummaryCard }) {
         <button
           type="button"
           onClick={() => setShowUsed(!showUsed)}
-          className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-400 hover:text-ink-200"
+          className="inline-flex min-h-10 items-center gap-1 text-[11px] text-ink-400 hover:text-ink-200"
           aria-expanded={showUsed}
         >
           <ChevronDown size={12} className={showUsed ? "rotate-180" : ""} /> {used.length} fully used this period

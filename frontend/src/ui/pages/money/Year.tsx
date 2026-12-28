@@ -189,12 +189,13 @@ function YearEnd({ data }: { data: YearData }) {
 /** What was taken home this year, where it went, what was kept, and where December 31 lands if the plan holds. */
 export function YearCard({ dense = false }: { dense?: boolean }) {
   const [asked, setAsked] = useState<number | undefined>();
-  const q = useYear(asked);
   const current = useYear();
+  // the switch comes from this year's answer, so it stays while last year loads. It goes when January's two weeks are
+  // over, and then the card is back on this year: nothing else would bring it back
+  const other = current.data?.data?.years[1];
+  const q = useYear(asked === other ? asked : undefined);
   const read = readEnvelope(q, { now: new Date() });
   const data = q.data?.data ?? null;
-  // the switch comes from this year's answer, so it stays while last year loads and goes when January's two weeks are over
-  const other = current.data?.data?.years[1];
   return (
     <section aria-labelledby="year-title" className="rounded-tile bg-surface p-4">
       <div className="flex min-h-10 items-start justify-between gap-3">

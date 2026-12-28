@@ -114,6 +114,9 @@ export interface GlobeSceneProps {
   reducedMotion: boolean;
 }
 
+/** The globe takes its tooltips as HTML; a place is typed by hand or comes from a lookup, so it goes in as text. */
+const plainText = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export default function GlobeScene({ visits, selectedId, onSelect, onPick, width, height, reducedMotion }: GlobeSceneProps) {
   const globe = useRef<GlobeMethods | undefined>(undefined);
   const visited = useMemo(() => visitedCountries(visits), [visits]);
@@ -166,14 +169,14 @@ export default function GlobeScene({ visits, selectedId, onSelect, onPick, width
       polygonStrokeColor={() => VISITED_EDGE}
       polygonAltitude={0.006}
       polygonsTransitionDuration={0}
-      polygonLabel={(c) => `<span class="globe-tip">${(c as Country).properties.name}</span>`}
+      polygonLabel={(c) => `<span class="globe-tip">${plainText((c as Country).properties.name)}</span>`}
       objectsData={visits}
       objectLat={(v) => (v as Visit).lat}
       objectLng={(v) => (v as Visit).lon}
       objectAltitude={0}
       objectRotation={(v) => leanFor((v as Visit).id)}
       objectThreeObject={pinFor}
-      objectLabel={(v) => `<span class="globe-tip">${(v as Visit).place}, ${(v as Visit).country}</span>`}
+      objectLabel={(v) => `<span class="globe-tip">${plainText(`${(v as Visit).place}, ${(v as Visit).country}`)}</span>`}
       onObjectClick={(v) => onSelect((v as Visit).id)}
       ringsData={selected ? [selected] : []}
       ringLat={(v) => (v as Visit).lat}

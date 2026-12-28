@@ -5,6 +5,7 @@ import type { CalEvent, CalendarData } from "../api/types";
 import { Card } from "../components/Card";
 import { Modal } from "../components/Modal";
 import { dayRows, freeLabel } from "../lib/calendar";
+import { dayBefore } from "../ui/lib/dayline";
 import { formatDate, formatDateOnly, formatTime, minutesLabel } from "../lib/format";
 
 function EventRow({ ev, onOpen, compact }: { ev: CalEvent; onOpen: (e: CalEvent) => void; compact?: boolean }) {
@@ -70,7 +71,7 @@ function MiniMonth({ density, today }: { density: Record<string, number>; today:
 
 function NextLine({ next: n }: { next: NonNullable<CalendarData["next_event"]> }) {
   const hours = n.minutes_until / 60;
-  const when = n.in_progress ? "Now" : hours > 2 ? `at ${formatTime(n.start)}` : `in ${minutesLabel(n.minutes_until)}`;
+  const when = n.in_progress ? "Now" : hours > 2 ? `${dayBefore(new Date(n.start), new Date())}${formatTime(n.start)}` : `in ${minutesLabel(n.minutes_until)}`;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-ink-400">{n.in_progress ? "Now:" : "Next:"}</span>
@@ -81,7 +82,7 @@ function NextLine({ next: n }: { next: NonNullable<CalendarData["next_event"]> }
           href={n.join_url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded border border-sky-500/40 px-2 py-0.5 text-xs text-sky-300 hover:bg-sky-500/10"
+          className="inline-flex min-h-10 items-center gap-1 rounded border border-sky-500/40 px-3 text-xs text-sky-300 hover:bg-sky-500/10"
         >
           <Video size={12} /> Join
         </a>
@@ -149,7 +150,7 @@ export function CalendarBody({ data }: { data: CalendarData }) {
                 href={open.join_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded bg-accent/15 px-3 py-1.5 text-accent hover:bg-accent/25"
+                className="inline-flex min-h-10 items-center gap-1 rounded bg-accent/15 px-3 text-accent hover:bg-accent/25"
               >
                 <ExternalLink size={14} /> Join meeting
               </a>

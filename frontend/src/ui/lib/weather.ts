@@ -42,7 +42,7 @@ export function weatherGlance(wx: WeatherData | null | undefined, brief: BriefDa
   const hours: BarPoint[] = (wx.next_12h ?? []).slice(0, 8).map((h, i) => ({ label: hourLabel(h.time), value: h.temp, current: i === 0 }));
   return {
     answer,
-    context: [action?.detail, parts.join(", ")].filter(Boolean).join(" ").replace(/\.\s/g, ". "),
+    context: [action?.detail?.replace(/\.$/, ""), parts.join(", ")].filter(Boolean).join(". "),
     hours,
     chartLabel: `Temperature for the next ${hours.length} hours`,
     alert: !!alert && /warning|watch/i.test(alert.severity + " " + alert.event),

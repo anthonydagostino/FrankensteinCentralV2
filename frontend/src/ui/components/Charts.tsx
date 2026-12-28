@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AREA_BG, AREA_TEXT, type Area } from "../lib/tile";
 
 /** A straight progress bar for a goal. Starts at zero, shows the target as a mark, labels the value directly. */
@@ -66,6 +67,7 @@ export function Trend({
   band,
   height = 64,
   unit = "",
+  format,
 }: {
   points: LinePoint[];
   area: Area;
@@ -73,6 +75,8 @@ export function Trend({
   band?: [number, number];
   height?: number;
   unit?: string;
+  /** How the last value is written; dollars pass <Money>, so the privacy toggle covers them. */
+  format?: (y: number) => ReactNode;
 }) {
   const ys = points.map((p) => p.y).filter((y): y is number => y !== null);
   if (ys.length < 2) return <p className="text-small text-txt2">Not enough readings for a trend yet.</p>;
@@ -118,7 +122,7 @@ export function Trend({
             className="absolute -translate-y-full rounded-control bg-surface/80 px-1 text-small font-semibold tabular-nums text-txt"
             style={{ right: 0, top: `${Math.max(14, lastY - 6)}%` }}
           >
-            {last.y}
+            {format ? format(last.y) : last.y}
             {unit}
           </span>
         </>

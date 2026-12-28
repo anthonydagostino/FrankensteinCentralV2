@@ -1,43 +1,14 @@
-import {
-  BookOpen,
-  Car,
-  Check,
-  HeartPulse,
-  Home,
-  Layers,
-  PiggyBank,
-  Plane,
-  Plus,
-  Repeat,
-  ShieldCheck,
-  ShoppingBag,
-  ShoppingBasket,
-  Utensils,
-  X,
-  Zap,
-} from "lucide-react";
+import { BookOpen, Car, Check, Home, PiggyBank, Plane, Plus, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useAddGoal, useGoals } from "../../../api/hooks";
-import type { FinanceSummary, GoalRow } from "../../../api/types";
+import type { GoalRow } from "../../../api/types";
 import { Money } from "../../../components/Money";
 import { Button } from "../../components/Button";
 import { readEnvelope } from "../../lib/tile";
-import { dollars, sentence } from "../../lib/words";
-
-type Budget = FinanceSummary["budgets"][number];
+import { dollars } from "../../lib/words";
 
 const ICON = "h-4 w-4";
-const BUDGET_ICONS: [RegExp, ReactNode][] = [
-  [/hous|rent|mortgage|home/i, <Home aria-hidden className={ICON} />],
-  [/grocer|food|market/i, <ShoppingBasket aria-hidden className={ICON} />],
-  [/transport|transit|gas|fuel|car|uber|commut/i, <Car aria-hidden className={ICON} />],
-  [/dining|restaurant|eat|coffee/i, <Utensils aria-hidden className={ICON} />],
-  [/util|electric|power|phone|internet|water/i, <Zap aria-hidden className={ICON} />],
-  [/health|gym|fitness|medical/i, <HeartPulse aria-hidden className={ICON} />],
-  [/subscri|recurring/i, <Repeat aria-hidden className={ICON} />],
-  [/shop|cloth|lifestyle|fun|entertain/i, <ShoppingBag aria-hidden className={ICON} />],
-];
 const GOAL_ICONS: [RegExp, ReactNode][] = [
   [/emergency|safety|rainy/i, <ShieldCheck aria-hidden className={ICON} />],
   [/travel|trip|vacation|flight/i, <Plane aria-hidden className={ICON} />],
@@ -49,95 +20,6 @@ const GOAL_COLORS = ["money", "schedule", "warning"] as const;
 
 function iconFor(name: string, table: [RegExp, ReactNode][], fallback: ReactNode): ReactNode {
   return table.find(([re]) => re.test(name))?.[1] ?? fallback;
-}
-
-function Chip({ children, tone = "money" }: { children: React.ReactNode; tone?: "money" | "warning" | "urgent" }) {
-  const look = tone === "money" ? "bg-money/15 text-money" : tone === "warning" ? "bg-warning/15 text-warning" : "bg-urgent/15 text-urgent";
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-small font-semibold tabular-nums ${look}`}>{children}</span>;
-}
-
-/** The month's budgets as a plan: each line with its icon, spent of limit, a bar and what is left; the total under it. */
-export function SpendingPlan({ budgets, month }: { budgets: Budget[]; month: string }) {
-  const limit = budgets.reduce((sum, b) => sum + Number(b.limit), 0);
-  const spent = budgets.reduce((sum, b) => sum + Number(b.spent), 0);
-  const left = limit - spent;
-  const used = limit > 0 ? Math.round((spent / limit) * 100) : null;
-  return (
-    <section aria-labelledby="plan-title" className="rounded-tile bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="plan-title" className="text-body font-semibold">
-            Spending plan
-          </h2>
-          <p className="text-small text-txt2">{month} allocation</p>
-        </div>
-        {used !== null && <Chip tone={used >= 100 ? "urgent" : used >= 85 ? "warning" : "money"}>{used}% used</Chip>}
-      </div>
-      {budgets.length === 0 ? (
-        <p className="mt-3 text-body text-txt2">No budgets in Firefly yet. Set them under Budgets there and they show up here.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {budgets.map((b) => {
-            const icon = iconFor(b.name, BUDGET_ICONS, <Layers aria-hidden className={ICON} />);
-            const lim = Number(b.limit);
-            const sp = Number(b.spent);
-            const rest = lim - sp;
-            const pct = lim > 0 ? Math.min(100, (sp / lim) * 100) : 0;
-            const bar = b.level === "over" ? "bg-urgent" : b.level === "warn" ? "bg-warning" : "bg-money";
-            return (
-              <li key={b.id} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-money/10 text-money">{icon}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3 text-body">
-                    <span className="truncate font-semibold text-txt">{sentence(b.name)}</span>
-                    <span className="shrink-0 tabular-nums text-txt2">
-                      <Money value={sp} whole /> / <Money value={lim} whole />
-                    </span>
-                  </div>
-                  <div
-                    role="img"
-                    aria-label={`${sentence(b.name)}: ${dollars(sp)} of ${dollars(lim)}`}
-                    className="mt-1 h-2 w-full overflow-hidden rounded-full bg-raised"
-                  >
-                    <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="mt-0.5 text-right text-small tabular-nums text-txt2">
-                    {rest >= 0 ? (
-                      <>
-                        <Money value={rest} whole /> left
-                      </>
-                    ) : (
-                      <span className="text-urgent">
-                        <Money value={-rest} whole /> over
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {budgets.length > 0 && (
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-raised pt-3 text-body">
-          <span className="font-semibold tabular-nums text-txt">
-            <Money value={spent} whole /> / <Money value={limit} whole />
-          </span>
-          <Chip tone={left < 0 ? "urgent" : "money"}>
-            {left >= 0 ? (
-              <>
-                <Money value={left} whole /> left
-              </>
-            ) : (
-              <>
-                <Money value={-left} whole /> over
-              </>
-            )}
-          </Chip>
-        </div>
-      )}
-    </section>
-  );
 }
 
 const INPUT =
@@ -194,7 +76,7 @@ function GoalForm({ accounts, onDone }: { accounts: { id: string; name: string }
           Add goal
         </Button>
       </div>
-      {add.isError && <p className="text-small text-urgent sm:col-span-2">Firefly did not take it. Check the amount and try again.</p>}
+      {add.isError && <p className="text-small text-urgent sm:col-span-2">Not saved: {add.error.message}</p>}
     </form>
   );
 }

@@ -1,5 +1,5 @@
-import { differenceInMinutes, startOfDay } from "date-fns";
-import { toZonedTime } from "date-fns-tz";
+import { differenceInCalendarDays, differenceInMinutes } from "date-fns";
+import { formatInTimeZone, toZonedTime } from "date-fns-tz";
 import { TZ } from "../../lib/format";
 
 export type DayItemKind = "event" | "workout" | "travel" | "leave";
@@ -27,8 +27,8 @@ export const DAY_MINUTES = (DAY_END_HOUR - DAY_START_HOUR) * 60;
 export function minuteOfBand(at: Date, now: Date): number {
   const zonedNow = toZonedTime(now, TZ);
   const zonedAt = toZonedTime(at, TZ);
-  const dayStart = startOfDay(zonedNow);
-  const m = differenceInMinutes(zonedAt, dayStart) - DAY_START_HOUR * 60;
+  // by the clock, not by minutes gone since midnight: on the days the clocks change those differ by an hour
+  const m = differenceInCalendarDays(zonedAt, zonedNow) * 24 * 60 + zonedAt.getHours() * 60 + zonedAt.getMinutes() - DAY_START_HOUR * 60;
   return Math.max(0, Math.min(DAY_MINUTES, m));
 }
 
@@ -69,6 +69,13 @@ export function hourTicks(): { hour: number; label: string; fraction: number }[]
   return ticks;
 }
 
+/** "", "tomorrow, ", "Friday, " or "Nov 20, ": the day to say before a time, nothing when it is today in New York. */
+export function dayBefore(at: Date, now: Date): string {
+  const days = differenceInCalendarDays(toZonedTime(at, TZ), toZonedTime(now, TZ));
+  if (days <= 0) return "";
+  return `${days === 1 ? "tomorrow" : formatInTimeZone(at, TZ, days < 7 ? "EEEE" : "MMM d")}, `;
+}
+
 /** The plain sentence under the band. The leave-by time wins; then the next event; then quiet. */
 export function nextUpSentence(
   now: Date,
@@ -84,7 +91,7 @@ export function nextUpSentence(
     if (next.inProgress) return `${next.title} is on now`;
     const minutes = differenceInMinutes(next.start, now);
     if (minutes <= 90) return `${next.title} ${words.inWords(next.start, now)}`;
-    return `Nothing until ${words.clock(next.start)}`;
+    return `Nothing until ${dayBefore(next.start, now)}${words.clock(next.start)}`;
   }
   return "Nothing else today";
 }

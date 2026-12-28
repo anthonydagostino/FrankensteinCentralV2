@@ -5,7 +5,7 @@ import type { CashbackData, CashbackQuarter } from "../../api/types";
 import { categoryList, quarterToActivate } from "../../lib/cashback";
 import { formatDateOnly } from "../../lib/format";
 import { useNow } from "../../lib/useNow";
-import { Money } from "../../components/Money";
+import { Amounts, Money } from "../../components/Money";
 import { SectionTitle } from "../components/Bits";
 import { Button } from "../components/Button";
 import { Progress, Trend } from "../components/Charts";
@@ -27,28 +27,32 @@ const SalaryWidget = lazy(() => import("../../widgets/Salary").then((m) => ({ de
 
 function Activate({ quarter }: { quarter: CashbackQuarter }) {
   const activate = useActivateCashback();
-  const [pulsed, setPulsed] = useState(false);
+  const [done, setDone] = useState(false);
   return (
-    <Button
-      look="primary"
-      icon={pulsed ? Check : Percent}
-      disabled={pulsed}
-      className={pulsed ? "confirm-pulse" : ""}
-      onClick={() => {
-        setPulsed(true);
-        activate.mutate({ quarter: quarter.key });
-      }}
-    >
-      {pulsed ? "Activated" : `I activated ${quarter.label}`}
-    </Button>
+    <div>
+      <Button
+        look="primary"
+        icon={done ? Check : Percent}
+        disabled={done}
+        className={done ? "confirm-pulse" : ""}
+        onClick={() => {
+          setDone(true);
+          activate.mutate({ quarter: quarter.key }, { onError: () => setDone(false) });
+        }}
+      >
+        {done ? "Activated" : `I activated ${quarter.label}`}
+      </Button>
+      {activate.error && <p className="mt-1 text-small text-urgent">Not saved: {activate.error.message}</p>}
+    </div>
   );
 }
 
 /** Discover 5%: the quarter's categories with cap progress, and the activation reminder for the quarter that needs it. */
-function Discover({ d }: { d: CashbackData }) {
+function Discover({ d, readOnly }: { d: CashbackData; readOnly: boolean }) {
   if (!d.configured || !d.quarter) return null;
   const q = d.quarter;
   const pending = quarterToActivate(d.quarter, d.next);
+  const atFive = Math.min(Number(q.spent), Number(q.cap)); // what is over the cap earns 1%
   return (
     <div className="mt-3 border-t border-raised pt-3">
       <p className="flex items-center gap-2 text-body font-semibold text-txt">
@@ -57,8 +61,14 @@ function Discover({ d }: { d: CashbackData }) {
       {q.known ? (
         <>
           <p className="mt-1 text-body text-txt2">
-            {q.tip} until {formatDateOnly(q.end, "MMM d")}. {dollars(q.spent)} of {dollars(q.cap)} at 5% so far ({dollars(q.cashback)} back)
-            {Number(q.elsewhere) > 0 ? `; ${dollars(q.elsewhere)} in those categories went on other cards` : ""}.
+            {q.tip} until {formatDateOnly(q.end, "MMM d")}. <Money value={atFive} whole /> of {dollars(q.cap)} at 5% so far (
+            <Money value={q.cashback} whole /> back)
+            {Number(q.elsewhere) > 0 && (
+              <>
+                ; <Money value={q.elsewhere} whole /> in those categories went on other cards
+              </>
+            )}
+            .
           </p>
           <div className="mt-2">
             <Progress value={Number(q.spent)} max={Number(q.cap)} area="money" label={`Spent ${dollars(q.spent)} of the ${dollars(q.cap)} cap at 5%`} />
@@ -72,7 +82,7 @@ function Discover({ d }: { d: CashbackData }) {
           <p className="text-body text-txt">
             {pending.label}: {categoryList(pending)}. Activate at Discover by {formatDateOnly(pending.activation.deadline, "MMM d")}.
           </p>
-          <Activate quarter={pending} />
+          {!readOnly && <Activate key={pending.key} quarter={pending} />}
         </div>
       )}
     </div>
@@ -95,6 +105,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
   const worthPoints = (nw?.series ?? []).map((p) => ({ x: p.date, y: Math.round(Number(p.net_worth)) }));
   const bills = (fin?.bills ?? []).slice().sort((a, b) => a.days - b.days);
   const rec = recurring.data?.data;
+  const firefly = fin?.links.transactions ?? fin?.links.home;
   const changed = (rec?.items ?? []).filter((r) => r.previous_amount && r.previous_amount !== r.amount).slice(0, 5);
   return (
     <div className="space-y-6 pt-2">
@@ -137,9 +148,12 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           span={6}
           answer={fin ? <Money value={fin.mtd_spend} whole /> : undefined}
           context={
-            fin
-              ? `Last month by this day: ${dollars(fin.last_month_same_day)}${fin.pace ? `, ${fin.pace_pct ?? ""}% ${fin.pace === "ahead" ? "more" : "less"} than last month` : ""}`
-              : undefined
+            fin ? (
+              <>
+                Last month by this day: {fin.last_month_same_day === null ? "unknown" : <Money value={fin.last_month_same_day} whole />}
+                {fin.pace && fin.pace_pct !== null && `, ${Math.abs(fin.pace_pct)}% ${fin.pace === "ahead" ? "more" : "less"} than last month`}
+              </>
+            ) : undefined
           }
         />
       </div>
@@ -155,10 +169,16 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           now={now}
           span={12}
           answer={fin ? <Money value={fin.net_worth} whole /> : undefined}
-          context={nw ? netWorthWords(nw) : "History builds up from the first day the box runs."}
+          context={nw ? <Amounts text={netWorthWords(nw)} /> : "History builds up from the first day the box runs."}
           chart={
             worthPoints.length > 1 ? (
-              <Trend area="money" label={`Net worth over the last ${nw?.days ?? 90} days`} points={worthPoints} height={72} />
+              <Trend
+                area="money"
+                label={`Net worth over the last ${nw?.days ?? 90} days`}
+                points={worthPoints}
+                height={72}
+                format={(y) => <Money value={y} whole />}
+              />
             ) : undefined
           }
         />
@@ -191,7 +211,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
             Bills
           </h2>
           {bills.length === 0 ? (
-            <p className="mt-2 text-body text-txt2">No bills tracked in Firefly.</p>
+            <p className="mt-2 text-body text-txt2">{fin ? "No bills in the next 14 days." : "Waiting for Firefly."}</p>
           ) : (
             <ul className="mt-2 divide-y divide-raised">
               {bills.map((b) => (
@@ -268,7 +288,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
             ))}
             {cards.data?.data?.cards.length === 0 && <li className="py-2 text-body text-txt2">No cards set up.</li>}
           </ul>
-          {cashback.data?.data && <Discover d={cashback.data.data} />}
+          {cashback.data?.data && <Discover d={cashback.data.data} readOnly={readOnly} />}
         </section>
         <section aria-labelledby="recurring-title" className="rounded-tile bg-surface p-4">
           <h2 id="recurring-title" className="flex items-center gap-2 text-body font-semibold">
@@ -303,17 +323,20 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           Latest transactions
         </h2>
         <ul className="mt-2 divide-y divide-raised">
+          {!transactions.data?.data && (
+            <li className="py-2 text-body text-txt2">{transactions.error?.message ?? transactions.data?.error ?? "Waiting for Firefly."}</li>
+          )}
           {(transactions.data?.data?.transactions ?? []).map((t) => (
             <li key={t.journal_id} className="flex min-h-[44px] items-center gap-3 py-1 text-body">
               <span className="w-14 shrink-0 text-small text-txt2">{t.date.slice(5)}</span>
               <span className="min-w-0 flex-1 truncate text-txt">{sentence(t.description)}</span>
-              <Money value={t.amount} sign className={t.sign > 0 ? "text-money" : "text-txt"} />
+              <Money value={t.sign < 0 ? -Number(t.amount) : t.amount} sign={t.sign > 0} className={t.sign > 0 ? "text-money" : "text-txt"} />
               <PaidFromButton row={t} savings={fin?.cash.savings ?? null} compact themed />
             </li>
           ))}
         </ul>
-        {fin?.links.firefly && (
-          <a href={fin.links.firefly} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center gap-1 text-body text-money">
+        {firefly && (
+          <a href={firefly} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-[44px] items-center gap-1 text-body text-money">
             Open Firefly <ArrowUpRight aria-hidden className="h-4 w-4" />
           </a>
         )}

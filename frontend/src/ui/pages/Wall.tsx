@@ -1,12 +1,25 @@
 import { useMemo } from "react";
 import type { PublicConfig } from "../../api/types";
-import { useAttention, useBenefitsSummary, useBrief, useCalendar, useFinance, useMode, useOura, useTraining, useTransit, useWeather } from "../../api/hooks";
+import {
+  useAttention,
+  useBenefitsSummary,
+  useBrief,
+  useCalendar,
+  useFinance,
+  useMode,
+  useOura,
+  usePlans,
+  useTraining,
+  useTransit,
+  useWeather,
+} from "../../api/hooks";
 import { MODE_LABEL } from "../../lib/modes";
 import { useNow } from "../../lib/useNow";
-import { Money } from "../../components/Money";
+import { Amounts } from "../../components/Money";
+import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { DayLine } from "../components/DayLine";
 import { nextUpSentence } from "../lib/dayline";
-import { comingUp, dayItems, moneyGlance, nextTimed, nextTrip, skyFor, workoutGlance } from "../lib/home";
+import { comingUp, dayItems, moneyGlance, nextTimed, nextTrip, skyFor, trainsAhead, workoutGlance } from "../lib/home";
 import { pickNeeds } from "../lib/needs";
 import { clock, daysWords, inWords } from "../lib/words";
 
@@ -26,6 +39,7 @@ export function WallPage({ config }: { config?: PublicConfig }) {
   const oura = useOura();
   const transit = useTransit();
   const benefits = useBenefitsSummary();
+  const plans = usePlans();
   const mode = useMode();
   const cal = calendar.data?.data;
   const wx = weather.data?.data;
@@ -39,9 +53,9 @@ export function WallPage({ config }: { config?: PublicConfig }) {
   const workout = workoutGlance(training.data?.data, oura.data?.data);
   const modeData = mode.data?.data;
   const traveling = modeData?.mode === "WORK_TRAVEL" || modeData?.mode === "VACATION" || modeData?.mode === "WEEKEND_AWAY";
-  const trip = nextTrip(cal, now, 30);
-  const trains = (transit.data?.data?.outbound ?? []).filter((d) => d.state !== "departed").slice(0, 2);
-  const coming = comingUp(finance.data?.data, benefits.data?.data, trip, 3).map((c) => ({ key: c.key, text: c.text, when: c.detail }));
+  const trip = nextTrip(cal, now, 30, plans.data?.data?.next);
+  const trains = trainsAhead(transit.data?.data?.outbound, now).slice(0, 2);
+  const coming = comingUp(finance.data?.data, benefits.data?.data, trip, 3).map((c) => ({ key: c.key, text: c.text, when: c.detail, open: c.open }));
   return (
     <div className="min-h-screen p-8 text-[24px] leading-snug" aria-label="Wall display">
       <header className="mb-6 flex items-baseline justify-between gap-6">
@@ -54,13 +68,13 @@ export function WallPage({ config }: { config?: PublicConfig }) {
         <section aria-label="Needs you" className="rounded-tile bg-surface p-6">
           <h2 className="text-[28px] font-semibold text-txt">Needs you</h2>
           {needs.length === 0 ? (
-            <p className="mt-3 text-txt2">Nothing right now.</p>
+            <p className="mt-3 text-txt2">{attention.data?.data ? "Nothing right now." : attention.isLoading ? "Loading." : "Could not check."}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {needs.map((n) => (
                 <li key={n.key} className={`font-semibold ${n.level === "urgent" ? "text-urgent" : n.level === "warning" ? "text-warning" : "text-txt"}`}>
                   {n.level === "urgent" ? "Urgent: " : ""}
-                  {n.title}
+                  <Amounts text={n.title} open={n.open} />
                 </li>
               ))}
             </ul>
@@ -69,18 +83,24 @@ export function WallPage({ config }: { config?: PublicConfig }) {
         <section aria-label="Safe to spend" className="rounded-tile bg-surface p-6">
           <h2 className="text-[28px] font-semibold text-txt">Safe to spend</h2>
           <p className="mt-2 text-[64px] font-bold tabular-nums leading-none text-txt">
-            {money?.left !== null && money ? <Money value={money.left} whole /> : "Unknown"}
+            <SafeAnswer money={money} />
           </p>
-          {money?.perDay !== null && money && (
+          {money && (
             <p className="mt-3 text-txt2">
-              <Money value={money.perDay} whole /> a day for {money.daysLeft} days
+              <SafeContext money={money} />
             </p>
           )}
         </section>
         <section aria-label={traveling ? "Trip" : "Workout"} className="rounded-tile bg-surface p-6">
           <h2 className="text-[28px] font-semibold text-txt">{traveling ? "Trip" : "Workout"}</h2>
           <p className="mt-2 text-[40px] font-bold leading-tight text-txt">
-            {traveling ? (trip ? `${trip.title} ${daysWords(trip.days)}` : "On the road") : (workout?.answer ?? "No session data")}
+            {traveling
+              ? trip
+                ? trip.away
+                  ? `In ${trip.place}`
+                  : `${trip.title} ${daysWords(trip.days)}`
+                : "On the road"
+              : (workout?.answer ?? "No session data")}
           </p>
           {!traveling && workout?.reason && <p className="mt-3 text-txt2">{workout.reason}</p>}
         </section>
@@ -96,7 +116,7 @@ export function WallPage({ config }: { config?: PublicConfig }) {
                 <li key={d.train_id} className="tabular-nums">
                   <span className="text-[40px] font-bold text-txt">{clock(d.departs)}</span>
                   <span className={`ml-3 ${d.state === "delayed" ? "text-warning" : "text-txt2"}`}>
-                    {d.state === "delayed" ? `${d.delay_min} min late` : d.state === "cancelled" ? "cancelled" : "on time"}
+                    {d.state === "delayed" ? `${d.delay_min} min late` : d.state === "cancelled" ? "canceled" : "on time"}
                   </span>
                 </li>
               ))}
@@ -111,7 +131,9 @@ export function WallPage({ config }: { config?: PublicConfig }) {
             <ul className="mt-3 space-y-2">
               {coming.map((c) => (
                 <li key={c.key} className="flex justify-between gap-4">
-                  <span className="truncate text-txt">{c.text}</span>
+                  <span className="truncate text-txt">
+                    <Amounts text={c.text} open={c.open} />
+                  </span>
                   <span className="shrink-0 text-txt2">{c.when}</span>
                 </li>
               ))}

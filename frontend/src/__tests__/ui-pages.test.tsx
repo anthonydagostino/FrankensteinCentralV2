@@ -467,9 +467,9 @@ function stubFetch() {
   );
 }
 
-function mount(path: string) {
+function mount(path: string, { blurred = false, readOnly = false } = {}) {
   const qc = testClient();
-  return renderWithProviders(<NewShell readOnly={false} />, qc, { url: path });
+  return renderWithProviders(<NewShell readOnly={readOnly} />, qc, { url: path, blurred });
 }
 
 describe("new interface", () => {
@@ -694,6 +694,77 @@ describe("new interface", () => {
     await waitFor(() => expect(calls.some(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/recurrences/1"))).toBe(true));
     const flip = calls.find(([url, init]) => init?.method === "POST" && String(url).includes("/api/finance/recurrences/1"));
     expect(JSON.parse(String(flip?.[1]?.body))).toEqual({ active: false });
+  });
+
+  it.each(["/", "/money", "/wall"])("shows no readable amount on %s while amounts are hidden, except a card's terms", async (path) => {
+    const { container } = mount(path, { blurred: true });
+    await screen.findAllByText(/Safe to spend/);
+    await waitFor(() => expect(container.querySelectorAll(".privacy-blur").length).toBeGreaterThan(1));
+    const walk = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const readable: string[] = [];
+    while (walk.nextNode()) {
+      const text = walk.currentNode.textContent ?? "";
+      if (/\$[\d,]+/.test(text) && !walk.currentNode.parentElement!.closest(".privacy-blur")) readable.push(text);
+    }
+    // a card's fee, a credit's size and the 5% cap are printed on the card; "$0" says no balance
+    expect(readable.filter((t) => !/^\$0$|goes to \$0 against|credits? expires?|at 5%|^\$(325|895|1,500|0)$/.test(t))).toEqual([]);
+  });
+
+  it("gives a purchase its minus and money in its plus", async () => {
+    const was = ROUTES["/api/finance/transactions"];
+    const row = { date: "2026-12-20", type: "withdrawal", account: "A", category: null, url: null, paid_from: null };
+    ROUTES["/api/finance/transactions"] = env("transactions", {
+      transactions: [
+        { ...row, journal_id: 901, description: "Coffee", amount: "4.50", sign: -1 },
+        { ...row, journal_id: 902, description: "Payroll", amount: "2000.00", sign: 1, type: "deposit" },
+        { ...row, journal_id: 903, description: "To savings", amount: "300.00", sign: 0, type: "transfer" },
+      ],
+    });
+    mount("/money");
+    const amount = async (name: string) => (await screen.findByText(name)).closest("li")!.querySelector(".money")!.textContent;
+    expect(await amount("Coffee")).toBe("-$4.50");
+    expect(await amount("Payroll")).toBe("+$2,000.00");
+    expect(await amount("To savings")).toBe("$300.00");
+    ROUTES["/api/finance/transactions"] = was;
+  });
+
+  it("does not say activated when the server said no, and does not offer it to a read only session", async () => {
+    const page = mount("/money");
+    const press = await screen.findByRole("button", { name: "I activated Q1 2027" });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: "no" }), { status: 500 }));
+    fireEvent.click(press);
+    expect(await screen.findByText("Not saved: no")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I activated Q1 2027" })).toBeTruthy();
+    page.unmount();
+    stubFetch();
+    mount("/money", { readOnly: true });
+    await screen.findByText("Discover 5%, Q4 2026");
+    expect(screen.queryByRole("button", { name: /I activated/ })).toBeNull();
+  });
+
+  it("says it could not check rather than that nothing needs you", async () => {
+    const was = ROUTES["/api/attention"];
+    ROUTES["/api/attention"] = env("attention", null, { status: "error", error: "down" });
+    mount("/");
+    expect(await screen.findByText("Could not check what needs you.")).toBeTruthy();
+    ROUTES["/api/attention"] = was;
+  });
+
+  it.each(["/health", "/life", "/systems", "/more"])("draws %s with nothing connected", async (path) => {
+    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(env(String(url), null, { status: "disabled", configured: false }))));
+    mount(path);
+    expect((await screen.findAllByRole("heading")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/NaN|undefined|Invalid Date/)).toBeNull();
+  });
+
+  it("restarts a container only on the second press", async () => {
+    mount("/systems");
+    const first = (await screen.findAllByRole("button", { name: /^Restart / }))[0];
+    fireEvent.click(first);
+    const calls = (fetch as unknown as { mock: { calls: [string, RequestInit | undefined][] } }).mock.calls;
+    expect(calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /for sure$/ }));
+    await waitFor(() => expect(calls.some(([, init]) => init?.method === "POST")).toBe(true));
   });
 
   it("shows a setup state, not a zero, for a tile with no data", async () => {

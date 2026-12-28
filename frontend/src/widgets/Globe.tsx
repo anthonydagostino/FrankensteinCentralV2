@@ -91,6 +91,10 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
   const [form, setForm] = useState<VisitInput>(
     initial ? { ...initial } : spot ? { ...EMPTY, lat: spot.lat, lon: spot.lon, country: spot.country ?? "" } : EMPTY,
   );
+  // as typed: "" is nothing yet, not the equator, and "-" is on the way to a number
+  const [at, setAt] = useState(() => (initial || spot ? { lat: String(form.lat), lon: String(form.lon) } : { lat: "", lon: "" }));
+  const lat = at.lat.trim() === "" ? NaN : Number(at.lat);
+  const lon = at.lon.trim() === "" ? NaN : Number(at.lon);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<boolean>(!!initial);
   const [manual, setManual] = useState(!!spot);
@@ -108,12 +112,13 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
 
   const pick = (h: PlaceHit) => {
     setForm((f) => ({ ...f, place: h.name, region: h.region, country: h.country, country_code: h.country_code, lat: h.lat, lon: h.lon }));
+    setAt({ lat: String(h.lat), lon: String(h.lon) });
     setPicked(true);
     setQuery("");
   };
   const set = <K extends keyof VisitInput>(key: K, value: VisitInput[K]) => setForm((f) => ({ ...f, [key]: value }));
   const typedOnly = !picked && !manual && query.trim().length >= 2;
-  const ready = typedOnly || (form.place.trim() && form.country.trim() && Number.isFinite(form.lat) && Number.isFinite(form.lon) && (picked || manual));
+  const ready = typedOnly || (form.place.trim() && form.country.trim() && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (picked || manual));
   const save = (body: VisitInput) => {
     if (initial) update.mutate({ id: initial.id, ...body }, { onSuccess: (r) => onDone(r.visit) });
     else add.mutate(body, { onSuccess: (r) => onDone(r.visit) });
@@ -122,10 +127,11 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
     e.preventDefault();
     if (!ready || pending) return;
     setProblem(null);
-    let body: VisitInput = { ...form, started: form.started || null, ended: form.ended || null };
+    let body: VisitInput = { ...form, lat, lon, started: form.started || null, ended: form.ended || null };
     if (typedOnly) {
       // Enter or Add with a city typed but nothing clicked: take the top match, the way a search box would
-      const top = hits[0] ?? (await lookupTop(query, setResolving, setProblem));
+      // the list may still be about what was typed a moment ago
+      const top = (debounced === query.trim() ? hits[0] : null) ?? (await lookupTop(query, setResolving, setProblem));
       if (!top) {
         setManual(true);
         return;
@@ -148,7 +154,7 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
         <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink-200">
           <MapPin size={14} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate">{whereLine(form)}</span>
-          <button type="button" onClick={() => setPicked(false)} className="h-8 rounded px-2 text-xs text-ink-400 hover:text-ink-200">
+          <button type="button" onClick={() => setPicked(false)} className="h-10 rounded px-3 text-xs text-ink-400 hover:text-ink-200">
             Change
           </button>
         </div>
@@ -179,7 +185,7 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
               ))}
             </ul>
           )}
-          <button type="button" onClick={() => setManual((m) => !m)} className="mt-1 h-8 px-1 text-xs text-ink-500 hover:text-ink-300">
+          <button type="button" onClick={() => setManual((m) => !m)} className="mt-1 h-10 px-1 text-xs text-ink-500 hover:text-ink-300">
             {manual ? "Hide coordinates" : "Enter coordinates instead"}
           </button>
           {manual && spot && !form.place && <p className="mt-1 text-xs text-ink-400">Pin dropped on the globe. Name the town and country.</p>}
@@ -190,8 +196,10 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
               <input
                 type="number"
                 step="any"
-                value={form.lat || ""}
-                onChange={(e) => set("lat", Number(e.target.value))}
+                min={-90}
+                max={90}
+                value={at.lat}
+                onChange={(e) => setAt({ ...at, lat: e.target.value })}
                 placeholder="Latitude"
                 aria-label="Latitude"
                 className={INPUT}
@@ -199,8 +207,10 @@ function PlaceForm({ initial, spot, onDone, onCancel }: { initial?: Visit; spot?
               <input
                 type="number"
                 step="any"
-                value={form.lon || ""}
-                onChange={(e) => set("lon", Number(e.target.value))}
+                min={-180}
+                max={180}
+                value={at.lon}
+                onChange={(e) => setAt({ ...at, lon: e.target.value })}
                 placeholder="Longitude"
                 aria-label="Longitude"
                 className={INPUT}
@@ -286,6 +296,7 @@ function Detail({ visit, readOnly, onClose, onEdit }: { visit: Visit; readOnly: 
           <dd className="whitespace-pre-wrap text-ink-200">{visit.notes || "Nothing written down yet."}</dd>
         </div>
       </dl>
+      {remove.error && <p className="mt-2 text-xs text-red-300">Not removed: {remove.error.message}</p>}
       {!readOnly && (
         <div className="mt-3 flex justify-end gap-2">
           {confirm ? (
@@ -345,7 +356,7 @@ function Body({ data, readOnly }: { data: TripsData; readOnly: boolean }) {
         <span>
           {data.places} {data.places === 1 ? "place" : "places"} in {countries} {countries === 1 ? "country" : "countries"}
         </span>
-        <span className="hidden sm:inline">Drag to spin, scroll to zoom, click a pin, or click a spot to add one</span>
+        <span className="hidden sm:inline">Drag to spin, scroll to zoom, click a pin{readOnly ? "" : ", or click a spot to add one"}</span>
       </div>
       <div ref={setEl} className="relative overflow-hidden rounded-lg" style={{ height }} data-testid="globe-box">
         {near && width > 0 && (
@@ -354,7 +365,7 @@ function Body({ data, readOnly }: { data: TripsData; readOnly: boolean }) {
               visits={data.visits}
               selectedId={selectedId}
               onSelect={select}
-              onPick={(lat, lon, country) => openAdd({ lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, country })}
+              onPick={(lat, lon, country) => !readOnly && openAdd({ lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, country })}
               width={width}
               height={height}
               reducedMotion={reducedMotion}

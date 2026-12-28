@@ -37,6 +37,7 @@ const NEEDS: Need[] = [
     detail: "DNS on the house runs through it",
     action: { label: "Restart", to: "/systems" },
     dismissId: null,
+    open: false,
   },
   {
     key: "b",
@@ -45,8 +46,17 @@ const NEEDS: Need[] = [
     detail: "Amex Platinum, second half of the year",
     action: { label: "Open benefits", to: "/benefits" },
     dismissId: null,
+    open: false,
   },
-  { key: "c", level: "info", title: "Netflix went up to $17.99", detail: "Was $15.49 a month", action: { label: "See charges", to: "/money" }, dismissId: "c" },
+  {
+    key: "c",
+    level: "info",
+    title: "Netflix went up to $17.99",
+    detail: "Was $15.49 a month",
+    action: { label: "See charges", to: "/money" },
+    dismissId: "c",
+    open: false,
+  },
 ];
 
 /** Every component in every state, in the current theme, so a phase can be checked by eye and by the accessibility run. */

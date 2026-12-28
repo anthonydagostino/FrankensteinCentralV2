@@ -1,5 +1,5 @@
 import { ExternalLink, Network, RotateCw, Server, ShieldCheck } from "lucide-react";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useContainers, useProbes, useRestartContainer, useVault } from "../../api/hooks";
 import { useNow } from "../../lib/useNow";
 import { ClassicIsland } from "../components/ClassicIsland";
@@ -19,6 +19,7 @@ export function SystemsPage({ readOnly }: { readOnly: boolean }) {
   const vault = useVault();
   const probes = useProbes();
   const restart = useRestartContainer();
+  const [asked, setAsked] = useState<string | null>(null);
   const co = containers.data?.data;
   const va = vault.data?.data;
   const pr = probes.data?.data;
@@ -116,11 +117,18 @@ export function SystemsPage({ readOnly }: { readOnly: boolean }) {
                       {co.restart_allowed && !readOnly && (
                         <Button
                           icon={RotateCw}
-                          aria-label={`Restart ${c.display_name}`}
-                          onClick={() => restart.mutate(c.id)}
+                          aria-label={asked === c.id ? `Restart ${c.display_name} for sure` : `Restart ${c.display_name}`}
+                          onClick={() => {
+                            if (asked === c.id) restart.mutate(c.id);
+                            setAsked(asked === c.id ? null : c.id);
+                          }}
+                          onBlur={() => setAsked((id) => (id === c.id ? null : id))}
                           disabled={restart.isPending}
-                          className="h-11 w-11 px-0"
-                        />
+                          look={asked === c.id ? "danger" : "quiet"}
+                          className={asked === c.id ? "" : "h-11 w-11 px-0"}
+                        >
+                          {asked === c.id ? "Restart now" : null}
+                        </Button>
                       )}
                     </li>
                   );
@@ -128,6 +136,7 @@ export function SystemsPage({ readOnly }: { readOnly: boolean }) {
               </ul>
             </div>
           ))}
+          {restart.error && <p className="mt-2 text-small text-urgent">Not restarted: {restart.error.message}</p>}
           {co.portainer_url && (
             <LinkButton to={co.portainer_url} external icon={ExternalLink} className="mt-3">
               Open Portainer

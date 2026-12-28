@@ -72,7 +72,7 @@ function Row({ item, readOnly }: { item: RecurringItem; readOnly: boolean }) {
         <button
           type="button"
           onClick={() => ignore.mutate({ key: item.key, ignore: !item.ignored })}
-          className="rounded p-1 text-ink-400 hover:bg-ink-700 hover:text-ink-200"
+          className="inline-flex h-10 w-10 items-center justify-center rounded text-ink-400 hover:bg-ink-700 hover:text-ink-200"
           title={item.ignored ? "Show again" : "Ignore this charge"}
           aria-label={item.ignored ? "Show again" : "Ignore this charge"}
         >
@@ -130,7 +130,7 @@ export function RecurringBody({ data, readOnly }: { data: RecurringData; readOnl
           <button
             type="button"
             onClick={() => setShowAll(!showAll)}
-            className="inline-flex items-center gap-1 text-[11px] text-ink-400 hover:text-ink-200"
+            className="inline-flex min-h-10 items-center gap-1 text-[11px] text-ink-400 hover:text-ink-200"
             aria-expanded={showAll}
           >
             <ChevronDown size={12} className={showAll ? "rotate-180" : ""} /> {rest.length} stopped or ignored

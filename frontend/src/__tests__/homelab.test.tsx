@@ -308,6 +308,11 @@ describe("The setup picture", () => {
     expect(screen.getByRole("button", { name: "pihole" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "OptiPlex" }));
     expect(screen.getByRole("dialog", { name: "OptiPlex details" }).textContent).toContain("5 of 6 containers running");
+    // a drag across the picture ends without a click on it; the chips below must not take that for theirs
+    const picture = screen.getByRole("group", { name: "The desk, front on" });
+    fireEvent.pointerDown(picture, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(picture, { pointerId: 1, clientX: 90, clientY: 90 });
+    fireEvent.pointerUp(picture, { pointerId: 1, clientX: 90, clientY: 90 });
     fireEvent.click(screen.getByRole("button", { name: "Monitor 4" }));
     expect(screen.getByRole("dialog", { name: "Monitor 4 details" }).textContent).toContain("Screen schedule: off at 11:00 PM, on at 7:00 AM");
     fireEvent.click(screen.getByRole("button", { name: "pihole" }));

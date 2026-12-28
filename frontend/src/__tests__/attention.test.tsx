@@ -49,6 +49,14 @@ describe("AttentionStrip", () => {
     expect(screen.getByText("Tornado Warning").className).not.toContain("privacy-blur");
   });
 
+  it("does not say all clear when nobody could be asked", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 502 }));
+    renderWithProviders(<AttentionStrip />, testClient());
+    expect(await screen.findByText(/Could not check/)).toBeTruthy();
+    expect(screen.queryByText("All clear")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("got it hides a chip on the click and sends the dismissal; a critical chip has no got it", async () => {
     const calls: [string, string, unknown][] = [];
     vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {

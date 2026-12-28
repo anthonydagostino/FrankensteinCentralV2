@@ -61,7 +61,7 @@ function Row({ c, allowRestart, readOnly }: { c: ContainerRow; allowRestart: boo
           <span className="flex items-center gap-1 text-[11px]">
             <button
               type="button"
-              className="rounded bg-red-500/20 px-2 py-0.5 text-red-200"
+              className="min-h-10 rounded bg-red-500/20 px-3 text-red-200"
               onClick={() => {
                 restart.mutate(c.id);
                 setConfirm(false);
@@ -69,15 +69,16 @@ function Row({ c, allowRestart, readOnly }: { c: ContainerRow; allowRestart: boo
             >
               Confirm
             </button>
-            <button type="button" className="text-ink-400" onClick={() => setConfirm(false)}>
+            <button type="button" className="min-h-10 px-2 text-ink-400" onClick={() => setConfirm(false)}>
               Cancel
             </button>
           </span>
         ) : (
           <button
             type="button"
-            className="rounded p-1 text-ink-400 hover:bg-ink-700 hover:text-ink-200"
+            className="inline-flex h-10 w-10 items-center justify-center rounded text-ink-400 hover:bg-ink-700 hover:text-ink-200"
             title="Restart container"
+            aria-label={`Restart ${c.display_name}`}
             onClick={() => setConfirm(true)}
           >
             <RotateCw size={13} />

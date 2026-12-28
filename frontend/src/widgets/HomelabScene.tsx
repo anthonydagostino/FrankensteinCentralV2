@@ -386,7 +386,6 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
   const focus = selected ?? hover;
   const linked = (id: string) => data.links.some((l) => (l.from === focus && l.to === id) || (l.to === focus && l.from === id));
   const pick = (id: string) => {
-    if (dragged()) return;
     setPulsed(id);
     setSelected((cur) => (cur === id ? null : id));
   };
@@ -411,7 +410,7 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
         onAnimationEnd={() => setPulsed(null)}
         onClick={(e) => {
           e.stopPropagation();
-          pick(node.id);
+          if (!dragged()) pick(node.id); // only here: the chips under the picture are not what was dragged
         }}
         onKeyDown={(e) => onKey(e, node.id)}
         onMouseEnter={() => setHover(node.id)}
@@ -439,7 +438,7 @@ export function HomelabScene({ data, now, extras }: { data: HomelabData; now: Da
   const services = SERVICE_IDS.map((id) => byId.get(id)).filter((n): n is HomelabNode => !!n);
   const sel = selected ? byId.get(selected) : undefined;
   const chipBox = (i: number) => ({ x: 440 + i * 160, y: 60, w: 150, h: 40 });
-  const extraBox = (i: number) => ({ x: 440 + (i % 6) * 160, y: 660 + Math.floor(i / 6) * 0, w: 150, h: 40 });
+  const extraBox = (i: number) => ({ x: 440 + (i % 6) * 160, y: 660, w: 150, h: 40 });
   const selBox = sel
     ? (PARTS.find((p) => p.id === sel.id)?.box ??
       (services.includes(sel) ? chipBox(services.indexOf(sel)) : extras.includes(sel) ? extraBox(extras.indexOf(sel)) : { x: 440, y: 60, w: 150, h: 40 }))

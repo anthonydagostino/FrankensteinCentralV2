@@ -3,7 +3,7 @@ import { useState } from "react";
 import { usePaidFrom, useTransactions } from "../api/hooks";
 import type { CashPosition, SavingsMark, TransactionRow } from "../api/types";
 import { Chip } from "../components/Bars";
-import { Money } from "../components/Money";
+import { Amounts, Money } from "../components/Money";
 import { SectionLabel } from "../components/SectionLabel";
 import { formatDateOnly } from "../lib/format";
 
@@ -11,7 +11,7 @@ const BTN =
   "inline-flex h-10 items-center gap-1 rounded-lg border border-ink-700 px-3 text-xs text-ink-300 hover:border-accent/50 hover:text-ink-100 disabled:opacity-50";
 
 // the same button placed straight on the new interface's surface, where the classic grays would vanish in the light theme
-const BTN_THEMED = "inline-flex h-9 items-center gap-1 rounded-lg border px-2 text-xs hover:text-txt disabled:opacity-50";
+const BTN_THEMED = "inline-flex h-10 items-center gap-1 rounded-lg border px-2 text-xs hover:text-txt disabled:opacity-50";
 
 /** "From Marcus" on one purchase: marks it as paid from savings, or clears the mark. Beats once on press. `themed` follows the light or dark theme. */
 export function PaidFromButton({
@@ -32,7 +32,7 @@ export function PaidFromButton({
   const short = savings.name.split(" ")[0];
   const look = themed
     ? `${BTN_THEMED} ${marked ? "border-money text-money" : "border-control text-txt2"}`
-    : `${BTN} ${compact ? "h-9 px-2" : ""} ${marked ? "border-accent/60 text-accent" : ""}`;
+    : `${BTN} ${compact ? "px-2" : ""} ${marked ? "border-accent/60 text-accent" : ""}`;
   return (
     <button
       type="button"
@@ -148,7 +148,12 @@ export function CashPositionCard({ cash, className = "" }: { cash: CashPosition;
           </div>
           {cash.cards.length > 1 && (
             <div className="pl-3 text-[11px] text-ink-500">
-              {cash.cards.map((c) => `${c.name} ${Number(c.owed).toLocaleString("en-US", { maximumFractionDigits: 0 })}`).join(" · ")}
+              {cash.cards.map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && " · "}
+                  {c.name} <Money value={c.owed} whole />
+                </span>
+              ))}
             </div>
           )}
           {fromSavings > 0 && savings && (
@@ -201,7 +206,11 @@ export function CashPositionCard({ cash, className = "" }: { cash: CashPosition;
           )}
         </dl>
       ) : null}
-      {cash.words && <p className="mt-2 text-xs text-ink-400">{cash.words}</p>}
+      {cash.words && (
+        <p className="mt-2 text-xs text-ink-400">
+          <Amounts text={cash.words} />
+        </p>
+      )}
       {cash.marks.length > 0 && (
         <div className="mt-3">
           <SectionLabel>From {savings ? savings.name.split(" ")[0] : "savings"}</SectionLabel>
@@ -219,7 +228,7 @@ export function CashPositionCard({ cash, className = "" }: { cash: CashPosition;
         <div className="mt-3">
           <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={BTN}>
             <PiggyBank size={14} /> Mark a purchase as paid from {savings.name.split(" ")[0]}
-            <ChevronDown size={14} className={`transition-transform ${picking ? "rotate-180" : ""}`} />
+            <ChevronDown size={14} className={`motion-safe:transition-transform ${picking ? "rotate-180" : ""}`} />
           </button>
           {picking && <MarkPicker savings={savings} />}
         </div>

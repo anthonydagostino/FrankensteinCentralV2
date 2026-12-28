@@ -76,10 +76,20 @@ export function AttentionStrip({ location, saidBy, readOnly = true }: { location
   const gotIt = (item: AttentionItem) => {
     // the chip goes on the click; the request follows and the next poll agrees
     setGone((prev) => new Set(prev).add(item.id));
-    dismiss.mutate({ id: item.id, location });
+    dismiss.mutate({ id: item.id, location }, { onError: () => setGone((prev) => new Set([...prev].filter((id) => id !== item.id))) });
   };
   if (q.isLoading) {
     return <div className="h-9 animate-pulse-soft rounded-lg bg-ink-800/70" />;
+  }
+  if (!q.data?.data) {
+    return (
+      <p className="inline-flex items-center gap-2 rounded-full border border-ink-700 pl-3 text-sm text-ink-300">
+        Could not check what needs attention
+        <button type="button" onClick={() => void q.refetch()} className="min-h-10 px-3 underline">
+          Retry
+        </button>
+      </p>
+    );
   }
   if (items.length === 0 && all.length > 0) return null;
   if (items.length === 0) {

@@ -57,8 +57,8 @@ describe("salary words", () => {
   it("says the month, the parts and the change", () => {
     expect(monthWords("2027-02-01")).toBe("February 2027");
     expect(partsWords(first)).toBe("base only");
-    expect(partsWords(next)).toBe("base plus 10,000 bonus, 70,000 equity");
-    expect(partsWords(now)).toBe("base plus 18,000 stipend");
+    expect(partsWords(next)).toBe("base plus $10,000 bonus, $70,000 equity");
+    expect(partsWords(now)).toBe("base plus $18,000 stipend");
     expect(changeWords(first)).toBe("");
     expect(changeWords(next)).toBe("+134.1%");
     expect(changeWords(entry({ change_pct: -5 }))).toBe("-5.0%");
@@ -77,7 +77,7 @@ describe("Salary card", () => {
   it("shows the current total, what comes next and every step", () => {
     mount();
     expect(screen.getAllByText("$108,939").length).toBeGreaterThan(0);
-    expect(screen.getByText("a year since February 2026, base plus 18,000 stipend")).toBeTruthy();
+    expect(screen.getByText("a year since February 2026, base plus $18,000 stipend")).toBeTruthy();
     expect(screen.getByText("+43% in 1.6 years")).toBeTruthy();
     expect(screen.getByLabelText("Next step").textContent).toContain("From February 2027: $255,000 (+134.1%)");
     expect(screen.getByText("July 2024")).toBeTruthy();
@@ -108,6 +108,21 @@ describe("Salary card", () => {
     // the row goes at once, the request follows
     expect(qc.getQueryData<{ data: SalaryData }>(["salary"])!.data.entries.map((e) => e.id)).toEqual([2, 3]);
     await waitFor(() => expect(calls.some((c) => c.url === "/api/salary/1" && c.method === "DELETE")).toBe(true));
+  });
+  it("keeps the form and says why when a save fails, and asks for a real age", async () => {
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) =>
+      init?.method ? new Response(JSON.stringify({ detail: "that month is taken" }), { status: 409 }) : new Response(JSON.stringify(envelope("salary", data))),
+    );
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Add a raise or offer" }));
+    fireEvent.change(screen.getByLabelText("Month it starts"), { target: { value: "2028-02" } });
+    fireEvent.change(screen.getByLabelText("Base per year"), { target: { value: "200000" } });
+    fireEvent.change(screen.getByLabelText("Age"), { target: { value: "twenty" } });
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Age"), { target: { value: "26" } });
+    fireEvent.click(save);
+    expect((await screen.findByRole("alert")).textContent).toContain("that month is taken");
   });
   it("edits in place", async () => {
     const calls: { url: string; method?: string; body?: string }[] = [];

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useSalary, useSalaryMutations } from "../api/hooks";
 import type { SalaryData, SalaryEntry } from "../api/types";
 import { Card } from "../components/Card";
-import { Money } from "../components/Money";
+import { Amounts, Money } from "../components/Money";
 import { Sparkline } from "../components/Spark";
 import { changeWords, draftFrom, draftReady, draftToInput, EMPTY_DRAFT, monthWords, partsWords, type SalaryDraft } from "../lib/salary";
 
@@ -15,11 +15,13 @@ const FIELD =
 export function SalaryForm({
   initial,
   pending,
+  error,
   onSubmit,
   onCancel,
 }: {
   initial: SalaryDraft;
   pending: boolean;
+  error?: string;
   onSubmit: (d: SalaryDraft) => void;
   onCancel: () => void;
 }) {
@@ -59,6 +61,11 @@ export function SalaryForm({
         aria-label="Note"
         className={`${FIELD} w-full`}
       />
+      {error && (
+        <p role="alert" className="text-xs text-red-300">
+          Not saved: {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="inline-flex h-10 items-center gap-1 rounded-lg px-3 text-sm text-ink-400 hover:text-ink-200">
           <X size={14} /> Cancel
@@ -86,7 +93,7 @@ function Row({ e, current, editable, onEdit, onDelete }: { e: SalaryEntry; curre
           {current && <span className="rounded bg-accent/15 px-1.5 text-[10px] uppercase tracking-wide text-accent">now</span>}
         </div>
         <div className="text-xs text-ink-500">
-          {partsWords(e)}
+          <Amounts text={partsWords(e)} />
           {e.note ? ` · ${e.note}` : ""}
         </div>
       </div>
@@ -134,12 +141,13 @@ function Body({ data, readOnly }: { data: SalaryData; readOnly: boolean }) {
             <Money value={cur.total} whole strong className="text-2xl font-semibold text-ink-100" />
             {data.since_first?.change_pct !== null && data.since_first?.change_pct !== undefined && (
               <span className="text-xs text-ink-400">
-                +{data.since_first.change_pct.toFixed(0)}% in {data.since_first.years} years
+                {data.since_first.change_pct > 0 ? "+" : ""}
+                {data.since_first.change_pct.toFixed(0)}% in {data.since_first.years} {data.since_first.years === 1 ? "year" : "years"}
               </span>
             )}
           </div>
           <div className="text-xs text-ink-400">
-            a year since {monthWords(cur.starts)}, {partsWords(cur)}
+            a year since {monthWords(cur.starts)}, <Amounts text={partsWords(cur)} />
           </div>
           {data.next && (
             <div className="mt-1 text-xs text-ink-300" aria-label="Next step">
@@ -153,6 +161,7 @@ function Body({ data, readOnly }: { data: SalaryData; readOnly: boolean }) {
           <Sparkline values={values} min={Math.min(...values)} max={Math.max(...values)} />
         </div>
       )}
+      {remove.error && <p className="text-xs text-red-300">Not deleted: {remove.error.message}</p>}
       <ul className="divide-y divide-ink-800">
         {data.entries.map((e) =>
           editing === e.id ? (
@@ -160,6 +169,7 @@ function Body({ data, readOnly }: { data: SalaryData; readOnly: boolean }) {
               <SalaryForm
                 initial={draftFrom(e)}
                 pending={update.isPending}
+                error={update.error?.message}
                 onCancel={() => setEditing(null)}
                 onSubmit={(d) => update.mutate({ id: e.id, ...draftToInput(d) }, { onSuccess: () => setEditing(null) })}
               />
@@ -190,6 +200,7 @@ function Body({ data, readOnly }: { data: SalaryData; readOnly: boolean }) {
           <SalaryForm
             initial={EMPTY_DRAFT}
             pending={add.isPending}
+            error={add.error?.message}
             onCancel={() => setEditing(null)}
             onSubmit={(d) => add.mutate(draftToInput(d), { onSuccess: () => setEditing(null) })}
           />

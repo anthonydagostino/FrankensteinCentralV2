@@ -5,7 +5,7 @@ import { useFinance, useFinanceSync, useNetWorth, useTransactions } from "../api
 import type { AccountRow, FinanceSummary, TransactionRow } from "../api/types";
 import { Chip } from "../components/Bars";
 import { Card } from "../components/Card";
-import { Money } from "../components/Money";
+import { Amounts, Money } from "../components/Money";
 import { SectionLabel } from "../components/SectionLabel";
 import { TOOLTIP_PROPS, TOOLTIP_CURSOR } from "../lib/ui";
 import { formatDateOnly, formatMoney, toNumber } from "../lib/format";
@@ -14,6 +14,7 @@ import { usePrivacy } from "../lib/privacyContext";
 import { CashPositionCard, PaidFromButton } from "./CashPosition";
 import { RecurrencesCard } from "./Recurrences";
 import { PaycheckPlan } from "../ui/pages/money/Paycheck";
+import { daysWords } from "../ui/lib/words";
 import { YearCard } from "../ui/pages/money/Year";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 
@@ -116,6 +117,8 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
   const networth = useNetWorth(90);
   const nw = networth.data?.data ?? null;
   const worth = useMemo(() => (nw?.series ?? []).map((p) => ({ date: p.date, value: toNumber(p.net_worth) })), [nw]);
+  const worthWords = netWorthChange(nw);
+  const unpaid = data.bills.filter((b) => !b.paid).length;
   const sync = useFinanceSync();
   const { blurred } = usePrivacy();
   const [showAll, setShowAll] = useState(false);
@@ -138,7 +141,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             type="button"
             onClick={() => sync.mutate()}
             disabled={sync.isPending}
-            className="inline-flex items-center gap-1 rounded border border-ink-600 px-2 py-0.5 text-[11px] text-ink-300 hover:border-accent/50 disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1 rounded border border-ink-600 px-3 text-[11px] text-ink-300 hover:border-accent/50 disabled:opacity-50"
           >
             <RefreshCw size={11} className={sync.isPending ? "animate-spin" : ""} /> Sync now
           </button>
@@ -150,14 +153,19 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             href={data.links.home}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 text-[11px] text-ink-400 hover:text-ink-200"
+            className="ml-auto inline-flex min-h-10 items-center gap-1 px-1 text-[11px] text-ink-400 hover:text-ink-200"
           >
             Open Firefly <ExternalLink size={11} />
           </a>
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Net worth" value={<Money value={data.net_worth} whole strong />} href={data.links.accounts} sub={netWorthChange(nw) ?? undefined} />
+        <Tile
+          label="Net worth"
+          value={<Money value={data.net_worth} whole strong />}
+          href={data.links.accounts}
+          sub={worthWords ? <Amounts text={worthWords} /> : undefined}
+        />
         <Tile
           label="Spent this month"
           value={<Money value={data.mtd_spend} whole />}
@@ -191,16 +199,16 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
         ) : (
           <Tile
             label="Left to spend"
-            value={<Money value={data.left_to_spend ?? "0"} whole />}
+            value={data.left_to_spend === null ? "Unknown" : <Money value={data.left_to_spend} whole />}
             href={data.links.budgets}
-            sub="Across budgets; no checking account matched"
+            sub={data.left_to_spend === null ? "No budget and no checking account matched" : "Across budgets; no checking account matched"}
           />
         )}
         <Tile
           label="Bills unpaid"
-          value={<Money value={data.bills_unpaid ?? "0"} whole />}
+          value={data.bills_unpaid === null ? "Unknown" : <Money value={data.bills_unpaid} whole />}
           href={data.links.bills}
-          sub={`${data.bills.length} due in 14 days`}
+          sub={`${unpaid} due in 14 days`}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -287,9 +295,9 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
             {data.bills.length === 0 && <li className="text-xs text-ink-500">Nothing due in the next 14 days</li>}
             {data.bills.map((b) => (
               <li key={b.id} className="flex items-center justify-between rounded px-2 py-1 text-sm hover:bg-ink-800">
-                <span className="truncate text-ink-200">
+                <span className={`truncate ${b.paid ? "text-ink-400" : "text-ink-200"}`}>
                   {b.name}
-                  <span className="ml-2 text-[11px] text-ink-400">{b.days === 0 ? "today" : b.days === 1 ? "tomorrow" : `in ${b.days} days`}</span>
+                  <span className="ml-2 text-[11px] text-ink-400">{b.paid ? "paid" : daysWords(b.days)}</span>
                 </span>
                 <Money value={b.amount} href={data.links.bills} />
               </li>
@@ -301,7 +309,7 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
       <div className="min-w-0 overflow-x-auto">
         <div className="mb-1 flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Recent transactions</span>
-          <button type="button" className="text-[11px] text-ink-400 hover:text-ink-200" onClick={() => setShowAll(!showAll)}>
+          <button type="button" className="min-h-10 px-2 text-[11px] text-ink-400 hover:text-ink-200" onClick={() => setShowAll(!showAll)}>
             {showAll ? "Show fewer" : "Show all 15"}
           </button>
         </div>

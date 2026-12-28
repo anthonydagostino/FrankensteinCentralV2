@@ -77,25 +77,28 @@ function CardTile({ c }: { c: CardData }) {
 
 function ActivateButton({ quarter }: { quarter: CashbackQuarter }) {
   const activate = useActivateCashback();
-  const [pulsed, setPulsed] = useState(false);
-  const done = pulsed || quarter.activation.activated;
+  const [pressed, setPressed] = useState(false);
+  const done = pressed || quarter.activation.activated;
   return (
-    <button
-      type="button"
-      disabled={done}
-      onClick={() => {
-        setPulsed(true);
-        activate.mutate({ quarter: quarter.key });
-      }}
-      className={`inline-flex h-10 items-center gap-1 rounded border border-ink-600 px-3 text-xs text-ink-200 hover:border-accent/50 disabled:opacity-70 ${pulsed ? "confirm-pulse" : ""}`}
-    >
-      {done ? <Check size={14} className="text-accent" /> : <Percent size={14} />}
-      {done ? "Activated" : `I activated ${quarter.label}`}
-    </button>
+    <span>
+      <button
+        type="button"
+        disabled={done}
+        onClick={() => {
+          setPressed(true);
+          activate.mutate({ quarter: quarter.key }, { onError: () => setPressed(false) });
+        }}
+        className={`inline-flex h-10 items-center gap-1 rounded border border-ink-600 px-3 text-xs text-ink-200 hover:border-accent/50 disabled:opacity-70 ${pressed ? "confirm-pulse" : ""}`}
+      >
+        {done ? <Check size={14} className="text-accent" /> : <Percent size={14} />}
+        {done ? "Activated" : `I activated ${quarter.label}`}
+      </button>
+      {activate.error && <span className="mt-1 block text-red-300">Not saved: {activate.error.message}</span>}
+    </span>
   );
 }
 
-function DiscoverTile({ d }: { d: CashbackData }) {
+function DiscoverTile({ d, readOnly }: { d: CashbackData; readOnly: boolean }) {
   if (!d.configured || !d.quarter) {
     return (
       <div className="rounded-lg border border-dashed border-ink-600 p-3 text-xs text-ink-400">
@@ -124,7 +127,7 @@ function DiscoverTile({ d }: { d: CashbackData }) {
           </p>
           <div className="mt-2 flex items-center justify-between text-xs">
             <span className="text-ink-400">
-              <Money value={q.spent} /> of <Money value={q.cap} whole /> at 5%
+              <Money value={Math.min(spent, cap)} /> of <Money value={q.cap} whole /> at 5%
             </span>
             <span className="text-accent">
               <Money value={q.cashback} /> back
@@ -150,14 +153,14 @@ function DiscoverTile({ d }: { d: CashbackData }) {
           <span className="text-ink-200">
             {pending.label}: {categoryList(pending)}. Activate by {formatDateOnly(pending.activation.deadline, "MMM d")}.
           </span>
-          <ActivateButton quarter={pending} />
+          {!readOnly && <ActivateButton key={pending.key} quarter={pending} />}
         </div>
       )}
     </div>
   );
 }
 
-export function CardsWidget() {
+export function CardsWidget({ readOnly }: { readOnly: boolean }) {
   const q = useCards();
   const cashback = useCashback();
   return (
@@ -167,7 +170,7 @@ export function CardsWidget() {
           {d.cards.map((c) => (
             <CardTile key={c.id} c={c} />
           ))}
-          {cashback.data?.data && <DiscoverTile d={cashback.data.data} />}
+          {cashback.data?.data && <DiscoverTile d={cashback.data.data} readOnly={readOnly} />}
         </div>
       )}
     </Card>

@@ -162,7 +162,7 @@ function EvidenceDrawer({ b, onClose, onWrong }: { b: BenefitOut; onClose: () =>
                   <button
                     type="button"
                     onClick={() => onWrong(e.journal_id)}
-                    className="shrink-0 rounded border border-ink-600 px-1.5 py-0.5 text-[10px] text-ink-300 hover:border-red-400 hover:text-red-200"
+                    className="min-h-10 shrink-0 rounded border border-ink-600 px-3 text-[11px] text-ink-300 hover:border-red-400 hover:text-red-200"
                   >
                     this is wrong
                   </button>
@@ -244,7 +244,7 @@ function ReclassifyModal({
         )}
         {save.error && <p className="text-xs text-red-300">{save.error.message}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded px-3 py-1.5 text-ink-300 hover:bg-ink-700">
+          <button type="button" onClick={onClose} className="min-h-10 rounded px-3 text-ink-300 hover:bg-ink-700">
             Cancel
           </button>
           <button
@@ -261,7 +261,7 @@ function ReclassifyModal({
                 { onSuccess: onClose },
               )
             }
-            className="rounded bg-accent/20 px-3 py-1.5 font-medium text-accent hover:bg-accent/30 disabled:opacity-50"
+            className="min-h-10 rounded bg-accent/20 px-3 font-medium text-accent hover:bg-accent/30 disabled:opacity-50"
           >
             Save
           </button>
@@ -329,7 +329,7 @@ function Unclassified({ readOnly, cardLabels }: { readOnly: boolean; cardLabels:
                       <td className="py-1.5 pl-2">
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 rounded border border-ink-700 px-1.5 py-0.5 font-mono text-[10px] text-ink-300 hover:border-accent/50"
+                          className="inline-flex min-h-10 items-center gap-1 rounded border border-ink-700 px-2 font-mono text-[10px] text-ink-300 hover:border-accent/50"
                           title={it.suggested_pattern}
                           onClick={() => {
                             navigator.clipboard
@@ -344,7 +344,7 @@ function Unclassified({ readOnly, cardLabels }: { readOnly: boolean; cardLabels:
                       </td>
                       <td className="py-1.5 text-right">
                         {!readOnly && (
-                          <button type="button" onClick={() => setEdit(it)} className="rounded bg-ink-700 px-2 py-0.5 text-ink-200 hover:bg-ink-600">
+                          <button type="button" onClick={() => setEdit(it)} className="min-h-10 rounded bg-ink-700 px-3 text-ink-200 hover:bg-ink-600">
                             Label
                           </button>
                         )}

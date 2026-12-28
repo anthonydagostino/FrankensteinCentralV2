@@ -40,9 +40,8 @@ export function dayItems(
   now: Date,
 ): DayItem[] {
   const today = localDate(now);
-  const todayKey = calendar?.days.find((d) => d.date === today) ? today : calendar?.days[0]?.date;
   const items: DayItem[] = [];
-  const day = calendar?.days.find((d) => d.date === todayKey);
+  const day = calendar?.days.find((d) => d.date === today);
   for (const ev of day?.events ?? []) {
     if (ev.all_day) continue;
     items.push({ id: `c:${ev.id}`, kind: eventKind(ev), title: ev.title, start: new Date(ev.start), end: new Date(ev.end), location: ev.location });
@@ -69,7 +68,7 @@ export function dayItems(
 /** Today's sunrise and sunset from the forecast, when it has them. */
 export function skyFor(weather: WeatherData | null | undefined, now: Date): Sky | null {
   const today = localDate(now);
-  const day = weather?.daily?.find((d) => d.date === today) ?? weather?.daily?.[0];
+  const day = weather?.daily?.find((d) => d.date === today);
   if (!day?.sunrise || !day?.sunset) return null;
   return { sunrise: new Date(day.sunrise), sunset: new Date(day.sunset) };
 }
@@ -187,7 +186,7 @@ export function sleepGlance(oura: OuraData | null | undefined): SleepGlance | nu
   const min = oura.sleep?.night?.total_sleep_min ?? null;
   const readiness = oura.readiness?.score ?? null;
   const score = oura.sleep?.score ?? null;
-  const answer = min === null ? "No sleep logged" : `${Math.floor(min / 60)} h ${min % 60} min`;
+  const answer = min === null ? "No sleep logged" : `${Math.floor(min / 60)} h ${Math.round(min) % 60} min`;
   const context = [
     readiness !== null ? `Readiness ${readiness}` : null,
     score !== null ? `sleep score ${score}` : null,
@@ -204,9 +203,15 @@ export interface TrainsGlance {
   warn: boolean;
 }
 
-export function trainsGlance(transit: TransitData | null | undefined, disruptions: number, routes: string[]): TrainsGlance | null {
+/** The trains still to come: the board is read every few minutes, so one that left since is dropped here. */
+export const trainsAhead = (rows: TransitData["outbound"] | undefined, now: Date) =>
+  (rows ?? []).filter((d) => d.state !== "departed" && new Date(d.departs).getTime() > now.getTime() - 60_000);
+
+export function trainsGlance(transit: TransitData | null | undefined, disruptions: number, routes: string[], now: Date): TrainsGlance | null {
   if (!transit) return null;
-  const next = transit.outbound.filter((d) => d.state !== "departed" && d.state !== "cancelled").slice(0, 2);
+  const next = trainsAhead(transit.outbound, now)
+    .filter((d) => d.state !== "cancelled")
+    .slice(0, 2);
   const word = (d: TransitData["outbound"][number]) => (d.state === "delayed" ? `${d.delay_min} min late` : d.state === "boarding" ? "boarding" : "on time");
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
   const answer = next[0] ? `${clock(next[0].departs)} ${word(next[0])}` : "No trains listed";
@@ -222,8 +227,10 @@ export interface TripGlance {
   start: Date;
   location: string | null;
   days: number;
+  allDay?: boolean;
   /** Set when the trip is a planned one (the Life page's Trip card): items still to pack and where it is. */
   packLeft?: number;
+  packTotal?: number;
   place?: string;
   away?: boolean;
 }
@@ -236,6 +243,7 @@ export function nextTrip(calendar: CalendarData | null | undefined, now: Date, w
       start: new Date(`${planned.starts}T00:00:00`),
       location: planned.place,
       days: Math.max(planned.days_until, 0),
+      packTotal: planned.packing.total,
       packLeft: planned.packing.total - planned.packing.packed,
       place: planned.place,
       away: planned.status === "away",
@@ -248,7 +256,7 @@ export function nextTrip(calendar: CalendarData | null | undefined, now: Date, w
       if (start < now && new Date(ev.end) < now) continue;
       const days = differenceInCalendarDays(toZonedTime(start, TZ), toZonedTime(now, TZ));
       if (days > withinDays) return null;
-      return { title: ev.title, start, location: ev.location, days };
+      return { title: ev.title, start, location: ev.location, days: Math.max(days, 0), allDay: ev.all_day }; // under way counts as today
     }
   }
   return null;
@@ -260,6 +268,8 @@ export interface ComingRow {
   text: string;
   detail: string;
   to: string;
+  /** The amounts are a card's terms, not a balance: the privacy toggle leaves them readable. */
+  open?: boolean;
 }
 
 /** Bills, expiring credits and the next trip in one list by date. Credits on one card with one expiry fold into a row. */
@@ -287,6 +297,7 @@ export function comingUp(
         text: `${dollars(first.remaining)} ${first.name} credit expires`,
         detail: `${daysWords(first.days_left)}, ${first.card_label}`,
         to: "/benefits",
+        open: true,
       });
     } else {
       const total = list.reduce((sum, c) => sum + Number(c.remaining), 0);
@@ -296,6 +307,7 @@ export function comingUp(
         text: `${list.length} ${first.card_label} credits expire, ${dollars(total)} left`,
         detail: daysWords(first.days_left),
         to: "/benefits",
+        open: true,
       });
     }
   }
@@ -304,7 +316,7 @@ export function comingUp(
       key: "trip",
       when: trip.days,
       text: trip.packLeft ? `${trip.title}, ${trip.packLeft} to pack` : trip.title,
-      detail: `${daysWords(trip.days)}${trip.location && trip.location !== trip.title ? `, ${trip.location}` : ""}`,
+      detail: `${trip.away ? "on now" : daysWords(trip.days)}${trip.location && trip.location !== trip.title ? `, ${trip.location}` : ""}`,
       to: "/life",
     });
   return rows.sort((a, b) => a.when - b.when).slice(0, limit);

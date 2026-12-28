@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { formatMoney } from "../lib/format";
 import { usePrivacy } from "../lib/privacyContext";
 
@@ -35,4 +36,25 @@ export function Money({
     );
   }
   return inner;
+}
+
+const DOLLARS = /([-+]?\$\d[\d,]*(?:\.\d+)?)/;
+
+/** A sentence with dollar amounts in it, such as "Up $420 this month": the words stay readable, the amounts honor the privacy toggle. */
+export function Amounts({ text, open = false }: { text: string; open?: boolean }) {
+  const { blurred } = usePrivacy();
+  if (open || !blurred) return <>{text}</>;
+  return (
+    <>
+      {text.split(DOLLARS).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="money privacy-blur">
+            {part}
+          </span>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        ),
+      )}
+    </>
+  );
 }

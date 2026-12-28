@@ -136,7 +136,7 @@ export function WeatherWidget({ location }: { location?: string }) {
         <select
           value={data.location}
           onChange={(e) => save.mutate({ weather_location: e.target.value })}
-          className="rounded border border-ink-700 bg-ink-800 px-1 py-0.5 text-xs text-ink-200"
+          className="h-10 rounded border border-ink-700 bg-ink-800 px-2 text-xs text-ink-200"
         >
           {data.available.map((n) => (
             <option key={n} value={n}>

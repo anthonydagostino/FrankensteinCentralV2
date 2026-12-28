@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { AttentionItem, BenefitsData, BriefItem, ContainersData, Envelope, FinanceSummary, VaultData } from "../api/types";
+import type {
+  AttentionItem,
+  BenefitsData,
+  BriefItem,
+  CalendarData,
+  ContainersData,
+  Envelope,
+  FinanceSummary,
+  PlannedTrip,
+  TransitData,
+  VaultData,
+} from "../api/types";
 import { DAY_MINUTES, hourTicks, minuteOfBand, nextUpSentence, skyGradient } from "../ui/lib/dayline";
-import { comingUp, eventKind, firstSentence, moneyGlance } from "../ui/lib/home";
+import { comingUp, eventKind, firstSentence, moneyGlance, nextTrip, trainsAhead, trainsGlance } from "../ui/lib/home";
 import { creditsLine, pickNeeds, plainDetail, plainTitle } from "../ui/lib/needs";
 import { readUiChoice, readTheme, writeTheme, writeUiChoice } from "../ui/lib/prefs";
 import { systemsSummary } from "../ui/lib/systems";
@@ -50,6 +61,18 @@ describe("day line", () => {
     expect(minuteOfBand(at("2026-12-21T23:00:00-05:00"), NOW)).toBe(0);
     expect(hourTicks()).toHaveLength(25);
     expect(hourTicks()[12]).toMatchObject({ hour: 12, label: "12p" });
+  });
+  it("keeps the clock's place on the days the clocks change", () => {
+    const spring = at("2027-03-14T12:00:00-04:00");
+    expect(minuteOfBand(at("2027-03-14T09:00:00-04:00"), spring)).toBe(9 * 60);
+    const fall = at("2026-11-01T12:00:00-05:00");
+    expect(minuteOfBand(at("2026-11-01T09:00:00-05:00"), fall)).toBe(9 * 60);
+  });
+  it("names the day when the next event is not today", () => {
+    const say = (start: string) => nextUpSentence(NOW, null, { title: "X", start: at(start), inProgress: false }, { inWords, clock });
+    expect(say("2026-12-23T09:00:00-05:00")).toBe("Nothing until tomorrow, 9:00 AM");
+    expect(say("2026-12-25T09:00:00-05:00")).toBe("Nothing until Friday, 9:00 AM");
+    expect(say("2027-01-05T09:00:00-05:00")).toBe("Nothing until Jan 5, 9:00 AM");
   });
   it("builds a sky from the real sunrise and sunset, and a flat day without them", () => {
     const sky = { sunrise: at("2026-12-22T07:17:00-05:00"), sunset: at("2026-12-22T16:32:00-05:00") };
@@ -210,6 +233,29 @@ describe("home glances", () => {
       "Rent, $1,850",
     ]);
     expect(rows[1].detail).toBe("in 5 days, EWR");
+  });
+  it("counts a trip under way as today, not late, and does not call an empty list packed", () => {
+    const flight = { id: "f", title: "Trip to Boston", start: "2026-12-20T09:00:00-05:00", end: "2026-12-24T09:00:00-05:00", all_day: false, location: null };
+    const cal = { days: [{ date: "2026-12-22", label: "Today", events: [flight] }] } as unknown as CalendarData;
+    expect(nextTrip(cal, NOW)?.days).toBe(0);
+    const planned = {
+      status: "away",
+      days_until: -2,
+      name: "Lisbon",
+      place: "Lisbon",
+      starts: "2026-12-20",
+      packing: { total: 0, packed: 0 },
+    } as unknown as PlannedTrip;
+    const trip = nextTrip(cal, NOW, 14, planned);
+    expect(trip).toMatchObject({ away: true, packTotal: 0 });
+    expect(comingUp(null, null, trip)[0].detail).toBe("on now");
+  });
+  it("drops the trains that left since the board was read", () => {
+    const train = (departs: string) => ({ train_id: departs, departs, state: "scheduled", delay_min: 0 });
+    const rows = [train("2026-12-22T13:20:00-05:00"), train("2026-12-22T14:20:00-05:00")] as unknown as TransitData["outbound"];
+    expect(trainsAhead(rows, NOW)).toHaveLength(1);
+    const board = { outbound: rows, inbound: [], from: { name: "Union" }, to: { name: "New York" } } as unknown as TransitData;
+    expect(trainsGlance(board, 1, ["2", "3"], NOW)).toMatchObject({ answer: "2:20 PM on time", context: "Union to New York. 2/3 subway delayed" });
   });
   it("sorts events into travel, workouts and plain events and keeps only the first sentence of a reason", () => {
     expect(eventKind({ title: "Flight to Lisbon", location: null, description: null })).toBe("travel");

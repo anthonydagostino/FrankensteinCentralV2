@@ -23,15 +23,16 @@ export function HealthPage() {
   const workout = workoutGlance(tr, ou);
   const sleep = sleepGlance(ou);
   const weight = weightGlance(wi, tr);
-  const workoutRead = readEnvelope(training, { now, empty: !workout });
+  const workoutRead = readEnvelope(tr || !ou ? training : oura, { now, empty: !workout });
   const sleepRead = readEnvelope(oura, { now, empty: !sleep });
-  const weightRead = readEnvelope(withings, { now, empty: !weight });
+  const weightRead = readEnvelope(wi || !tr ? withings : training, { now, empty: !weight });
   const readinessSeries = (ou?.series ?? []).slice(-14).map((p) => ({ x: p.day, y: p.readiness_score }));
   const sleepBars = (ou?.series ?? []).slice(-7).map((p, i, arr) => ({
     label: new Date(`${p.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }),
     value: p.total_sleep_min === null ? null : Math.round((p.total_sleep_min / 60) * 10) / 10,
     current: i === arr.length - 1,
   }));
+  const nights = sleepBars.flatMap((b) => (b.value === null ? [] : [b.value]));
   const weightSeries = (wi?.series ?? []).slice(-90).map((p) => ({ x: p.date, y: p.trend_lb ?? p.weight_lb }));
   const lifts = tr?.top_lifts ?? [];
   return (
@@ -56,7 +57,7 @@ export function HealthPage() {
               ? [
                   workout.reason,
                   tr ? `${tr.sessions_this_week} of ${tr.sessions_planned} sessions this week` : null,
-                  workout.streak !== null ? `${workout.streak} day streak` : null,
+                  workout.streak ? `${workout.streak} day streak` : null,
                 ]
                   .filter(Boolean)
                   .join(". ")
@@ -117,7 +118,7 @@ export function HealthPage() {
           context={[
             weight?.context,
             wi?.latest?.weight_lb
-              ? `Last weigh-in ${wi.latest.weight_lb} lb${wi.days_since_weigh_in ? `, ${wi.days_since_weigh_in} days ago` : " today"}`
+              ? `Last weigh-in ${wi.latest.weight_lb} lb${wi.days_since_weigh_in === null ? "" : wi.days_since_weigh_in === 0 ? " today" : wi.days_since_weigh_in === 1 ? " yesterday" : `, ${wi.days_since_weigh_in} days ago`}`
               : null,
           ]
             .filter(Boolean)
@@ -128,7 +129,9 @@ export function HealthPage() {
                 <Trend area="health" label="Trend weight over 90 days" points={weightSeries} unit="" height={80} />
                 <p className="mt-1 text-small text-txt2">
                   {wi?.change_30d_lb !== null && wi?.change_30d_lb !== undefined
-                    ? `${wi.change_30d_lb > 0 ? "Up" : "Down"} ${Math.abs(wi.change_30d_lb).toFixed(1)} lb this month.`
+                    ? Math.abs(wi.change_30d_lb) < 0.05
+                      ? "Flat over 30 days."
+                      : `${wi.change_30d_lb > 0 ? "Up" : "Down"} ${Math.abs(wi.change_30d_lb).toFixed(1)} lb over 30 days.`
                     : "Trend weight, not single weigh-ins."}
                 </p>
               </>
@@ -146,9 +149,7 @@ export function HealthPage() {
           now={now}
           span={6}
           answer={
-            sleepBars.length
-              ? `${(sleepBars.reduce((a, b) => a + (b.value ?? 0), 0) / Math.max(1, sleepBars.filter((b) => b.value !== null).length)).toFixed(1)} h a night`
-              : undefined
+            nights.length ? `${(nights.reduce((a, b) => a + b, 0) / nights.length).toFixed(1)} h a night` : sleepBars.length ? "No sleep logged" : undefined
           }
           context="Average over the last seven nights."
           chart={sleepBars.length > 1 ? <Bars area="health" label="Hours of sleep per night, last seven nights" points={sleepBars} unit="h" /> : undefined}

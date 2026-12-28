@@ -24,12 +24,12 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
   // On a wide screen the sidebar carries the brand, the pages and the glance button, so none of them render here.
   const wide = useWide();
   const nav = ({ isActive }: { isActive: boolean }) =>
-    `shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-200 ${isActive ? "bg-ink-800 text-ink-200" : ""}`;
+    `shrink-0 whitespace-nowrap inline-flex min-h-10 items-center rounded-md px-2 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-200 ${isActive ? "bg-ink-800 text-ink-200" : ""}`;
   return (
     <header className="sticky top-0 z-30 border-b border-ink-700/60 bg-ink-950/85 backdrop-blur">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
         {!wide && (
-          <Link to="/" className="flex items-center gap-2" onClick={() => writeViewMode("full")}>
+          <Link to="/" className="flex min-h-10 items-center gap-2" onClick={() => writeViewMode("full")}>
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 font-black text-accent">F</span>
             <div className="leading-tight">
               <div className="text-base font-semibold text-ink-200">FrankensteinCentral</div>

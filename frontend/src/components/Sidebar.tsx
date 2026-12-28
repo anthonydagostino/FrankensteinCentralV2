@@ -65,6 +65,8 @@ function ReadingText({ reading }: { reading: Reading }) {
 /** A section entry, shared by the side rail and the phone rail. */
 function SectionItem({ section, reading, active, rail }: { section: (typeof SECTIONS)[number]; reading: Reading; active: boolean; rail?: boolean }) {
   const Icon = section.icon;
+  const { blurred } = usePrivacy();
+  const detail = reading.money && blurred ? "amounts are hidden" : reading.detail; // a tooltip cannot be blurred
   const dot = reading.tone === "bad" ? "bg-red-400" : reading.tone === "warn" ? "bg-amber-400" : null;
   return (
     <a
@@ -74,7 +76,7 @@ function SectionItem({ section, reading, active, rail }: { section: (typeof SECT
         jumpTo(section.key);
       }}
       aria-current={active ? "location" : undefined}
-      title={`${section.label}: ${reading.detail}. Press ${section.shortcut} to jump here.`}
+      title={`${section.label}: ${detail}. Press ${section.shortcut} to jump here.`}
       className={
         rail
           ? `relative inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm ${active ? "bg-ink-800 text-ink-100" : "text-ink-300 hover:bg-ink-800/60 hover:text-ink-200"}`
@@ -117,7 +119,7 @@ export function Sidebar({ config, readOnly }: { config?: PublicConfig; readOnly:
       className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col border-r border-ink-700/60 bg-ink-950/70 px-3 py-4 backdrop-blur"
       aria-label="Navigation"
     >
-      <Link to="/" onClick={() => writeViewMode("full")} className="flex items-center gap-2.5 px-2">
+      <Link to="/" onClick={() => writeViewMode("full")} className="flex min-h-10 items-center gap-2.5 px-2">
         <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 font-black text-accent">F</span>
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-semibold text-ink-200">FrankensteinCentral</div>
@@ -171,7 +173,7 @@ export function Sidebar({ config, readOnly }: { config?: PublicConfig; readOnly:
                 href={l.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-9 items-center gap-2.5 rounded-lg pl-3 pr-2 text-sm text-ink-300 hover:bg-ink-800/50 hover:text-ink-200"
+                className="flex h-10 items-center gap-2.5 rounded-lg pl-3 pr-2 text-sm text-ink-300 hover:bg-ink-800/50 hover:text-ink-200"
               >
                 <DynamicIcon name={l.icon} size={15} /> <span className="truncate">{l.name}</span>
               </a>

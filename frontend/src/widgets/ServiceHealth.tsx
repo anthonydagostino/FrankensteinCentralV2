@@ -13,7 +13,7 @@ export function ServiceHealthRow() {
       <div className={`${PANEL_CLASS} flex items-center gap-3 px-4 py-2 text-xs text-ink-500`}>
         <span>{text}</span>
         {q.error && !env && (
-          <button type="button" onClick={() => q.refetch()} className="rounded border border-ink-700 px-2 py-0.5 text-ink-300 hover:border-accent/50">
+          <button type="button" onClick={() => q.refetch()} className="min-h-10 rounded border border-ink-700 px-3 text-ink-300 hover:border-accent/50">
             Retry
           </button>
         )}
@@ -33,7 +33,7 @@ export function ServiceHealthRow() {
         );
         const cls = "inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs";
         return p.url ? (
-          <a key={p.name} href={p.url} target="_blank" rel="noreferrer" className={`${cls} hover:border-accent/50`}>
+          <a key={p.name} href={p.url} target="_blank" rel="noreferrer" className={`${cls} min-h-10 hover:border-accent/50`}>
             {content}
           </a>
         ) : (

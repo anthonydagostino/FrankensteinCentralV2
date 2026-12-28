@@ -20,6 +20,8 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
   const [q, setQ] = useState("");
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const list = useRef<HTMLUListElement>(null);
   const navigate = useNavigate();
   const privacy = usePrivacy();
   const override = useModeOverride();
@@ -68,13 +70,15 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
     setOpen(false);
     setQ("");
     setIndex(0);
+    opener.current?.focus();
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((v) => !v);
+        if (open) close();
+        else setOpen(true);
       } else if (e.key === "Escape" && open) {
         close();
       }
@@ -84,8 +88,13 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
   }, [open, close]);
 
   useEffect(() => {
-    if (open) input.current?.focus();
+    if (!open) return;
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    input.current?.focus();
   }, [open]);
+  useEffect(() => {
+    list.current?.children[index]?.scrollIntoView?.({ block: "nearest" });
+  }, [index]);
 
   const run = (c: Cmd) => {
     c.run();
@@ -125,7 +134,7 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
-                    setIndex((i) => Math.min(matches.length - 1, i + 1));
+                    setIndex((i) => Math.max(0, Math.min(matches.length - 1, i + 1)));
                   } else if (e.key === "ArrowUp") {
                     e.preventDefault();
                     setIndex((i) => Math.max(0, i - 1));
@@ -135,15 +144,20 @@ export function CommandMenu({ readOnly }: { readOnly: boolean }) {
                 }}
                 placeholder="Type a page, a mode, or an action"
                 aria-label="Command"
+                role="combobox"
+                aria-expanded
+                aria-controls="command-list"
+                aria-activedescendant={matches[index] ? `command-${matches[index].id}` : undefined}
                 className="min-h-[44px] w-full bg-transparent text-body text-txt outline-none placeholder:text-txt2"
               />
             </div>
-            <ul role="listbox" aria-label="Commands" className="max-h-[50vh] overflow-y-auto">
+            <ul ref={list} id="command-list" role="listbox" aria-label="Commands" className="max-h-[50vh] overflow-y-auto">
               {matches.map((c, i) => (
-                <li key={c.id} role="option" aria-selected={i === index}>
+                <li key={c.id} id={`command-${c.id}`} role="option" aria-selected={i === index}>
                   <button
                     type="button"
-                    onMouseEnter={() => setIndex(i)}
+                    tabIndex={-1}
+                    onMouseMove={() => setIndex(i)} // not on enter: the list also scrolls under a mouse that is still
                     onClick={() => run(c)}
                     className={`flex min-h-[44px] w-full items-center justify-between rounded-control px-3 text-left text-body ${i === index ? "bg-raised text-txt" : "text-txt2"}`}
                   >

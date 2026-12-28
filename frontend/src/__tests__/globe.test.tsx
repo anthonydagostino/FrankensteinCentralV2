@@ -137,6 +137,23 @@ describe("Places globe", () => {
 });
 
 describe("place text", () => {
+  it("does not take an empty or impossible coordinate for the equator", () => {
+    mount();
+    fireEvent.click(screen.getByText("Add a place"));
+    fireEvent.click(screen.getByText("Enter coordinates instead"));
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const ready = () => !screen.getByRole<HTMLButtonElement>("button", { name: "Add pin" }).disabled;
+    type("Town", "Sao Tome");
+    type("Country", "Sao Tome and Principe");
+    expect(ready()).toBe(false);
+    type("Longitude", "6.7");
+    expect(ready()).toBe(false);
+    type("Latitude", "91");
+    expect(ready()).toBe(false);
+    type("Latitude", "0");
+    expect(screen.getByLabelText<HTMLInputElement>("Latitude").value).toBe("0");
+    expect(ready()).toBe(true);
+  });
   it("writes where and when the way a person would", () => {
     expect(whereLine({ place: "Barcelona", region: "Catalonia", country: "Spain" })).toBe("Barcelona, Catalonia, Spain");
     expect(whereLine({ place: "Madrid", region: "Madrid", country: "Spain" })).toBe("Madrid, Spain");

@@ -84,7 +84,7 @@ function Body({
                 {t.name}, {tripDates(t)}
               </span>
               {!readOnly && (
-                <button type="button" onClick={() => setEditing(t)} className="h-8 shrink-0 px-2 text-ink-500 hover:text-ink-200">
+                <button type="button" onClick={() => setEditing(t)} className="h-10 shrink-0 px-3 text-ink-500 hover:text-ink-200">
                   Edit
                 </button>
               )}
@@ -120,7 +120,9 @@ function NextTrip({ trip, readOnly, onEdit }: { trip: PlannedTrip & { weather: T
       <div>
         <p className="mb-1 flex items-baseline justify-between text-xs uppercase tracking-wide text-ink-500">
           <span>Packing</span>
-          <span className="normal-case tracking-normal text-ink-400">{left === 0 ? "All packed" : `${left} of ${trip.packing.total} left`}</span>
+          <span className="normal-case tracking-normal text-ink-400">
+            {trip.packing.total === 0 ? "Nothing on the list yet" : left === 0 ? "All packed" : `${left} of ${trip.packing.total} left`}
+          </span>
         </p>
         <PackingList trip={trip} readOnly={readOnly} />
       </div>
@@ -165,11 +167,13 @@ function PackingList({ trip, readOnly }: { trip: PlannedTrip; readOnly: boolean 
     e.preventDefault();
     const item = text.trim();
     if (!item) return;
-    addItem.mutate({ tripId: trip.id, item });
+    addItem.mutate({ tripId: trip.id, item }, { onError: () => setText((cur) => cur || item) }); // the words come back
     setText("");
   };
+  const failed = setPacked.error ?? addItem.error ?? removeItem.error;
   return (
     <>
+      {failed && <p className="mb-1 text-xs text-red-300">Not saved: {failed.message}</p>}
       <ul className="space-y-1" aria-label="Packing list">
         {items.map((item: TripItem) => (
           <li key={item.id} className={`group flex items-center gap-2 rounded-lg ${item.packed ? "bg-ink-800/30" : "bg-ink-800/50"}`}>
@@ -199,7 +203,7 @@ function PackingList({ trip, readOnly }: { trip: PlannedTrip; readOnly: boolean 
               <button
                 type="button"
                 onClick={() => removeItem.mutate(item.id)}
-                className="mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-500 opacity-0 hover:bg-ink-700 hover:text-red-300 focus:opacity-100 group-hover:opacity-100"
+                className="mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-500 opacity-0 hover:bg-ink-700 hover:text-red-300 focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                 aria-label={`Remove ${item.item}`}
                 title="Remove"
               >
@@ -289,7 +293,7 @@ function TripForm({ initial, onDone }: { initial: PlannedTrip | null; onDone: ()
         <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink-200">
           <MapPin size={14} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate">{whereLine({ place: form.place, region: form.region ?? null, country: form.country ?? "" })}</span>
-          <button type="button" onClick={() => setPicked(false)} className="h-8 rounded px-2 text-xs text-ink-400 hover:text-ink-200">
+          <button type="button" onClick={() => setPicked(false)} className="h-10 rounded px-3 text-xs text-ink-400 hover:text-ink-200">
             Change
           </button>
         </div>

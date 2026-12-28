@@ -15,6 +15,10 @@ export function SafeContext({ money, long = false }: { money: MoneyGlance; long?
   const plan =
     money.left === null || money.perDay === null ? (
       "No budget plan in Firefly."
+    ) : Number(money.left) < 0 ? (
+      <>
+        <Money value={-Number(money.left)} whole /> over the budget plan{long ? " this month" : ""}.
+      </>
     ) : (
       <>
         <Money value={money.left} whole /> of the budget plan unused, <Money value={money.perDay} whole /> a day for {long ? "the " : ""}

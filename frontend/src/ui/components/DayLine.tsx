@@ -29,15 +29,19 @@ export function DayLine({ now, sky, items, sentence, detail, mode, size = "norma
   const scroller = useRef<HTMLDivElement>(null);
   const nowFraction = fraction(now, now);
   const bandWidthPhone = `${(100 * (DAY_MINUTES / 60)) / PHONE_WINDOW_HOURS}%`;
-  // On the phone, start the window at now (less a little) so the next six hours are the ones in view.
+  const placed = useRef<number | null>(null);
+  // On the phone, start the window at now (less a little) so the next six hours are the ones in view. It follows the
+  // clock until someone scrolls the band; from then on it stays where they left it.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const place = () => {
       if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (placed.current !== null && Math.abs(el.scrollLeft - placed.current) > 2) return;
       const minutes = minuteOfBand(now, now);
       const startMinute = Math.max(0, Math.min(DAY_MINUTES - PHONE_WINDOW_HOURS * 60, minutes - 30));
       el.scrollLeft = (startMinute / DAY_MINUTES) * el.scrollWidth;
+      placed.current = el.scrollLeft;
     };
     place();
     window.addEventListener("resize", place);
@@ -104,7 +108,7 @@ export function DayLine({ now, sky, items, sentence, detail, mode, size = "norma
         {mode && (
           <Link
             to="/modes"
-            className={`tap-ack inline-flex min-h-[32px] items-center rounded-control bg-raised px-2 py-1 font-semibold text-txt2 ${wall ? "pointer-events-none text-title" : "text-small"}`}
+            className={`tap-ack inline-flex min-h-10 items-center rounded-control bg-raised px-2 py-1 font-semibold text-txt2 ${wall ? "pointer-events-none text-title" : "text-small"}`}
             aria-label={`Life mode ${mode}, open modes`}
           >
             {mode}

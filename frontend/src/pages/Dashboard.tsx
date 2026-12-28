@@ -116,7 +116,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         tile("finance", <FinanceWidget syncEnabled={!!config?.features.finance_sync && !readOnly} />),
         tile("recurring", <RecurringWidget readOnly={readOnly} />),
       ],
-      right: [tile("cards", <CardsWidget />), tile("benefits", <BenefitsWidget />), tile("salary", <SalaryWidget readOnly={readOnly} />)],
+      right: [tile("cards", <CardsWidget readOnly={readOnly} />), tile("benefits", <BenefitsWidget />), tile("salary", <SalaryWidget readOnly={readOnly} />)],
     },
     {
       id: "body",

@@ -17,7 +17,7 @@ import { format } from "date-fns";
 import { useState, type ReactNode } from "react";
 import { useMovePot, usePaycheck, useSavePaycheck } from "../../../api/hooks";
 import type { PaycheckData, PaycheckPlan as Plan, PlanLineRow } from "../../../api/types";
-import { Money } from "../../../components/Money";
+import { Amounts, Money } from "../../../components/Money";
 import { formatDateOnly } from "../../../lib/format";
 import { readEnvelope } from "../../lib/tile";
 import { dollars } from "../../lib/words";
@@ -35,6 +35,9 @@ const GROUPS: { key: PlanLineRow["group"]; title: string; icon: ReactNode; hint:
   },
 ];
 const EVERY: Record<PaycheckData["every"], string> = { weekly: "weekly", biweekly: "every two weeks", semimonthly: "twice a month", monthly: "monthly" };
+
+/** An amount as it is typed: "150" for "150.00", and "150.50" stays, or saving it untouched would round it. */
+const typed = (amount: string) => amount.replace(/\.0+$/, "");
 
 function Chip({ children, tone = "money" }: { children: ReactNode; tone?: "money" | "warning" | "urgent" | "quiet" }) {
   const look =
@@ -71,7 +74,7 @@ function PotButton({ line, open, onToggle }: { line: PlanLineRow; open: boolean;
  *  and a way to take it back out. */
 function PotForm({ line, month, onDone }: { line: PlanLineRow; month: string; onDone: () => void }) {
   const move = useMovePot();
-  const [amount, setAmount] = useState(line.moved_amount ?? String(Math.round(Number(line.monthly))));
+  const [amount, setAmount] = useState(typed(line.moved_amount ?? line.monthly));
   const [pulsed, setPulsed] = useState(false);
   const moved = !!line.moved_this_month;
   const valid = amount.trim() !== "" && Number.isFinite(Number(amount)) && Number(amount) >= 0;
@@ -113,6 +116,7 @@ function PotForm({ line, month, onDone }: { line: PlanLineRow; month: string; on
       <button type="button" onClick={onDone} className="tap-ack h-10 rounded-control px-3 text-body text-txt2 hover:bg-control/30">
         Cancel
       </button>
+      {move.isError && <span className="text-urgent">Not saved: {move.error.message}</span>}
     </form>
   );
 }
@@ -120,7 +124,7 @@ function PotForm({ line, month, onDone }: { line: PlanLineRow; month: string; on
 /** Change one line's monthly amount from the card: the whole plan is saved with that one figure replaced. */
 function AmountForm({ line, plan, onDone }: { line: PlanLineRow; plan: Plan; onDone: () => void }) {
   const save = useSavePaycheck();
-  const [value, setValue] = useState(String(Math.round(Number(line.monthly))));
+  const [value, setValue] = useState(typed(line.monthly));
   const [pulsed, setPulsed] = useState(false);
   const valid = value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
   const submit = (e: React.FormEvent) => {
@@ -164,7 +168,7 @@ const monthName = (key: string) => {
 function PotHistory({ line }: { line: PlanLineRow }) {
   const moves = line.moves ?? [];
   const paid = line.paid ?? [];
-  const opening = Number(line.funded ?? 0) - moves.reduce((sum, m) => sum + Number(m.amount), 0);
+  const opening = Math.round((Number(line.funded ?? 0) - moves.reduce((sum, m) => sum + Number(m.amount), 0)) * 100) / 100;
   return (
     <div className="mt-2 grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
       <div>
@@ -209,12 +213,13 @@ function PotHistory({ line }: { line: PlanLineRow }) {
   );
 }
 
-function Line({ line, month, readOnly, plan }: { line: PlanLineRow; month: string; readOnly: boolean; plan: Plan }) {
+/** `locked` while the whole plan is open in the editor: a figure saved here would be undone when that one is saved. */
+function Line({ line, month, readOnly, locked, plan }: { line: PlanLineRow; month: string; readOnly: boolean; locked: boolean; plan: Plan }) {
   const [potOpen, setPotOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const detail = open && (
     <div className="rounded-control bg-raised/40 px-2 pb-2">
-      {!readOnly && <AmountForm key={line.monthly} line={line} plan={plan} onDone={() => setOpen(false)} />}
+      {!readOnly && !locked && <AmountForm key={line.monthly} line={line} plan={plan} onDone={() => setOpen(false)} />}
       {line.group === "sinking" && <PotHistory line={line} />}
     </div>
   );
@@ -408,7 +413,7 @@ function MonthLedger({ data }: { data: PaycheckData }) {
       <ul className="mt-1">
         <Row
           label="Checks in"
-          note={checksNote}
+          note={<Amounts text={checksNote} />}
           amount={income === null ? "unknown" : <Money value={income} whole />}
           tone={income === null ? "quiet" : "money"}
         />
@@ -472,7 +477,11 @@ function MonthLedger({ data }: { data: PaycheckData }) {
                 <li key={s.name} className="flex items-baseline justify-between gap-3 py-0.5 text-body">
                   <span className="min-w-0 text-txt">
                     {s.name}
-                    {s.note && <span className="block text-small text-txt2">{s.note}</span>}
+                    {s.note && (
+                      <span className="block text-small text-txt2">
+                        <Amounts text={s.note} />
+                      </span>
+                    )}
                   </span>
                   <span className={`shrink-0 text-right tabular-nums ${s.rest && amount < 0 ? "text-urgent" : "text-money"}`}>
                     {s.rest ? (
@@ -535,7 +544,7 @@ function MonthLedger({ data }: { data: PaycheckData }) {
                   </li>
                 ))}
               </ul>
-              <p className="text-small text-txt2">Assigned the day it lands.{data.quarterly.note ? ` ${data.quarterly.note}.` : ""}</p>
+              <p className="text-small text-txt2">Assigned the day it lands.{data.quarterly.note && <Amounts text={` ${data.quarterly.note}.`} />}</p>
             </div>
           )}
         </div>
@@ -563,9 +572,7 @@ export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: b
       </span>
     </button>
   );
-  const editor = data && editing && (
-    <PaycheckEditor key={data.saved ? "saved" : "config"} plan={data.plan} saved={data.saved} onDone={() => setEditing(false)} />
-  );
+  const editor = data && editing && <PaycheckEditor plan={data.plan} saved={data.saved} onDone={() => setEditing(false)} />;
   if (!data && read.state === "loading") {
     return (
       <section aria-labelledby="paycheck-title" className="rounded-tile bg-surface p-4">
@@ -645,7 +652,7 @@ export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: b
               <p className="text-small text-txt2">{g.hint}</p>
               <ul className="mt-2 space-y-2">
                 {rows.map((line) => (
-                  <Line key={line.name} line={line} month={data.month.key} readOnly={readOnly} plan={data.plan} />
+                  <Line key={line.name} line={line} month={data.month.key} readOnly={readOnly} locked={editing} plan={data.plan} />
                 ))}
               </ul>
             </div>
