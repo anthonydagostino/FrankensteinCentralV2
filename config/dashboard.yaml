@@ -55,6 +55,14 @@ cashback:                  # Discover 5% calendar (services/cashback.py)
   cap: 1500                                # combined purchases per quarter that earn 5%
   calendar: {}                             # add or override quarters, e.g. {"2027Q2": [Restaurants, Wholesale clubs]}
 
+restock:                   # what runs out and when (services/restock.py): purchases that come around on a rhythm
+  labels:                  # a pattern on the merchant (case-insensitive) to the name you call the thing
+    "gnc|vitamin shoppe": "Creatine and protein"
+    "contacts": "Contact lenses"
+    "harry": "Razor blades"
+    "cvs|walgreens": "Toiletries"
+  # exclude_match, min_days (10) and max_days (150) have defaults; a subscription is never a restock
+
 links:                     # quick launch tiles
   - { name: Firefly III, env_url: FIREFLY_VANITY_URL, icon: wallet }
   - { name: Plex, env_url: PLEX_PUBLIC_URL, icon: tv }
@@ -74,6 +82,15 @@ ui:
   theme: dark
   accent: "#4ade80"        # "Frankenstein green"
   kiosk_rotate_seconds: 0  # 0 means no page rotation
+
+renewals:                  # documents and renewals (services/renewals.py), seeded once; the card keeps them after that
+  # unsure: true means the date is a placeholder: the card says so and the attention strip stays quiet until it is set
+  - { key: passport, name: Passport, due: 2031-06-01, every_months: 120, unsure: true, note: "The expiry date is inside the cover" }
+  - { key: license, name: Driver's license, due: 2028-03-01, every_months: 48, unsure: true, note: "NJ MVC renews online" }
+  - { key: lease, name: Lease ends, due: 2027-08-31, every_months: 12, unsure: true, note: "Give notice sixty days before, or renew" }
+  - { key: renters, name: Renters insurance, due: 2027-09-01, every_months: 12, unsure: true }
+  - { key: amex-platinum-fee, name: Amex Platinum annual fee, due: 2027-02-01, every_months: 12, unsure: true, note: "Decide keep or cancel before the fee posts" }
+  - { key: global-entry, name: Global Entry, due: 2031-03-01, every_months: 60, unsure: true }
 
 paycheck:                  # the month's plan, funded by the paychecks (services/paycheck.py); every amount is a month's
   every: biweekly

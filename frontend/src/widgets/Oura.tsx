@@ -6,6 +6,7 @@ import type { OuraData } from "../api/types";
 import { Chip, ProgressBar } from "../components/Bars";
 import { Card } from "../components/Card";
 import { formatDateOnly, formatTime } from "../lib/format";
+import { loadWords } from "../lib/oura";
 import {
   HEALTH_TONE,
   SCORE_TEXT,
@@ -76,6 +77,7 @@ function Body({ data }: { data: OuraData }) {
                 <span className="text-sm font-medium text-ink-200">{data.verdict.title}</span>
               </div>
               <p className="mt-1 text-xs text-ink-400">{data.verdict.reason}</p>
+              {loadWords(data.verdict) && <p className="mt-1 text-[11px] text-ink-500">Load: {loadWords(data.verdict)}</p>}
             </div>
           )}
           {data.health && (

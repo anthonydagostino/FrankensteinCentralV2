@@ -1,4 +1,4 @@
-import type { OuraData } from "../api/types";
+import type { OuraData, OuraVerdict } from "../api/types";
 
 /** Pure helpers for the Oura widget and the glance row. */
 
@@ -80,3 +80,17 @@ export const healthTitle = (h: OuraData["health"] | undefined): string =>
         : h.status === "watch"
           ? "One sign of strain"
           : "Body under strain";
+
+/** One line on the last weeks of lifting: days in a row, the week against the plan, HRV this week against last. */
+export function loadWords(v: { load?: OuraVerdict["load"]; hrv_trend?: OuraVerdict["hrv_trend"]; deload_due?: boolean } | null | undefined): string | null {
+  if (!v?.load) return null;
+  const parts: string[] = [];
+  // a rolling seven days, not the calendar week the training card counts
+  const n = `${v.load.sessions_7d} session${v.load.sessions_7d === 1 ? "" : "s"}`;
+  if (v.load.days_in_a_row > 0) parts.push(`${v.load.days_in_a_row} day${v.load.days_in_a_row === 1 ? "" : "s"} in a row`);
+  parts.push(v.load.planned ? `${n} in 7 days, ${v.load.planned} planned` : `${n} in 7 days`);
+  if (v.load.rising) parts.push("load up three weeks");
+  if (v.hrv_trend) parts.push(`HRV ${v.hrv_trend.week} vs ${v.hrv_trend.last_week} last week`);
+  if (v.deload_due) parts.push("deload due");
+  return parts.join(" · ");
+}

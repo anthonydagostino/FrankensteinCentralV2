@@ -56,7 +56,7 @@ export function HealthPage() {
             workout
               ? [
                   workout.reason,
-                  tr ? `${tr.sessions_this_week} of ${tr.sessions_planned} sessions this week` : null,
+                  workout.load ?? (tr ? `${tr.sessions_this_week} of ${tr.sessions_planned} sessions this week` : null),
                   workout.streak ? `${workout.streak} day streak` : null,
                 ]
                   .filter(Boolean)

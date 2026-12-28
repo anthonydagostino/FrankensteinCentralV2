@@ -38,7 +38,7 @@ export function Money({
   return inner;
 }
 
-const DOLLARS = /([-+]?\$\d[\d,]*(?:\.\d+)?)/;
+const DOLLARS = /([-+]?\$\d[\d,]*(?:\.\d+)?(?:[kM]\b)?)/;
 
 /** A sentence with dollar amounts in it, such as "Up $420 this month": the words stay readable, the amounts honor the privacy toggle. */
 export function Amounts({ text, open = false }: { text: string; open?: boolean }) {

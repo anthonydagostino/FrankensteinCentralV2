@@ -7,6 +7,8 @@ import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BriefWidget } from "../widgets/Brief";
 import { BucketWidget } from "../widgets/Bucket";
+import { MilestonesWidget } from "../widgets/Milestones";
+import { RenewalsWidget } from "../widgets/Renewals";
 import { HomelabWidget } from "../widgets/Homelab";
 import { SalaryWidget } from "../widgets/Salary";
 import { OuraWidget } from "../widgets/Oura";
@@ -19,6 +21,7 @@ import { GlobeWidget } from "../widgets/Globe";
 import { TripWidget } from "../widgets/Trip";
 import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
+import { RestockWidget } from "../widgets/Restock";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
 import { SmartHomeWidget } from "../widgets/SmartHome";
 import { SubwayWidget } from "../widgets/Subway";
@@ -108,13 +111,18 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         tile("tasks", <TasksWidget readOnly={readOnly} />),
         tile("calendar", <CalendarWidget />),
       ],
-      right: [tile("weather", <WeatherWidget location={location} />), tile("subway", <SubwayWidget />)],
+      right: [
+        tile("weather", <WeatherWidget location={location} />),
+        tile("subway", <SubwayWidget />),
+        tile("milestones", <MilestonesWidget readOnly={readOnly} />),
+      ],
     },
     {
       id: "money",
       left: [
         tile("finance", <FinanceWidget syncEnabled={!!config?.features.finance_sync && !readOnly} />),
         tile("recurring", <RecurringWidget readOnly={readOnly} />),
+        tile("restock", <RestockWidget readOnly={readOnly} />),
       ],
       right: [tile("cards", <CardsWidget readOnly={readOnly} />), tile("benefits", <BenefitsWidget />), tile("salary", <SalaryWidget readOnly={readOnly} />)],
     },
@@ -126,7 +134,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     {
       id: "life",
       left: [tile("trip", <TripWidget readOnly={readOnly} />), tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
-      right: [tile("bucket", <BucketWidget readOnly={readOnly} />)],
+      right: [tile("bucket", <BucketWidget readOnly={readOnly} />), tile("renewals", <RenewalsWidget readOnly={readOnly} />)],
     },
     {
       id: "home",

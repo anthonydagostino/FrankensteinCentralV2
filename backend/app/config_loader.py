@@ -134,6 +134,15 @@ class CashbackConfig(StrictModel):
     calendar: dict[str, list[str]] = {}
 
 
+class RestockConfig(StrictModel):
+    """The restock predictor (services/restock.py): purchases that come around again that are not subscriptions."""
+
+    exclude_match: str = r"(?i)dining|restaurant|grocer|\bgas\b|fuel|transport|transit|coffee|\bbar\b|\buber|\blyft|\brent(al)?\b|utilit|subscription|statement|travel|hotel|airline|parking|\btolls?\b|shopping|clothing|apparel"
+    min_days: int = Field(default=10, ge=2)
+    max_days: int = Field(default=150, ge=7)
+    labels: dict[str, str] = {}  # a pattern on the merchant (case-insensitive) to the name you call the thing
+
+
 class LinkTile(StrictModel):
     name: str
     env_url: str
@@ -174,6 +183,18 @@ class PlannedTripConfig(StrictModel):
     items: list[str] = []  # packing items on top of the template for the kind
 
 
+class RenewalConfig(StrictModel):
+    """A document or renewal seeded once from the yaml (services/renewals.py); the card keeps it after that."""
+
+    key: str  # unique; the dashboard remembers which keys it has already added
+    name: str
+    due: date
+    every_months: int = Field(default=12, ge=0, le=240)  # 0 means once
+    note: str = ""
+    url: str = ""
+    unsure: bool = False  # a placeholder date: the card says so and the attention strip stays quiet
+
+
 class DashboardConfig(StrictModel):
     owner_name: str = "Anthony"
     timezone: str = "America/New_York"
@@ -182,10 +203,12 @@ class DashboardConfig(StrictModel):
     finance: FinanceConfig = FinanceConfig()
     cards: list[CardConfig] = []
     cashback: CashbackConfig = CashbackConfig()
+    restock: RestockConfig = RestockConfig()
     links: list[LinkTile] = []
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()
     trips: list[PlannedTripConfig] = []
+    renewals: list[RenewalConfig] = []
     paycheck: PaycheckConfig = PaycheckConfig()
 
     @field_validator("timezone")
@@ -203,6 +226,9 @@ class DashboardConfig(StrictModel):
         keys = [t.key for t in self.trips]
         if len(keys) != len(set(keys)):
             raise ValueError("trips: every key must be unique")
+        rkeys = [r.key for r in self.renewals]
+        if len(rkeys) != len(set(rkeys)):
+            raise ValueError("renewals: every key must be unique")
         return self
 
 

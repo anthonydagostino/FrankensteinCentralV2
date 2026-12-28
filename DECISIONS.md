@@ -323,8 +323,26 @@ One line per choice the spec left open, in the order they were made.
 - January 1 to 14 the Firefly window reaches back over the whole of last year, so it can be opened with the year button; from the 15th it is this year again.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
+## Running low: the restock predictor (2.52.0)
+- `services/restock.py` learns what Anthony buys again and again from Firefly withdrawals: a merchant bought at least three times at a steady gap (the median absolute deviation of the gaps within half the median gap, and the gap between 10 and 150 days) is a restock, and the next due date is the last purchase plus the median gap. Subscriptions (what the recurring detector already claims) and excluded categories (dining, groceries, gas, shopping, clothing and so on, `restock.exclude_match`) never count. `restock.labels` maps a pattern on the merchant to the name he calls the thing ("gnc" to "Creatine and protein").
+- The card ("Running low", under Recurring charges in classic and in the Money page's island in the new interface) lists each thing with its rhythm, last purchase and due date. A tick says "bought it today" and counts as the purchase until Firefly shows the real row; the eye hides something that is not a restock. A thing due within a week, or past due, becomes an attention chip (at most two, the most overdue first); a thing overdue by two intervals is dropped as no longer bought.
+- The mock fixture gains four rhythms (GNC, 1-800 Contacts, Harry's, CVS); contacts land in the recurring detector as a quarterly charge, which is right for a thing bought on a fixed schedule.
 
-## The full review (2.51.1)
+## The lift verdict knows the load (2.53.0)
+- `training_verdict` reads Lock-In's export as well as the night: session days in a row (three before today make today a light one), sessions in the last seven days against the plan (over it is light), and the tonnage of the last three seven-day windows. Three rising windows (the last at least 15 percent over the first) with this week's HRV average 8 percent or more under last week's is a deload week: the verdict says so first, and the attention strip gets a "Take a deload week" chip unless Lock-In's phase is already a deload. The day is Lock-In's own `today`, so the rule stays a pure function.
+- A light day now says what to do with the session ("do Legs A at 80 percent, or move it to tomorrow"). The Oura card carries a load line (days in a row, the week against the plan, HRV this week against last), and the Workout tile uses it as its context.
+
+## Documents and renewals (2.54.0)
+- A `renewals` table, seeded once per key from `config/dashboard.yaml` like the trips (a deleted seed stays deleted), kept on the card after that: name, due day, how often it comes back in months (0 is once), a note, a link. "Renewed" moves a repeating one on by a period, and as many more as it takes to land in the future; a one-off is finished and can be reopened.
+- The seeded dates are placeholders marked `unsure`: the card says so and the attention strip says nothing about them until the real date is set (setting a date by hand clears the flag). Sixty days out is a note, thirty days or overdue a warning, at most three, soonest first. The seeds hold no real dates or numbers.
+- One card for both interfaces: the classic life section's right column under the bucket list, and an island on the new Life page.
+
+## Milestones (2.55.0)
+- `services/milestones.py` reads three things that are already there and calls nothing: the 90-day net worth history (round numbers 5k apart under 50k, 10k under 250k, 25k under a million, then 100k: any crossed in the last week, and the next with the day the last 90 days' pace reaches it, or "no date yet" when net worth fell), Lock-In's export (session counts at 10, 25, 50, 100 and so on, and weeks in a row at four or more lifts, this week counted only once it has four), and the pot months marked as moved (months in a row per pot, the longest two).
+- A milestone crossed in the last week is `new` until "Nice" is pressed; the seen ids live in the settings table (`milestones_seen`, the newest 200 kept). Nothing is pushed or put in the attention strip: a milestone is a glow on the card, not a chip.
+- A card in the classic today column under the subway card, and a tile on the new Home page; both hidden with the other today tiles in SICK mode.
+
+## The full review (2.55.1)
 Every file was read; these are the choices made while fixing what turned up.
 - Secrets: the settings route lists the settings the page may see instead of returning the table, which also held the Oura and Withings tokens. An empty `SECRET_KEY`, or the placeholder from this repository, is never used to sign a cookie: a random key is made once and kept in `data/secret_key`. A value that starts with "#" counts as empty, because Docker Compose reads `KEY=   # note` as the value "# note"; `.env.example` no longer has any.
 - A short failure at Oura or Withings (a timeout, a 5xx) keeps the sign-in and tries again later. Only a refusal of the token itself disconnects.
@@ -338,4 +356,5 @@ Every file was read; these are the choices made while fixing what turned up.
 - The plan's patterns are tightened in `dashboard.yaml` (NJ Transit before the subway's "transport", Delta but not Delta Dental). A plan saved from the page does not read the yaml, so it keeps its own patterns.
 - The cage kiosk has no night schedule: turning the monitor off goes through X, so its timers failed every night.
 - The brief names a train only when the board reaches to within an hour of the time to leave. The board lists six trains, so at 4 AM it used to send you out at 5:56 AM for an evening gym class.
+- The four features merged from `main` during the review (restock, load, renewals, milestones) got the same pass. A "bought it" tick covers one round, so a thing whose purchase never reaches Firefly is flagged again next time. A renewal's placeholder date stays unsure until the date is changed or its box is unticked. "Got it" to a renewal at 60 days does not hide the warning at 30. A net worth milestone more than ten years out says so instead of a date.
 - Tests read no `.env` (`FC_ENV_FILE` points away from it), and dates in them are counted from today or fixed on both sides.

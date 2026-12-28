@@ -154,6 +154,22 @@ const ROUTES: Record<string, unknown> = {
       tip: "Use Discover for grocery stores, home improvement stores and department stores",
     },
   }),
+  "/api/milestones": env("milestones", {
+    reached: [],
+    next: [
+      {
+        kind: "net_worth",
+        id: "nw:60000",
+        title: "$60k net worth",
+        detail: "$9,700 to go, about March 2027 at the last 90 days' pace.",
+        date: null,
+        value: "60000.00",
+      },
+    ],
+    streaks: [],
+    new_count: 0,
+    today: "2026-12-28",
+  }),
   "/api/finance/networth": env("networth", {
     days: 90,
     series: [

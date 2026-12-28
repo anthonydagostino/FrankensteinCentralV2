@@ -1,4 +1,4 @@
-import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Wallet } from "lucide-react";
+import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Trophy, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { Link } from "react-router-dom";
@@ -17,6 +17,7 @@ import {
   useProbes,
   useSubway,
   useTasks,
+  useMilestones,
   useTraining,
   useTransit,
   useVault,
@@ -62,6 +63,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const benefits = useBenefitsSummary();
   const plans = usePlans();
   const tasks = useTasks();
+  const milestones = useMilestones();
   const containers = useContainers();
   const vault = useVault();
   const probes = useProbes();
@@ -123,6 +125,9 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const tasksRead = readEnvelope(tasks, { now });
 
   const coming = comingUp(fin, benefits.data?.data, trip);
+  const ms = milestones.data?.data;
+  const milestone = ms?.reached[0] ?? ms?.next[0] ?? null;
+  const milestoneRead = readEnvelope(milestones, { now, empty: !milestone });
 
   const tiles = [
     !hidden.has("finance") && (
@@ -311,6 +316,28 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
                     : `${trip.packLeft} thing${trip.packLeft === 1 ? "" : "s"} left to pack.`
               : `${trip.allDay ? "All day" : clock(trip.start)}${trip.location ? `, ${trip.location}` : ""}. Bookings and tasks live on the calendar.`
             : undefined
+        }
+      />
+    ),
+    !hidden.has("milestones") && (
+      <Tile
+        key="milestones"
+        title="Milestones"
+        area="money"
+        icon={Trophy}
+        state={milestoneRead.state}
+        problem={milestoneRead.problem || "Net worth needs Firefly, lifting needs Lock-In."}
+        updatedAt={milestoneRead.updatedAt}
+        now={now}
+        answer={milestone ? <Amounts text={milestone.title} /> : undefined}
+        context={
+          milestone ? (
+            <>
+              {milestone.new ? "Just crossed. " : ms?.reached[0] ? "" : "Next up. "}
+              <Amounts text={milestone.detail} />
+              {ms?.streaks[0] ? ` ${ms.streaks[0].title}.` : ""}
+            </>
+          ) : undefined
         }
       />
     ),

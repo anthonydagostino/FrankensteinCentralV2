@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { addDays, format, parseISO } from "date-fns";
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  MilestonesData,
+  Renewal,
+  RenewalInput,
+  RenewalsData,
   AttentionData,
   AuthStatus,
   BenefitsData,
@@ -43,6 +48,8 @@ import type {
   PublicConfig,
   RecurrenceRow,
   RecurringData,
+  RestockData,
+  RestockItem,
   SalaryData,
   SalaryEntry,
   SalaryInput,
@@ -202,6 +209,7 @@ export function useAddGoal() {
 export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
+export const useRestock = () => useEnvelope<RestockData>(["restock"], "/api/finance/restock", 5 * MIN);
 export const useCashback = () => useEnvelope<CashbackData>(["cashback"], "/api/cashback", 15 * MIN);
 export const useActivateCashback = () =>
   useSend<{ quarter: string; activated?: boolean }>("POST", "/api/cashback/activate", [["cashback"], ["attention"], ["brief"]]);
@@ -218,7 +226,10 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/renewals", 5 * MIN);
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
+export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
+export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
@@ -451,6 +462,64 @@ export function useBucketMutations() {
     onSettled,
   });
   return { toggle, add, remove };
+}
+
+/** One change to one restock, shown at once; the refetch brings the exact dates. */
+function useRestockChange<V extends { key: string }>(url: string, change: (item: RestockItem, variables: V, today: string) => RestockItem) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: V) => sendJson<{ ok: boolean }>(url, "POST", variables),
+    onMutate: (variables: V) =>
+      optimistic(qc, ["restock"], () =>
+        qc.setQueryData<Envelope<RestockData>>(["restock"], (old) =>
+          old?.data
+            ? { ...old, data: { ...old.data, items: old.data.items.map((i) => (i.key === variables.key ? change(i, variables, old.data!.today) : i)) } }
+            : old,
+        ),
+      ),
+    onError: undo,
+    onSettled: () => refresh(qc, [["restock"], ["attention"], ["brief"]]),
+  });
+}
+export const useRestockBought = () =>
+  useRestockChange<{ key: string; bought: boolean }>("/api/finance/restock/bought", (i, { bought }, today) =>
+    bought
+      ? {
+          ...i,
+          ticked: true,
+          status: "ok",
+          last_bought: today,
+          next_due: format(addDays(parseISO(today), i.interval_days), "yyyy-MM-dd"),
+          days_until: i.interval_days,
+        }
+      : { ...i, ticked: false },
+  );
+export const useRestockIgnore = () =>
+  useRestockChange<{ key: string; ignore: boolean }>("/api/finance/restock/ignore", (i, { ignore }) => ({ ...i, ignored: ignore }));
+
+/** Add, change, delete, or mark renewed a document or renewal. */
+export function useRenewalMutations() {
+  const qc = useQueryClient();
+  const onSettled = () => refresh(qc, [["renewals"], ["attention"], ["brief"]]);
+  const add = useMutation({ mutationFn: (body: RenewalInput) => sendJson<{ ok: boolean; item: Renewal }>("/api/renewals", "POST", body), onSettled });
+  const edit = useMutation({
+    mutationFn: ({ id, ...body }: Partial<RenewalInput> & { id: number }) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}`, "PATCH", body),
+    onSettled,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/renewals/${id}`, "DELETE"),
+    onMutate: (id) =>
+      optimistic(qc, ["renewals"], () =>
+        qc.setQueryData<Envelope<RenewalsData>>(["renewals"], (old) =>
+          old?.data ? { ...old, data: { ...old.data, items: old.data.items.filter((i) => i.id !== id) } } : old,
+        ),
+      ),
+    onError: undo,
+    onSettled,
+  });
+  const renew = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/renew`, "POST"), onSettled });
+  const reopen = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/reopen`, "POST"), onSettled });
+  return { add, edit, remove, renew, reopen };
 }
 
 /** Forgets the Oura or Withings sign-in. */

@@ -20,6 +20,9 @@ const data: OuraData = {
     factors: ["readiness 88", "slept 7h 12m"],
     session: "Legs A",
     trained_today: false,
+    load: { days_in_a_row: 2, sessions_7d: 4, planned: 6, tonnage_weeks: [40000, 42000, 47000], rising: true },
+    hrv_trend: { week: 44, last_week: 49, change_pct: -10 },
+    deload_due: true,
   },
   health: { status: "clear", signals: [], advice: null },
   sleep: {
@@ -140,6 +143,9 @@ describe("OuraWidget", () => {
     expect(screen.getAllByText(/Legs A/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Last synced night/)).toBeNull();
     expect(screen.getByText("Lift today: Legs A")).toBeTruthy();
+    expect(
+      screen.getByText("Load: 2 days in a row · 4 sessions in 7 days, 6 planned · load up three weeks · HRV 44 vs 49 last week · deload due"),
+    ).toBeTruthy();
     expect(screen.getByText("All clear")).toBeTruthy();
   });
   it("says so when Oura has no nights yet instead of showing dashes", () => {
