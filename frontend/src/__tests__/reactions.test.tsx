@@ -81,6 +81,7 @@ describe("Dashboard follows the mode's row", () => {
           "subway",
           "finance",
           "recurring",
+          "restock",
           "cards",
           "benefits",
           "salary",
@@ -91,12 +92,14 @@ describe("Dashboard follows the mode's row", () => {
           "globe",
           "plex",
           "bucket",
+          "renewals",
           "tasks",
           "containers",
           "vault",
           "health",
           "homelab",
           "smarthome",
+          "milestones",
         ],
       }),
     );
@@ -117,7 +120,7 @@ describe("sectionVisible", () => {
   it("keeps a section while any of its tiles is left and shows everything before the mode loads", () => {
     expect(sectionVisible("money", undefined)).toBe(true);
     expect(sectionVisible("money", reaction({ hidden: ["finance", "recurring", "cards"] }))).toBe(true);
-    expect(sectionVisible("money", reaction({ hidden: ["finance", "recurring", "cards", "benefits", "salary"] }))).toBe(false);
+    expect(sectionVisible("money", reaction({ hidden: ["finance", "recurring", "restock", "cards", "benefits", "salary"] }))).toBe(false);
     expect(sectionVisible("today", reaction({ hidden: ["brief", "calendar", "weather", "subway"] }))).toBe(true); // the strip remains
   });
 });

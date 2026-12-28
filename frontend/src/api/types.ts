@@ -389,6 +389,25 @@ export interface NetWorthPoint {
   assets: string;
   liabilities: string;
 }
+export interface Milestone {
+  kind: "net_worth" | "lifting" | "pots";
+  id: string;
+  title: string;
+  detail: string;
+  /** The day it was crossed (reached), the day the pace gets there (next), or null. */
+  date: string | null;
+  value?: number | string;
+  to_go?: number | string;
+  /** Reached in the last week and not yet seen: one small celebration. */
+  new?: boolean;
+}
+export interface MilestonesData {
+  reached: Milestone[];
+  next: Milestone[];
+  streaks: Milestone[];
+  new_count: number;
+  today: string;
+}
 /** Net worth per day: today's balances walked back through the transactions, plus the daily snapshots the box keeps. */
 export interface NetWorthData {
   days: number;
@@ -694,6 +713,14 @@ export interface OuraWorkout {
   intensity: "easy" | "moderate" | "hard" | null;
   source: string | null;
 }
+export interface TrainingLoad {
+  days_in_a_row: number;
+  sessions_7d: number;
+  planned: number;
+  /** Tonnage (weight times reps) of the last three seven-day windows, newest last. */
+  tonnage_weeks: number[];
+  rising: boolean;
+}
 export interface OuraVerdict {
   verdict: "go" | "light" | "rest" | "unknown";
   title: string;
@@ -701,6 +728,10 @@ export interface OuraVerdict {
   factors: string[];
   session: string | null;
   trained_today: boolean;
+  /** The last weeks of lifting from Lock-In's export; null without it. */
+  load?: TrainingLoad | null;
+  hrv_trend?: { week: number; last_week: number; change_pct: number } | null;
+  deload_due?: boolean;
 }
 export interface OuraHealth {
   status: "clear" | "watch" | "alert" | "stale" | "unknown";
@@ -880,6 +911,32 @@ export interface TasksData {
 }
 
 // ---- bucket list
+export type RenewalStatus = "ok" | "soon" | "urgent" | "overdue" | "done";
+export interface RenewalInput {
+  name: string;
+  /** YYYY-MM-DD, a day in New York. */
+  due: string;
+  /** 0 means once. */
+  every_months: number;
+  note: string;
+  url?: string | null;
+  /** A placeholder date: the card says so and the attention strip stays quiet until it is set. */
+  unsure: boolean;
+}
+export interface Renewal extends RenewalInput {
+  id: number;
+  key: string | null;
+  done: boolean;
+  renewed_at: string | null;
+  days_until: number;
+  status: RenewalStatus;
+}
+export interface RenewalsData {
+  /** Soonest first, done ones last. */
+  items: Renewal[];
+  counts: { overdue: number; urgent: number; soon: number; unsure: number };
+  today: string;
+}
 export interface BucketItem {
   id: number;
   title: string;
@@ -1269,6 +1326,31 @@ export interface RecurringItem {
   passthrough: boolean;
   ignored: boolean;
   url: string | null;
+}
+export interface RestockItem {
+  key: string;
+  name: string;
+  merchant: string | null;
+  category: string | null;
+  interval_days: number;
+  interval_words: string;
+  steady: boolean;
+  occurrences: number;
+  last_bought: string;
+  /** The last purchase is a tick on the card, not a Firefly row yet. */
+  ticked: boolean;
+  next_due: string;
+  days_until: number;
+  amount: string;
+  amount_avg: string;
+  status: "ok" | "due" | "overdue";
+  ignored: boolean;
+  url: string | null;
+}
+export interface RestockData {
+  items: RestockItem[];
+  totals: { count: number; due_count: number; overdue_count: number; ignored_count: number };
+  today: string;
 }
 export interface RecurringData {
   items: RecurringItem[];

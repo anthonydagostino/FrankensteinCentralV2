@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  MilestonesData,
+  Renewal,
+  RenewalInput,
+  RenewalsData,
   AttentionData,
   AuthStatus,
   BenefitsData,
@@ -43,6 +47,7 @@ import type {
   PublicConfig,
   RecurrenceRow,
   RecurringData,
+  RestockData,
   SalaryData,
   SalaryEntry,
   SalaryInput,
@@ -178,6 +183,7 @@ export const useAddGoal = () =>
 export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
+export const useRestock = () => useEnvelope<RestockData>(["restock"], "/api/finance/restock", 5 * MIN);
 export const useCashback = () => useEnvelope<CashbackData>(["cashback"], "/api/cashback", 15 * MIN);
 export const useActivateCashback = () =>
   useSend<{ quarter: string; activated?: boolean }>("POST", "/api/cashback/activate", [["cashback"], ["attention"], ["brief"]]);
@@ -194,7 +200,10 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/renewals", 5 * MIN);
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
+export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
+export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
@@ -303,6 +312,8 @@ export const useSaveFitnessSettings = () => useSend<Partial<FitnessSettings>, Fi
 export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT", "/api/fitness/muscle-map", FITNESS_KEYS);
 export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
 export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
+export const useRestockBought = () => useSend<{ key: string; bought: boolean }>("POST", "/api/finance/restock/bought", [["restock"], ["attention"], ["brief"]]);
+export const useRestockIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/restock/ignore", [["restock"], ["attention"]]);
 /** "Got it": hide one attention chip until it says something new. The brief reads the same list, so it refetches too. */
 export const useDismissAttention = () => useSend<{ id: string; location?: string }>("POST", "/api/attention/dismiss", [["attention"], ["brief"]]);
 export const useRestoreAttention = () => useSend("POST", "/api/attention/restore", [["attention"], ["brief"]]);
@@ -424,6 +435,21 @@ export function useBucketMutations() {
     onSettled,
   });
   return { toggle, add, remove };
+}
+
+/** Add, change, delete, or mark renewed a document or renewal. */
+export function useRenewalMutations() {
+  const qc = useQueryClient();
+  const onSettled = () => refresh(qc, [["renewals"], ["attention"], ["brief"]]);
+  const add = useMutation({ mutationFn: (body: RenewalInput) => sendJson<{ ok: boolean; item: Renewal }>("/api/renewals", "POST", body), onSettled });
+  const edit = useMutation({
+    mutationFn: ({ id, ...body }: Partial<RenewalInput> & { id: number }) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}`, "PATCH", body),
+    onSettled,
+  });
+  const remove = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/renewals/${id}`, "DELETE"), onSettled });
+  const renew = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/renew`, "POST"), onSettled });
+  const reopen = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/reopen`, "POST"), onSettled });
+  return { add, edit, remove, renew, reopen };
 }
 
 /** Forgets the Oura or Withings sign-in. */

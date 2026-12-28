@@ -15,6 +15,7 @@ import type {
 } from "../../api/types";
 import { daysWords, dollars, sentence } from "./words";
 import { TZ } from "../../lib/format";
+import { loadWords } from "../../lib/oura";
 import type { DayItem, Sky } from "./dayline";
 
 const FLIGHT_WORDS = /\b(flight|fly|flying|airport|jfk|lga|ewr|boarding)\b/i;
@@ -124,6 +125,8 @@ export interface WorkoutGlance {
   answer: string;
   reason: string | null;
   verdict: "go" | "light" | "rest" | "unknown";
+  /** The last weeks of lifting in one line, when Lock-In's export is there. */
+  load: string | null;
   week: { date: string; label: string; done: boolean; today: boolean; future: boolean }[] | null;
   streak: number | null;
   atRisk: boolean;
@@ -141,6 +144,7 @@ export function workoutGlance(training: TrainingData | null | undefined, oura: O
   return {
     answer,
     reason: v?.reason ? firstSentence(v.reason) : null,
+    load: loadWords(v),
     verdict: v?.verdict ?? "unknown",
     week: training?.week ?? null,
     streak: training?.day_streak?.days ?? null,

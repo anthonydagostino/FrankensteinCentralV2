@@ -324,6 +324,26 @@ One line per choice the spec left open, in the order they were made.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
 
+## Running low: the restock predictor (2.52.0)
+- `services/restock.py` learns what Anthony buys again and again from Firefly withdrawals: a merchant bought at least three times at a steady gap (the median absolute deviation of the gaps within half the median gap, and the gap between 10 and 150 days) is a restock, and the next due date is the last purchase plus the median gap. Subscriptions (what the recurring detector already claims) and excluded categories (dining, groceries, gas, shopping, clothing and so on, `restock.exclude_match`) never count. `restock.labels` maps a pattern on the merchant to the name he calls the thing ("gnc" to "Creatine and protein").
+- The card ("Running low", under Recurring charges in classic and in the Money page's island in the new interface) lists each thing with its rhythm, last purchase and due date. A tick says "bought it today" and counts as the purchase until Firefly shows the real row; the eye hides something that is not a restock. A thing due within a week, or past due, becomes an attention chip (at most two, the most overdue first); a thing overdue by two intervals is dropped as no longer bought.
+- The mock fixture gains four rhythms (GNC, 1-800 Contacts, Harry's, CVS); contacts land in the recurring detector as a quarterly charge, which is right for a thing bought on a fixed schedule.
+
+## The lift verdict knows the load (2.53.0)
+- `training_verdict` reads Lock-In's export as well as the night: session days in a row (the third makes the day a light one), sessions in the last seven days against the plan (over it is light), and the tonnage of the last three seven-day windows. Three rising windows (the last at least 15 percent over the first) with this week's HRV average 8 percent or more under last week's is a deload week: the verdict says so first, and the attention strip gets a "Take a deload week" chip unless Lock-In's phase is already a deload. The day is Lock-In's own `today`, so the rule stays a pure function.
+- A light day now says what to do with the session ("do Legs A at 80 percent, or move it to tomorrow"). The Oura card carries a load line (days in a row, the week against the plan, HRV this week against last), and the Workout tile uses it as its context.
+
+## Documents and renewals (2.54.0)
+- A `renewals` table, seeded once per key from `config/dashboard.yaml` like the trips (a deleted seed stays deleted), kept on the card after that: name, due day, how often it comes back in months (0 is once), a note, a link. "Renewed" moves a repeating one on by a period, and as many more as it takes to land in the future; a one-off is finished and can be reopened.
+- The seeded dates are placeholders marked `unsure`: the card says so and the attention strip says nothing about them until the real date is set (setting a date by hand clears the flag). Sixty days out is a note, thirty days or overdue a warning, at most three, soonest first. The seeds hold no real dates or numbers.
+- One card for both interfaces: the classic life section's right column under the bucket list, and an island on the new Life page.
+
+## Milestones (2.55.0)
+- `services/milestones.py` reads three things that are already there and calls nothing: the 90-day net worth history (round numbers 5k apart under 50k, 10k under 250k, 25k under a million, then 100k: any crossed in the last week, and the next with the day the last 90 days' pace reaches it, or "no date yet" when net worth fell), Lock-In's export (session counts at 10, 25, 50, 100 and so on, and weeks in a row at four or more lifts, this week counted only once it has four), and the pot months marked as moved (months in a row per pot, the longest two).
+- A milestone crossed in the last week is `new` until "Nice" is pressed; the seen ids live in the settings table (`milestones_seen`, the newest 200 kept). Nothing is pushed or put in the attention strip: a milestone is a glow on the card, not a chip.
+- A card in the classic today column under the subway card, and a tile on the new Home page; both hidden with the other today tiles in SICK mode.
+
+
 ## The city (2.56.0)
 - A block is a street between two corners, from Overture Maps' OpenStreetMap streets: 82,214 of them, without highways, bridges, tunnels, driveways and park paths. The two sides of a divided avenue are one block. Airports, cemeteries and Rikers Island are left out, so every block counted can be walked.
 - Neighborhoods are the city's own 2020 Neighborhood Tabulation Areas. OpenStreetMap has only a few neighborhood outlines and its names miss some well known ones.

@@ -13,6 +13,8 @@ from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
 from .plans import PACK_WINDOW_DAYS
+from .renewals import chips as renewal_chips
+from .restock import chip_words, due_items
 from .scale import scale_insights
 from .tasks import reminder
 
@@ -65,6 +67,8 @@ def build_attention(
     cashback: dict[str, Any] | None = None,
     trip: dict[str, Any] | None = None,
     tasks: list[dict[str, Any]] | None = None,
+    restock: dict[str, Any] | None = None,
+    renewals: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
@@ -241,6 +245,15 @@ def build_attention(
         if (lockin.get("phase") or {}).get("deload"):
             items.append(_item("info", "dumbbell", "Deload week", "Half the sets, stop 4 reps short of failure", link, "lockin"))
 
+    # Documents and renewals: the passport, the lease, the insurance. Sixty days out is a note, thirty a warning.
+    items.extend(_item(c["severity"], "calendar-clock", c["title"], c["detail"], "/life", "renewals") for c in renewal_chips(renewals))
+
+    # Restock: something bought on a rhythm is about due, or past it. The chip names the thing and when; the tick is on
+    # the card. At most two, the most overdue first, so a shelf of toiletries does not crowd the strip.
+    for item in sorted(due_items(restock), key=lambda i: i["days_until"])[:2]:
+        title, detail = chip_words(item)
+        items.append(_item("info", "shopping-basket", title, detail, "/money", "restock"))
+
     # Recurring charges: a price increase is the one thing worth interrupting for
     if recurring:
         bumps = [r for r in recurring.get("items") or [] if r.get("price_increase") and not r.get("ignored") and r.get("status") == "active"]
@@ -290,6 +303,19 @@ def build_attention(
         verdict = training_verdict(oura, cache.data("lockin"))
         if verdict["verdict"] == "rest" and not verdict["trained_today"]:
             items.append(_item("info", "moon", "Rest day: " + ", ".join(verdict["factors"][:3]), "Oura says under-recovered", None, "oura", None))
+        if verdict.get("deload_due"):
+            trend = verdict.get("hrv_trend") or {}
+            items.append(
+                _item(
+                    "info",
+                    "dumbbell",
+                    "Take a deload week",
+                    f"Three weeks of rising load and HRV down to {trend.get('week')} from {trend.get('last_week')}. Half the sets, stop 4 reps short.",
+                    None,
+                    "lockin",
+                    None,
+                )
+            )
         health = health_signals(oura)
         if health["status"] == "alert":
             items.append(
