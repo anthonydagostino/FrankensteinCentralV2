@@ -110,6 +110,7 @@ beforeEach(() => {
   fail = false;
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (url.endsWith("/api/character")) return json(envelope("character", sheet));
     if (!init?.method || init.method === "GET") return json(envelope("weekly", served));
     sent.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });
     if (init.method === "PUT" && !fail)
@@ -161,6 +162,9 @@ describe("the character sheet", () => {
     expect(sent.filter((s) => s.method === "PUT")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: /^Sweatband/ }));
     await waitFor(() => expect(sent.find((s) => s.method === "PUT")).toMatchObject({ url: "/api/character/gear", body: { slot: "head", item: "headband" } }));
+    // the fresh sheet that follows is drawn too
+    await waitFor(() => expect(qc.isFetching() + qc.isMutating()).toBe(0));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Level 12");
   });
   it("tells what is new since the last visit, and nothing the first time", () => {
     expect(sinceSeen(null, sheet)).toBeNull();
