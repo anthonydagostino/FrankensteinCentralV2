@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read # to see whether the last audit is still open
 
 env:
   AUDIT_LABEL: claude-audit
@@ -24,6 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
+      - name: Stop before the paid run when its result could not be pushed
+        env:
+          HAS_TOKEN: ${{ secrets.AUDIT_PUSH_TOKEN != '' }}
+        run: '[ "$HAS_TOKEN" = true ] || { echo "::error::AUDIT_PUSH_TOKEN is not set"; exit 1; }'
+
       - name: Skip while a previous audit pull request is still open
         id: open
         env:
@@ -56,7 +62,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - if: steps.open.outputs.count == '0'
         run: |
-          (cd backend && uv sync --frozen)
+          (cd backend && uv sync --locked)
           (cd frontend && npm ci)
 
       - name: Create the audit branch
@@ -97,6 +103,8 @@ jobs:
           STRUCTURED: ${{ steps.claude.outputs.structured_output }}
           CLAUDE_RESULT: ${{ steps.claude.outcome }}
         run: |
+          # the audit could write files, so nothing it may have left in .git runs while the token is here
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c credential.helper= "$@"; }
           if [ -n "$(git status --porcelain)" ]; then
             git add -A && git commit -qm "Audit: changes left uncommitted by the run"
           fi
@@ -109,7 +117,7 @@ jobs:
           report=$(printf '%s' "$STRUCTURED" | jq -r '.report // empty' 2>/dev/null || true)
           [ -n "$report" ] || report="The audit step ended with status: $CLAUDE_RESULT and returned no report. See the workflow run log."
           {
-            printf '%s\n\n' "$report"
+            printf '%s\n\n' "${report:0:60000}" # GitHub refuses a body over 65,536 characters
             echo "---"
             echo "Opened by the Claude audit workflow, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > body.md

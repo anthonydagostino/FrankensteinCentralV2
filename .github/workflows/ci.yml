@@ -43,7 +43,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      - run: uv sync --frozen
+      - run: uv sync --locked
       - name: ${{ matrix.check }}
         run: |
           case "${{ matrix.check }}" in
@@ -189,12 +189,13 @@ jobs:
         if: env.CLAUDE_ENABLED == 'true' && steps.scope.outputs.code == 'true'
         continue-on-error: true
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]") | .id' \
-            | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/pulls/comments/{}"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("claude-diff-review"))) | .id' \
-            | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/{}"
+          # the whole list before the first delete: deleting while paging moves comments onto pages already read
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .id')
+          printf '%s' "$ids" | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/pulls/comments/{}"
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("claude-diff-review"))) | .id')
+          printf '%s' "$ids" | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/{}"
       - if: env.CLAUDE_ENABLED == 'true' && steps.scope.outputs.code == 'true'
         continue-on-error: true
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1.0.271
