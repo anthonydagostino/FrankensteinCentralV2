@@ -101,7 +101,19 @@ export function saveChat(messages: ChatMessage[]): void {
   }
 }
 
-/** The messages sent to the model: failed empty replies are left out, and the history ends with the user's turn. */
+/** What the backend takes in one request (backend/app/routes/llm.py). */
+const MAX_MESSAGES = 100;
+const MAX_CHARS = 20_000;
+
+/**
+ * The messages sent to the model: failed empty replies are left out, and the history ends with the user's turn. A long
+ * chat keeps its newest messages, from a user's turn on; an old message that is too long is cut. The new one is sent
+ * whole, so the page can say when that is too long rather than drop its end in silence.
+ */
 export function historyForModel(messages: ChatMessage[]): ChatMessage[] {
-  return messages.filter((m) => m.role === "user" || m.content.trim() !== "");
+  const kept = messages.filter((m) => m.role === "user" || m.content.trim() !== "").slice(-MAX_MESSAGES);
+  const from = kept.findIndex((m) => m.role === "user");
+  return kept
+    .slice(Math.max(from, 0))
+    .map((m, i, all) => (i < all.length - 1 && m.content.length > MAX_CHARS ? { ...m, content: m.content.slice(0, MAX_CHARS) } : m));
 }

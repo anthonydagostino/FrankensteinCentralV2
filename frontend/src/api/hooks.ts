@@ -78,7 +78,22 @@ const MIN = 60_000;
 type Keys = readonly QueryKey[];
 
 /** Query keys of every view derived from the Firefly cache; refreshed together after a sync or override. */
-const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["goals"], ["paycheck"], ["attention"]];
+const FIREFLY_KEYS: Keys = [
+  ["finance"],
+  ["transactions"],
+  ["cards"],
+  ["benefits"],
+  ["unclassified"],
+  ["recurring"],
+  ["goals"],
+  ["paycheck"],
+  ["attention"],
+  ["recurrences"],
+  ["networth"],
+  ["cashback"],
+  ["year"],
+  ["brief"],
+];
 /** Query keys refreshed after a fitness settings or muscle map change. */
 const FITNESS_KEYS: Keys = [["fitness"], ["fitness-settings"], ["muscle-map"]];
 
@@ -96,6 +111,8 @@ function useSend<V = void, R = { ok: boolean }>(method: "POST" | "PUT" | "DELETE
   });
 }
 
+/** After a change in Firefly the backend reads it again by itself; asked at once, it would still answer with the old list. */
+const FIREFLY_REREAD = 10_000;
 const WARMUP_INTERVAL = 5_000;
 
 /** Right after the backend starts, a module answers with an error envelope and no fetched_at until its first refresh lands. */
@@ -115,7 +132,13 @@ function useEnvelope<T>(key: unknown[], url: string, interval: number, enabled =
 const withLocation = (path: string, location?: string) => (location ? `${path}?location=${encodeURIComponent(location)}` : path);
 
 export const useMe = (options: { refetchInterval?: number } = {}) =>
-  useQuery<Me>({ queryKey: ["me"], queryFn: () => getJson<Me>("/api/auth/me"), staleTime: 30_000, retry: 2, refetchInterval: options.refetchInterval });
+  useQuery<Me>({
+    queryKey: ["me"],
+    queryFn: () => getJson<Me>("/api/auth/me"),
+    staleTime: 30_000,
+    retry: 2,
+    refetchInterval: (query) => (query.state.status === "error" ? WARMUP_INTERVAL : (options.refetchInterval ?? false)),
+  });
 export const usePublicConfig = (enabled = true) =>
   useQuery<PublicConfig>({
     queryKey: ["config"],
@@ -144,10 +167,14 @@ export function useRecurrenceActive() {
   return useMutation({
     mutationFn: (v: { id: string; active: boolean }) =>
       sendJson<{ ok: boolean; id: string; active: boolean }>(`/api/finance/recurrences/${v.id}`, "POST", { active: v.active }),
-    onSuccess: () => refresh(qc, [["recurrences"]]),
+    onSuccess: ({ id, active }) => {
+      qc.setQueryData<Envelope<{ recurrences: RecurrenceRow[] }>>(["recurrences"], (old) =>
+        old?.data ? { ...old, data: { recurrences: old.data.recurrences.map((r) => (r.id === id ? { ...r, active } : r)) } } : old,
+      );
+      setTimeout(() => refresh(qc, [["recurrences"]]), FIREFLY_REREAD);
+    },
   });
 }
-/** Mark a purchase as paid from savings (account_id), or clear the mark (null). Every money view reads the marks. */
 export const useGoals = () => useEnvelope<GoalsData>(["goals"], "/api/finance/goals", 5 * MIN);
 export const usePaycheck = () => useEnvelope<PaycheckData>(["paycheck"], "/api/finance/paycheck", 5 * MIN);
 /** The year card; without a year, this one. Last year can be asked for during the first two weeks of January. */
@@ -158,10 +185,20 @@ export const useMovePot = () =>
   useSend<{ name: string; month: string; moved: boolean; amount?: string }>("POST", "/api/finance/paycheck/pot", [["paycheck"], ["year"]]);
 export const useResetPaycheck = () =>
   useSend<void, { ok: boolean; plan: PaycheckPlan; saved: boolean }>("DELETE", "/api/finance/paycheck", [["paycheck"], ["year"]]);
-export const useAddGoal = () =>
-  useSend<{ name: string; target: string; account_id: string; target_date: string | null }, { ok: boolean; goal: GoalRow }>("POST", "/api/finance/goals", [
-    ["goals"],
-  ]);
+export function useAddGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (goal: { name: string; target: string; account_id: string; target_date: string | null }) =>
+      sendJson<{ ok: boolean; goal: GoalRow }>("/api/finance/goals", "POST", goal),
+    onSuccess: ({ goal }) => {
+      qc.setQueryData<Envelope<GoalsData>>(["goals"], (old) =>
+        old?.data && goal ? { ...old, data: { ...old.data, goals: [...old.data.goals.filter((g) => g.id !== goal.id), goal] } } : old,
+      );
+      setTimeout(() => refresh(qc, [["goals"]]), FIREFLY_REREAD);
+    },
+  });
+}
+/** Mark a purchase as paid from savings (account_id), or clear the mark (null). Every money view reads the marks. */
 export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
@@ -266,7 +303,8 @@ export const useManualUsage = () =>
 export const useSaveFitnessSettings = () => useSend<Partial<FitnessSettings>, FitnessSettings>("PUT", "/api/fitness/settings", FITNESS_KEYS);
 export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT", "/api/fitness/muscle-map", FITNESS_KEYS);
 export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
-export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
+export const useRecurringIgnore = () =>
+  useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"], ["brief"]]);
 /** "Got it": hide one attention chip until it says something new. The brief reads the same list, so it refetches too. */
 export const useDismissAttention = () => useSend<{ id: string; location?: string }>("POST", "/api/attention/dismiss", [["attention"], ["brief"]]);
 export const useRestoreAttention = () => useSend("POST", "/api/attention/restore", [["attention"], ["brief"]]);
@@ -328,8 +366,28 @@ export function useLogin() {
 
 export function useLogout() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: () => sendJson<{ ok: boolean }>("/api/auth/logout", "POST"), onSuccess: () => qc.clear() });
+  return useMutation({
+    mutationFn: () => sendJson<{ ok: boolean }>("/api/auth/logout", "POST"),
+    onSuccess: () => {
+      // the page listens to "me": telling it brings the login page up, and nothing private stays in memory behind it
+      qc.setQueryData<Me>(["me"], (old) => (old ? { ...old, authenticated: false } : old));
+      qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+    },
+  });
 }
+
+/**
+ * Shows a change before the server has it. `flip` runs at once, and again after a read already on its way is canceled:
+ * that read left before the change and would put the old rows back. `undo` is for a request that failed.
+ */
+async function optimistic(qc: QueryClient, queryKey: QueryKey, flip: () => void) {
+  const before = qc.getQueryData(queryKey);
+  flip();
+  await qc.cancelQueries({ queryKey });
+  flip();
+  return { undo: () => void (before !== undefined && qc.setQueryData(queryKey, before)) };
+}
+const undo = (_error: Error, _variables: unknown, context: { undo: () => void } | undefined) => context?.undo();
 
 /** Edits the cached rows of a list module in place, so a change shows at once (Doherty); `count` updates its totals. */
 function patchRows<T extends { id: number }>(qc: QueryClient, module: string, field: string, count: (rows: T[]) => object, fn: (rows: T[]) => T[]) {
@@ -347,7 +405,8 @@ export function useTaskMutations() {
   const onSettled = () => refresh(qc, [["tasks"], ["attention"], ["brief"]]);
   const move = useMutation({
     mutationFn: ({ id, status }: { id: number; status: TaskStatus }) => sendJson<{ ok: boolean; task: Task }>(`/api/tasks/${id}`, "PATCH", { status }),
-    onMutate: ({ id, status }) => patch((tasks) => tasks.map((t) => (t.id === id ? moved(t, status) : t))),
+    onMutate: ({ id, status }) => optimistic(qc, ["tasks"], () => patch((tasks) => tasks.map((t) => (t.id === id ? moved(t, status) : t)))),
+    onError: undo,
     onSettled,
   });
   const add = useMutation({
@@ -361,7 +420,8 @@ export function useTaskMutations() {
   });
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/tasks/${id}`, "DELETE"),
-    onMutate: (id) => patch((tasks) => tasks.filter((t) => t.id !== id)),
+    onMutate: (id) => optimistic(qc, ["tasks"], () => patch((tasks) => tasks.filter((t) => t.id !== id))),
+    onError: undo,
     onSettled,
   });
   return { move, add, edit, remove };
@@ -375,7 +435,9 @@ export function useBucketMutations() {
   const onSettled = () => refresh(qc, [["bucket"]]);
   const toggle = useMutation({
     mutationFn: ({ id, done }: { id: number; done: boolean }) => sendJson<{ ok: boolean; item: BucketItem }>(`/api/bucket/${id}`, "PATCH", { done }),
-    onMutate: ({ id, done }) => patch((items) => items.map((i) => (i.id === id ? { ...i, done, done_at: done ? new Date().toISOString() : null } : i))),
+    onMutate: ({ id, done }) =>
+      optimistic(qc, ["bucket"], () => patch((items) => items.map((i) => (i.id === id ? { ...i, done, done_at: done ? new Date().toISOString() : null } : i)))),
+    onError: undo,
     onSettled,
   });
   const add = useMutation({
@@ -384,7 +446,8 @@ export function useBucketMutations() {
   });
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/bucket/${id}`, "DELETE"),
-    onMutate: (id) => patch((items) => items.filter((i) => i.id !== id)),
+    onMutate: (id) => optimistic(qc, ["bucket"], () => patch((items) => items.filter((i) => i.id !== id))),
+    onError: undo,
     onSettled,
   });
   return { toggle, add, remove };
@@ -393,7 +456,6 @@ export function useBucketMutations() {
 /** Forgets the Oura or Withings sign-in. */
 export const useDisconnect = (provider: Provider) => useSend("POST", `/api/${provider}/auth/disconnect`, [[`${provider}-auth`], [provider], ["status"]]);
 
-/** Add, edit or delete a visited place. */
 /** Add, edit or delete a salary entry. */
 export function useSalaryMutations() {
   const qc = useQueryClient();
@@ -409,9 +471,15 @@ export function useSalaryMutations() {
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/salary/${id}`, "DELETE"),
     onMutate: (id) =>
-      qc.setQueryData<Envelope<SalaryData>>(["salary"], (old) =>
-        old?.data ? { ...old, data: { ...old.data, entries: old.data.entries.filter((e) => e.id !== id) } } : old,
+      optimistic(
+        qc,
+        ["salary"],
+        () =>
+          void qc.setQueryData<Envelope<SalaryData>>(["salary"], (old) =>
+            old?.data ? { ...old, data: { ...old.data, entries: old.data.entries.filter((e) => e.id !== id) } } : old,
+          ),
       ),
+    onError: undo,
     onSettled,
   });
   return { add, update, remove };
@@ -437,7 +505,8 @@ export function usePlanMutations() {
   const remove = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/plans/${id}`, "DELETE"), onSettled });
   const setPacked = useMutation({
     mutationFn: ({ id, packed }: { id: number; packed: boolean }) => sendJson<{ ok: boolean; item: TripItem }>(`/api/plans/items/${id}`, "PATCH", { packed }),
-    onMutate: ({ id, packed }) => patchItem(id, packed),
+    onMutate: ({ id, packed }) => optimistic(qc, ["plans"], () => void patchItem(id, packed)),
+    onError: undo,
     onSettled: () => refresh(qc, [["plans"], ["attention"], ["brief"]]),
   });
   const addItem = useMutation({
@@ -452,6 +521,7 @@ export function usePlanMutations() {
   return { add, update, remove, setPacked, addItem, removeItem };
 }
 
+/** Add, edit or delete a visited place. */
 export function useTripMutations() {
   const qc = useQueryClient();
   const patch = (fn: (visits: Visit[]) => Visit[]) =>
@@ -468,7 +538,8 @@ export function useTripMutations() {
   });
   const remove = useMutation({
     mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/trips/${id}`, "DELETE"),
-    onMutate: (id) => patch((visits) => visits.filter((v) => v.id !== id)),
+    onMutate: (id) => optimistic(qc, ["trips"], () => patch((visits) => visits.filter((v) => v.id !== id))),
+    onError: undo,
     onSettled,
   });
   return { add, update, remove };

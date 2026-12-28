@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { downloadSvgAsPng } from "./homelab";
-import type { PointerEvent, WheelEvent } from "react";
+import type { PointerEvent } from "react";
 
 export interface ViewBox {
   x: number;
@@ -21,9 +21,6 @@ export function usePanZoom(base: { w: number; h: number }) {
   const last = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(0);
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const attach = useCallback((el: SVGSVGElement | null) => {
-    svgRef.current = el;
-  }, []);
   const scale = base.w / vb.w;
 
   const clamp = useCallback(
@@ -37,36 +34,50 @@ export function usePanZoom(base: { w: number; h: number }) {
     [base.w, base.h],
   );
 
-  /** Zoom by a factor around a point given in SVG units. */
+  /** Where the drawing really is: full screen leaves bars beside it, and those are part of the element. */
+  const drawn = useCallback(
+    (el: SVGSVGElement) => {
+      const r = el.getBoundingClientRect();
+      const k = Math.min(r.width / base.w, r.height / base.h);
+      const [width, height] = [base.w * k, base.h * k];
+      return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
+    },
+    [base.w, base.h],
+  );
+
+  /** Zoom by a factor around a point given as shares of the visible part (the middle by default). */
   const zoomAt = useCallback(
-    (factor: number, at?: { x: number; y: number }) => {
+    (factor: number, fx = 0.5, fy = 0.5) => {
       setVb((cur) => {
         const w = cur.w / factor;
         const h = cur.h / factor;
-        const cx = at?.x ?? cur.x + cur.w / 2;
-        const cy = at?.y ?? cur.y + cur.h / 2;
+        const cx = cur.x + fx * cur.w;
+        const cy = cur.y + fy * cur.h;
         return clamp({ x: cx - (cx - cur.x) / factor, y: cy - (cy - cur.y) / factor, w, h });
       });
     },
     [clamp],
   );
 
-  /** Client pixels to SVG units through the current viewBox. */
-  const toSvg = useCallback(
-    (clientX: number, clientY: number) => {
+  // attached by hand: React listens for the wheel passively, and then the browser zooms the whole page as well
+  const onWheel = useCallback(
+    (e: WheelEvent) => {
       const el = svgRef.current;
-      if (!el) return { x: 0, y: 0 };
-      const r = el.getBoundingClientRect();
-      return { x: vb.x + ((clientX - r.left) / r.width) * vb.w, y: vb.y + ((clientY - r.top) / r.height) * vb.h };
+      if (!el || (!e.ctrlKey && !e.metaKey)) return;
+      e.preventDefault();
+      const r = drawn(el);
+      zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
     },
-    [vb],
+    [drawn, zoomAt],
   );
-
-  const onWheel = (e: WheelEvent<SVGSVGElement>) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, toSvg(e.clientX, e.clientY));
-  };
+  const attach = useCallback(
+    (el: SVGSVGElement | null) => {
+      svgRef.current?.removeEventListener("wheel", onWheel);
+      svgRef.current = el;
+      el?.addEventListener("wheel", onWheel, { passive: false });
+    },
+    [onWheel],
+  );
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -84,7 +95,7 @@ export function usePanZoom(base: { w: number; h: number }) {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const el = svgRef.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
+    const r = drawn(el);
     if (pointers.current.size === 2 && pinch.current) {
       const [a, b] = [...pointers.current.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,7 +117,8 @@ export function usePanZoom(base: { w: number; h: number }) {
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
-    if (pointers.current.size === 0) last.current = null;
+    // one finger left after a pinch: the drag goes on from where that finger is, not from where the first one began
+    last.current = pointers.current.size === 1 ? [...pointers.current.values()][0] : null;
   };
   const reset = () => setVb({ x: 0, y: 0, w: base.w, h: base.h });
   const download = (filename: string) => {
@@ -122,7 +134,7 @@ export function usePanZoom(base: { w: number; h: number }) {
     zoomOut: () => zoomAt(1 / 1.5),
     reset,
     dragged: () => moved.current > 4,
-    handlers: { onWheel, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onPointerLeave: onPointerUp },
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onPointerLeave: onPointerUp },
     cursor: scale > 1 ? "grab" : "default",
   };
 }

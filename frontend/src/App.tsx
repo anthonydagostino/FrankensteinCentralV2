@@ -94,13 +94,23 @@ function Shell() {
   const persist = useCallback((value: boolean) => {
     sendJson("/api/settings", "POST", { values: { privacy_blur: String(value) } }).catch(() => {});
   }, []);
-  if (me.isLoading) return <div className="p-8 text-ink-400">Loading</div>;
-  if (!me.data?.authenticated) return <LoginPage passwordConfigured={me.data?.password_configured} />;
+  if (me.isLoading && me.errorUpdateCount === 0) return <div className="p-8 text-ink-400">Loading</div>;
+  // no answer is not "signed out": during a deploy the login page would ask for a password the dashboard still knows
+  if (!me.data) {
+    return (
+      <p role="status" className="p-8 text-ink-300">
+        Cannot reach the dashboard. Trying again.
+      </p>
+    );
+  }
+  if (!me.data.authenticated) return <LoginPage passwordConfigured={me.data.password_configured} />;
   const readOnly = me.data.read_only;
   const cfg = config.data;
+  // until the setting is known the amounts are hidden, or they would show for a moment on every load
+  const hidden = cfg?.privacy.hide_amounts_by_default ?? true;
   if (readUiChoice() === "new") {
     return (
-      <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
+      <PrivacyProvider initial={hidden} persist={readOnly ? undefined : persist}>
         <Suspense fallback={<div className="p-8 text-ink-400">Loading</div>}>
           <NewShell config={cfg} readOnly={readOnly} />
         </Suspense>
@@ -125,7 +135,7 @@ function Shell() {
     </Suspense>
   );
   return (
-    <PrivacyProvider initial={cfg?.privacy.hide_amounts_by_default ?? false} persist={readOnly ? undefined : persist}>
+    <PrivacyProvider initial={hidden} persist={readOnly ? undefined : persist}>
       {glance ? (
         routes
       ) : (

@@ -50,13 +50,16 @@ export interface GlanceEvent {
   location: string | null;
 }
 
-/** Upcoming events across the next days: what is still ahead today, then tomorrow and later, up to `limit`. */
+/** Upcoming events across the next days, each one once (the backend lists a week away on every one of its days): what is still ahead today, then tomorrow and later, up to `limit`. */
 export function upcomingEvents(data: CalendarData | null | undefined, now: Date, limit = 7): GlanceEvent[] {
   if (!data) return [];
   const out: GlanceEvent[] = [];
+  const seen = new Set<string>();
   data.days.forEach((day, index) => {
     for (const ev of day.events) {
       if (!ev.all_day && new Date(ev.end).getTime() < now.getTime()) continue; // over
+      if (seen.has(ev.id)) continue;
+      seen.add(ev.id);
       out.push({
         id: ev.id,
         title: ev.title,
@@ -205,19 +208,24 @@ export function trainingGlance(t: TrainingData | null | undefined): TrainingGlan
 
 export interface HomeGlance {
   plex: string;
-  plex_ok: boolean;
+  /** null while Plex has not answered, or is not set up. */
+  plex_ok: boolean | null;
   vault: "online" | "down" | "unknown";
   containers: { running: number; stopped: number; unhealthy: number } | null;
 }
 
 /** One line for the house: what Plex is playing, whether the vault answers, and container counts. */
 export function homeGlance(plex: PlexData | null | undefined, vault: VaultData | null | undefined, containers: ContainersData | null | undefined): HomeGlance {
-  let line = "Plex offline";
-  let ok = false;
+  let line = plex ? "Plex offline" : "Plex unknown";
+  let ok = plex ? false : null;
   if (plex?.server.online) {
     ok = true;
     const s = plex.sessions[0];
-    line = s ? `${s.title}${s.user ? ` for ${s.user}` : ""}${plex.sessions.length > 1 ? ` and ${plex.sessions.length - 1} more` : ""}` : "Nothing playing";
+    line = s
+      ? `${s.title}${s.user ? ` for ${s.user}` : ""}${plex.sessions.length > 1 ? ` and ${plex.sessions.length - 1} more` : ""}`
+      : plex.sessions_available === false
+        ? "Plex online"
+        : "Nothing playing";
   }
   return {
     plex: line,
@@ -230,7 +238,7 @@ export function homeGlance(plex: PlexData | null | undefined, vault: VaultData |
 export interface TransitRow extends TransitDeparture {
   /** Whole minutes until the train leaves, never negative. */
   minutes: number;
-  /** Short status for the board: "on time", "6 min late", "boarding", "cancelled". */
+  /** Short status for the board: "on time", "6 min late", "boarding", "canceled". */
   label: string;
   tone: "good" | "warn" | "bad" | "neutral";
 }
@@ -248,7 +256,7 @@ export const shortStation = (name: string): string => name.replace(/ Penn Statio
 
 function transitRow(d: TransitDeparture, now: Date): TransitRow {
   const minutes = Math.max(0, Math.round((new Date(d.departs).getTime() - now.getTime()) / 60_000));
-  const label = d.state === "cancelled" ? "cancelled" : d.state === "boarding" ? "boarding" : d.state === "delayed" ? `${d.delay_min} min late` : "on time";
+  const label = d.state === "cancelled" ? "canceled" : d.state === "boarding" ? "boarding" : d.state === "delayed" ? `${d.delay_min} min late` : "on time";
   const tone = d.state === "cancelled" ? "bad" : d.state === "delayed" ? "warn" : d.state === "boarding" ? "good" : "neutral";
   return { ...d, via: d.via ? shortStation(d.via) : null, minutes, label, tone };
 }
@@ -258,7 +266,7 @@ export function transitGlance(t: TransitData | null | undefined, now: Date, limi
   if (!t) return null;
   const rows = (list: TransitDeparture[]) =>
     list
-      .filter((d) => d.state !== "departed")
+      .filter((d) => d.state !== "departed" && new Date(d.departs).getTime() > now.getTime() - 60_000)
       .map((d) => transitRow(d, now))
       .slice(0, limit);
   return {
@@ -280,15 +288,27 @@ export interface SubwayRow {
   directions: { label: string; arrivals: { route: string; minutes: number }[] }[];
 }
 
-/** The watched stations with at most `limit` arrivals per direction; null without data. */
-export function subwayGlance(s: SubwayData | null | undefined, limit = 3): { stations: SubwayRow[]; alerts: SubwayData["alerts"]; disruptions: number } | null {
+/** The watched stations with at most `limit` arrivals per direction, counted from each train's time so that old data
+ *  never shows a train that has gone; null without data. */
+export function subwayGlance(
+  s: SubwayData | null | undefined,
+  now: Date,
+  limit = 3,
+): { stations: SubwayRow[]; alerts: SubwayData["alerts"]; disruptions: number } | null {
   if (!s || !Array.isArray(s.stations)) return null;
   return {
     stations: s.stations.map((st) => ({
       id: st.id,
       name: st.name,
       routes: st.routes,
-      directions: st.directions.map((d) => ({ label: d.label, arrivals: d.arrivals.slice(0, limit).map((a) => ({ route: a.route, minutes: a.minutes })) })),
+      directions: st.directions.map((d) => ({
+        label: d.label,
+        arrivals: d.arrivals
+          .map((a) => ({ route: a.route, minutes: a.time ? Math.floor((new Date(a.time).getTime() - now.getTime()) / 60_000) : a.minutes }))
+          .filter((a) => a.minutes >= -1)
+          .slice(0, limit)
+          .map((a) => ({ ...a, minutes: Math.max(0, a.minutes) })),
+      })),
     })),
     alerts: s.alerts ?? [],
     disruptions: s.disruptions ?? 0,

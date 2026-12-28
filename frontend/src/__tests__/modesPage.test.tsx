@@ -196,3 +196,34 @@ describe("ModesPage", () => {
     expect(screen.getByText("Simulator")).toBeTruthy();
   });
 });
+
+describe("typing in the rules", () => {
+  it("takes several holidays, one per line, and does not read an empty number as zero", async () => {
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["mode-settings"], settings);
+    qc.setQueryData(["mode-history", 30], history);
+    renderWithProviders(<ModesPage readOnly={false} />, qc);
+    const holidays = screen.getByLabelText<HTMLTextAreaElement>(/Holidays/);
+    fireEvent.change(holidays, { target: { value: "2027-07-05\n" } });
+    expect(holidays.value).toBe("2027-07-05\n");
+    fireEvent.change(holidays, { target: { value: "2027-07-05\n2027-12-24" } });
+    const hours = screen.getByLabelText<HTMLInputElement>(/Short override/);
+    fireEvent.change(hours, { target: { value: "" } });
+    expect(hours.value).toBe("");
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: /Save rules/ });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(hours, { target: { value: "6" } });
+    const put = vi.fn(async (_url: string, init?: RequestInit) => new Response(String(init?.body)));
+    vi.stubGlobal("fetch", put);
+    fireEvent.click(save);
+    await waitFor(() => expect(put.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
+    const body = JSON.parse(String(put.mock.calls.find(([, init]) => init?.method === "PUT")![1]!.body));
+    expect(body).toMatchObject({ holidays: ["2027-07-05", "2027-12-24"], override_hours: 6 });
+  });
+  it("says when the history could not be read", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    renderWithProviders(<ModesPage readOnly />, testClient());
+    await waitFor(() => expect(screen.queryByText(/No mode changes yet/)).toBeNull());
+    expect((await screen.findAllByRole("button", { name: /Retry/ })).length).toBeGreaterThan(0);
+  });
+});

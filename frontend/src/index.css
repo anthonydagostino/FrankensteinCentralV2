@@ -87,21 +87,20 @@ html[data-backdrop="black"] .panel-surface {
 .striped {
   background-image: repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.9) 0 6px, rgba(245, 158, 11, 0.45) 6px 12px);
 }
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-.animate-pulse-soft {
-  animation: pulse-soft 1.6s ease-in-out infinite;
-}
-
 /* Interaction rules (see CLAUDE.md): short, under 250ms, and off entirely when the user asks for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+  .animate-pulse-soft {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
   /* Pulse to confirm: one beat on a control the user just pressed */
   @keyframes confirm-pulse {
     0% {

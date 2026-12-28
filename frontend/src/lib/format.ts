@@ -12,7 +12,9 @@ export function formatMoney(value: string | number | null | undefined, opts: { w
   if (value === null || value === undefined || value === "") return "";
   const n = typeof value === "number" ? value : Number(value);
   if (Number.isNaN(n)) return String(value);
-  const text = opts.whole ? usdWhole.format(Math.abs(n)) : usd.format(Math.abs(n));
+  const format = opts.whole ? usdWhole : usd;
+  const text = format.format(Math.abs(n));
+  if (text === format.format(0)) return text; // forty cents short is "$0" in whole dollars, not "-$0"
   if (n < 0) return `-${text}`;
   if (opts.sign && n > 0) return `+${text}`;
   return text;

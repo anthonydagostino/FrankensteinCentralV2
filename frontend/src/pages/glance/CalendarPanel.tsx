@@ -9,7 +9,7 @@ export function CalendarPanel({ events }: { events: ReturnType<typeof upcomingEv
       {events.map((ev, i) => {
         const first = i === 0 || events[i - 1].date !== ev.date;
         return (
-          <li key={ev.id} className="short:[&:nth-child(n+4)]:hidden">
+          <li key={`${ev.date}:${ev.id}`} className="short:[&:nth-child(n+4)]:hidden">
             {first && (
               <div className="mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-ink-500 first:mt-0">
                 {ev.day === "today" ? "Today" : ev.day === "tomorrow" ? "Tomorrow" : formatDateOnly(ev.date, "EEEE, MMM d")}

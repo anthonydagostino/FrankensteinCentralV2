@@ -230,3 +230,22 @@ it("Needs you says the tasks once, from the item that can be waved away", () => 
   expect(needs).toHaveLength(1);
   expect(needs[0]).toMatchObject({ dismissId: "a", action: { label: "Open tasks", to: "/tasks" } });
 });
+
+describe("a board that others can reach", () => {
+  it("ignores something dropped on it that is not a task", () => {
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["tasks"], envelope("tasks", board(tasks)));
+    renderWithProviders(<TasksPage readOnly={false} />, qc);
+    fireEvent.drop(screen.getByLabelText("In progress"), { dataTransfer: { getData: () => "https://example.com" } });
+    expect(sent).toEqual([]);
+  });
+  it("takes a move back when the server says no", async () => {
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["tasks"], envelope("tasks", board(tasks)));
+    renderWithProviders(<TasksPage readOnly={false} />, qc);
+    failWith = "not today";
+    fireEvent.drop(screen.getByLabelText("In progress"), { dataTransfer: { getData: () => "1" } });
+    expect(await screen.findByText(/not today/)).toBeTruthy();
+    await waitFor(() => expect(qc.getQueryData<{ data: TasksData }>(["tasks"])!.data.tasks.find((t) => t.id === 1)!.status).toBe("todo"));
+  });
+});

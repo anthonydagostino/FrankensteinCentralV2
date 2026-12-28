@@ -2,6 +2,7 @@ import { TrainTrack } from "lucide-react";
 import { useSubway } from "../api/hooks";
 import type { SubwayData } from "../api/types";
 import { Card } from "../components/Card";
+import { useClock } from "../lib/useNow";
 import { routeColor, subwayGlance } from "../lib/glance";
 
 const Bullet = ({ route, size = "h-6 w-6 text-xs" }: { route: string; size?: string }) => (
@@ -11,10 +12,11 @@ const Bullet = ({ route, size = "h-6 w-6 text-xs" }: { route: string; size?: str
 /** Next arrivals at the watched stations, both directions, and active alerts on their lines. */
 export function SubwayWidget() {
   const q = useSubway();
+  const now = useClock(30_000);
   return (
     <Card<SubwayData> title="Subway" icon={<TrainTrack size={16} />} query={q}>
       {(data) => {
-        const view = subwayGlance(data, 4);
+        const view = subwayGlance(data, now, 4);
         if (!view || view.stations.length === 0) return <p className="text-sm text-ink-500">No stations: set MTA_STOPS in .env</p>;
         return (
           <div className="space-y-3">

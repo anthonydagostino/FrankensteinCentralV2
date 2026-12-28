@@ -36,7 +36,12 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       >
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-semibold text-ink-200">{title}</h3>
-          <button type="button" onClick={onClose} className="rounded p-1 text-ink-400 hover:bg-ink-700 hover:text-ink-200" aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            className="-mr-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-400 hover:bg-ink-700 hover:text-ink-200"
+            aria-label="Close"
+          >
             <X size={18} />
           </button>
         </div>

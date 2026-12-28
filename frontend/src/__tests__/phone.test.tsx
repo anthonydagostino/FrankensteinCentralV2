@@ -156,3 +156,53 @@ describe("the phone app", () => {
     expect(words("2027-01-15")?.text).toBe("Jan 15");
   });
 });
+
+describe("signing in on the phone", () => {
+  const signedOut: Handler = (url) => (url === "/api/auth/login" ? answer({ ok: true }) : answer({ detail: "Sign in" }, 401));
+
+  it("does not take the form away while a sync runs behind it", async () => {
+    net = signedOut;
+    const outbox = new Outbox();
+    outbox.add(input("Call the bank"));
+    await outbox.sync();
+    render(<PhoneApp outbox={outbox} />);
+    const password = await screen.findByLabelText<HTMLInputElement>("Password");
+    fireEvent.change(password, { target: { value: "half a pass" } });
+    let release = () => {};
+    net = () => new Promise((resolve) => (release = () => resolve(answer({ detail: "Sign in" }, 401))));
+    let running: Promise<void> = Promise.resolve();
+    await act(async () => void (running = outbox.sync()));
+    expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe("half a pass");
+    await act(async () => {
+      release();
+      net = signedOut;
+      await running;
+    });
+    expect(screen.getByLabelText<HTMLInputElement>("Password").value).toBe("half a pass");
+  });
+
+  it("says so when the browser does not keep the sign-in, and can be tried again", async () => {
+    net = signedOut;
+    const outbox = new Outbox();
+    await outbox.sync();
+    render(<PhoneApp outbox={outbox} />);
+    fireEvent.change(await screen.findByLabelText("Password"), { target: { value: "right" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText("Sign in")));
+    expect((await screen.findByRole("alert")).textContent).toContain("did not keep the sign-in");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sign in" }).disabled).toBe(false);
+  });
+});
+
+it("a finished task stays finished when the list cannot be read afterwards", async () => {
+  const { handler } = dashboard();
+  net = handler;
+  const outbox = new Outbox();
+  outbox.add(input("Call the bank"));
+  await outbox.sync();
+  const [made] = outbox.snapshot().box.tasks;
+  net = (url, method, body) => (method === "PATCH" ? handler(url, method, body) : offline(url, method, body));
+  outbox.move(made.id, "done");
+  await outbox.sync();
+  expect(outbox.snapshot().box.moves).toEqual({});
+  expect(outbox.snapshot().box.tasks).toEqual([]);
+});

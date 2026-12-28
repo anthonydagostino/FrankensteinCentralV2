@@ -49,3 +49,18 @@ describe("history and storage", () => {
     expect(localStorage.getItem("fc.chat")).toBeNull();
   });
 });
+
+describe("a long chat", () => {
+  it("sends no more than the backend takes, from a user's turn on, with the new message whole", () => {
+    const chat: ChatMessage[] = Array.from({ length: 151 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      content: i === 60 ? "x".repeat(30_000) : `m${i}`,
+    }));
+    chat[150] = { role: "user", content: "y".repeat(25_000) };
+    const sent = historyForModel(chat);
+    expect(sent.length).toBeLessThanOrEqual(100);
+    expect(sent[0].role).toBe("user");
+    expect(sent.at(-1)!.content).toHaveLength(25_000);
+    expect(Math.max(...sent.slice(0, -1).map((m) => m.content.length))).toBe(20_000);
+  });
+});

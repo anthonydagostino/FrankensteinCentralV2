@@ -525,7 +525,7 @@ describe("glance helpers", () => {
     ]);
     expect(t.inbound.map((r) => [r.minutes, r.label, r.tone])).toEqual([
       [4, "boarding", "good"],
-      [110, "cancelled", "bad"],
+      [110, "canceled", "bad"],
     ]);
     expect(transitGlance(transit, NOW, 1)!.outbound).toHaveLength(1);
     expect(transitGlance(undefined, NOW)).toBeNull();
@@ -763,7 +763,7 @@ describe("GlancePage", () => {
     expect(screen.getByText("New York to Union")).toBeTruthy();
     expect(screen.getByText("6 min late")).toBeTruthy();
     expect(screen.getAllByText(/via Newark/).length).toBeGreaterThan(0);
-    expect(screen.getByText("cancelled")).toBeTruthy();
+    expect(screen.getByText("canceled")).toBeTruthy();
   });
 
   it("handles missing data per section without taking the page down", () => {
@@ -772,7 +772,8 @@ describe("GlancePage", () => {
     expect(screen.getByText("No calendar data")).toBeTruthy();
     expect(screen.getByText("No training data")).toBeTruthy();
     expect(screen.getByText("No train data")).toBeTruthy();
-    expect(screen.getByText("All clear")).toBeTruthy();
+    expect(screen.queryByText("All clear")).toBeNull(); // nothing has been checked, so nothing is known to be clear
+    expect(screen.getByText("Plex unknown")).toBeTruthy();
   });
 
   it("keeps the page up when the forecast failed and the location has alerts only", () => {
@@ -803,6 +804,44 @@ describe("GlancePage", () => {
   });
 });
 
+describe("glance with old or partial data", () => {
+  it("drops trains that have gone and counts the subway from each train's time", () => {
+    const later = new Date(NOW.getTime() + 3 * 60 * 60_000);
+    const board = transitGlance(transit, later)!;
+    expect([...board.outbound, ...board.inbound]).toEqual([]);
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISOString();
+    const [station] = subway.stations;
+    const timed = {
+      ...subway,
+      stations: [
+        {
+          ...station,
+          directions: [
+            {
+              label: "Uptown",
+              arrivals: [
+                { route: "1", minutes: 2, time: at(2), trip: null },
+                { route: "3", minutes: 12, time: at(12), trip: null },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const view = subwayGlance(timed, new Date(NOW.getTime() + 5 * 60_000))!;
+    expect(view.stations[0].directions[0].arrivals).toEqual([{ route: "3", minutes: 7 }]);
+  });
+  it("lists an event that lasts a week once", () => {
+    const trip = { ...calendar.days[0].events[0], id: "trip", title: "Trip", all_day: true };
+    const days = ["2026-11-12", "2026-11-13", "2026-11-14"].map((date) => ({ ...calendar.days[0], date, events: [trip] }));
+    expect(upcomingEvents({ ...calendar, days }, NOW)).toHaveLength(1);
+  });
+  it("does not call Plex offline or idle when it cannot know", () => {
+    expect(homeGlance(null, null, null)).toMatchObject({ plex: "Plex unknown", plex_ok: null });
+    expect(homeGlance({ ...plex, sessions: [], sessions_available: false }, null, null).plex).toBe("Plex online");
+  });
+});
+
 describe("bucket list on the glance view", () => {
   it("shows the count and the rows, done ones struck through, and flips a row on the click", async () => {
     renderGlance(seedAll);
@@ -811,11 +850,18 @@ describe("bucket list on the glance view", () => {
     expect(screen.getByText("Go to Bryant Park").className).toContain("line-through");
     const row = screen.getByLabelText("Check off Snowboard");
     expect(row.getAttribute("aria-pressed")).toBe("false");
+    let fail = () => {};
+    vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new Error("offline")))));
     fireEvent.click(row);
-    // the row flips from the optimistic cache patch, before (and regardless of) the server answer
+    // the row flips from the optimistic cache patch, before the server answers
     const flipped = await screen.findByLabelText("Uncheck Snowboard");
     expect(flipped.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Snowboard").className).toContain("line-through");
+    // a change that did not reach the server is taken back, and says so
+    fail();
+    expect(await screen.findByLabelText("Check off Snowboard")).toBeTruthy();
+    expect(screen.getByText("Not saved: offline")).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });
 
@@ -890,10 +936,10 @@ describe("brief and subway helpers", () => {
     expect(briefGlance(brief, 1)).toEqual({ headline: brief.headline, actions: [brief.actions[0]], notes: [brief.notes[0]] });
     expect(briefGlance({} as BriefData)).toBeNull();
     expect(briefGlance(null)).toBeNull();
-    const board = subwayGlance(subway, 1);
+    const board = subwayGlance(subway, NOW, 1);
     expect(board?.stations[0].directions[0].arrivals).toEqual([{ route: "1", minutes: 2 }]);
     expect(board?.disruptions).toBe(1);
-    expect(subwayGlance(null)).toBeNull();
+    expect(subwayGlance(null, NOW)).toBeNull();
     expect(routeColor("1")).toContain("ee352e");
     expect(routeColor("e")).toContain("0039a6");
     expect(routeColor("?")).toContain("bg-ink-500");

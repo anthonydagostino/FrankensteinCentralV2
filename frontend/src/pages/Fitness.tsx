@@ -49,9 +49,9 @@ function Disclosure({ label, defaultOpen = false, children }: { label: ReactNode
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 text-sm text-ink-300 hover:text-ink-200"
+        className="inline-flex min-h-10 items-center gap-1 text-sm text-ink-300 hover:text-ink-200"
       >
-        <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} /> {label}
+        <ChevronDown size={14} className={`motion-safe:transition-transform ${open ? "rotate-180" : ""}`} /> {label}
       </button>
       {open && <div className="mt-2">{children}</div>}
     </div>
@@ -115,8 +115,8 @@ const SETTING_FIELDS: { key: Exclude<keyof FitnessSettings, "zones" | "units"> |
   { key: "flat_pct", label: "Flat threshold, %", step: 0.1 },
 ];
 
-function SettingsForm({ initial, readOnly }: { initial: FitnessSettings; readOnly: boolean }) {
-  const save = useSaveFitnessSettings();
+/** `save` belongs to the parent: the form starts over when the stored settings change, and "Saved" has to outlive that. */
+function SettingsForm({ initial, readOnly, save }: { initial: FitnessSettings; readOnly: boolean; save: ReturnType<typeof useSaveFitnessSettings> }) {
   const [form, setForm] = useState<Record<string, string>>(() => {
     const flat = { ...initial, ...initial.zones };
     return Object.fromEntries(SETTING_FIELDS.map(({ key }) => [key, String(flat[key])]));
@@ -147,11 +147,12 @@ function SettingsForm({ initial, readOnly }: { initial: FitnessSettings; readOnl
 /** Loads the stored settings and seeds the form; the effective values from the data route stand in until then. */
 function SettingsEditor({ fallback, readOnly }: { fallback: FitnessSettings; readOnly: boolean }) {
   const q = useFitnessSettings();
+  const save = useSaveFitnessSettings();
   const initial = q.data ?? fallback;
   return (
     <div>
       {q.error && <p className="mb-2 text-xs text-amber-300">Showing the effective values, the saved settings could not be loaded: {q.error.message}</p>}
-      <SettingsForm key={JSON.stringify(initial)} initial={initial} readOnly={readOnly} />
+      <SettingsForm key={JSON.stringify(initial)} initial={initial} readOnly={readOnly} save={save} />
     </div>
   );
 }
@@ -375,8 +376,19 @@ function MuscleChecks({
   );
 }
 
-function MuscleEntryEditor({ exerciseKey, initial, readOnly }: { exerciseKey: string; initial?: MuscleMapEntry; readOnly: boolean }) {
-  const save = useSaveMuscleEntry();
+function MuscleEntryEditor({
+  exerciseKey,
+  initial,
+  readOnly,
+  save,
+}: {
+  exerciseKey: string;
+  initial?: MuscleMapEntry;
+  readOnly: boolean;
+  /** Held by the parent and shared by its rows, so "Saved" outlives the row starting over with the stored entry. */
+  save: ReturnType<typeof useSaveMuscleEntry>;
+}) {
+  const mine = save.variables?.exercise_key === exerciseKey;
   const [name, setName] = useState(initial?.name ?? exerciseKey);
   const [primary, setPrimary] = useState<Muscle[]>(initial?.primary ?? []);
   const [secondary, setSecondary] = useState<Muscle[]>(initial?.secondary ?? []);
@@ -406,7 +418,7 @@ function MuscleEntryEditor({ exerciseKey, initial, readOnly }: { exerciseKey: st
           onToggle={(m) => setSecondary((s) => flip(s, m))}
         />
       </div>
-      {save.error && <p className="text-xs text-red-300">{save.error.message}</p>}
+      {mine && save.error && <p className="text-xs text-red-300">{save.error.message}</p>}
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -416,7 +428,7 @@ function MuscleEntryEditor({ exerciseKey, initial, readOnly }: { exerciseKey: st
         >
           Save
         </button>
-        {save.isSuccess && !save.isPending && <span className="text-xs text-accent">Saved</span>}
+        {mine && save.isSuccess && <span className="text-xs text-accent">Saved</span>}
         {primary.length === 0 && <span className="text-[11px] text-ink-500">Pick at least one primary muscle</span>}
       </div>
     </div>
@@ -461,6 +473,7 @@ function VolumeRow({ m, zones, scale, open, onToggle }: { m: VolumeMuscle; zones
 
 function MapEditorList({ readOnly }: { readOnly: boolean }) {
   const q = useMuscleMap();
+  const save = useSaveMuscleEntry();
   if (q.error) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
   if (!q.data) return <Skeleton className="h-24 w-full" />;
   const keys = Object.keys(q.data.map).sort((a, b) => q.data!.map[a].name.localeCompare(q.data!.map[b].name));
@@ -468,7 +481,7 @@ function MapEditorList({ readOnly }: { readOnly: boolean }) {
     <div className="space-y-2">
       {keys.length === 0 && <p className="text-sm text-ink-500">No exercises mapped yet</p>}
       {keys.map((k) => (
-        <MuscleEntryEditor key={`${k}:${JSON.stringify(q.data!.map[k])}`} exerciseKey={k} initial={q.data!.map[k]} readOnly={readOnly} />
+        <MuscleEntryEditor key={`${k}:${JSON.stringify(q.data!.map[k])}`} exerciseKey={k} initial={q.data!.map[k]} readOnly={readOnly} save={save} />
       ))}
     </div>
   );
@@ -478,6 +491,7 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
   const v = data.volume;
   const [history, setHistory] = useState(false);
   const [openMuscle, setOpenMuscle] = useState<Muscle | null>(null);
+  const saveEntry = useSaveMuscleEntry();
   const scale = volumeScaleMax(v.muscles, v.zones.target_max);
   const weeks = useMemo(() => v.weeks.map((wk) => ({ week_start: wk.week_start, ...wk.sets })), [v.weeks]);
   return (
@@ -560,7 +574,7 @@ function VolumeView({ data, readOnly }: { data: FitnessData; readOnly: boolean }
                   ) : (
                     <>
                       <div className="mb-1 text-[11px] text-ink-400">{formatSets(u.sets)} sets this week</div>
-                      <MuscleEntryEditor exerciseKey={u.exercise_key} readOnly={false} />
+                      <MuscleEntryEditor exerciseKey={u.exercise_key} readOnly={false} save={saveEntry} />
                     </>
                   )}
                 </li>

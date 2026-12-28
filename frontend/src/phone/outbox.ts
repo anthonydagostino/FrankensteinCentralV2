@@ -117,6 +117,7 @@ export class Outbox {
   async signIn(password: string) {
     await call("/api/auth/login", "POST", { password });
     await this.sync();
+    if (this.state.phase === "signin") throw new Error("The password is right, but this browser did not keep the sign-in. Check that it allows cookies.");
   }
 
   /** Send what waits, then read the list. Safe to call at any time: one runs at a time, and a call meanwhile runs after. */
@@ -137,7 +138,8 @@ export class Outbox {
   }
 
   private async run() {
-    if (Outbox.waiting(this.state.box) > 0) this.show({ phase: "sending" });
+    // while it asks for the password it keeps asking: the form must not come and go under someone typing
+    if (Outbox.waiting(this.state.box) > 0 && this.state.phase !== "signin") this.show({ phase: "sending" });
     try {
       for (const item of this.state.box.adds.filter((a) => !a.refused)) await this.sendAdd(item);
       for (const [id, status] of Object.entries(this.state.box.moves)) await this.sendMove(id, status);
@@ -167,8 +169,9 @@ export class Outbox {
   }
 
   private async sendMove(id: string, status: TaskStatus) {
+    let task: Task | null = null;
     try {
-      await call<{ task: Task }>(`/api/tasks/${id}`, "PATCH", { status });
+      ({ task } = await call<{ task: Task }>(`/api/tasks/${id}`, "PATCH", { status }));
     } catch (error) {
       if (!(error instanceof Refused) || error.status !== 404) throw error; // 404: deleted on the dashboard, nothing left to move
     }
@@ -176,7 +179,9 @@ export class Outbox {
       if (b.moves[id] !== status) return {}; // changed again while this was on its way: that one still has to go
       const moves = { ...b.moves };
       delete moves[id];
-      return { moves };
+      // the list as well: if it cannot be read again now, the task must not come back as not done
+      const others = b.tasks.filter((t) => t.id !== Number(id));
+      return { moves, tasks: task && task.status !== "done" ? [...others, task] : others };
     });
   }
 }

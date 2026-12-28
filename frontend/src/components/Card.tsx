@@ -73,7 +73,7 @@ export function ErrorState({ message, onRetry }: { message: string | null; onRet
           <button
             type="button"
             onClick={onRetry}
-            className="mt-2 inline-flex items-center gap-1 rounded border border-red-400/40 px-2 py-1 text-xs hover:bg-red-500/20"
+            className="mt-2 inline-flex min-h-10 items-center gap-1 rounded border border-red-400/40 px-3 text-xs hover:bg-red-500/20"
           >
             <RefreshCw size={12} /> Retry
           </button>
@@ -134,7 +134,7 @@ export function Card<T>({ title, icon, query, actions, className = "", children 
             title={notice.text}
           >
             {notice.icon} <span className="truncate">{notice.text}</span>
-            <button type="button" onClick={onRetry} className="ml-auto underline">
+            <button type="button" onClick={onRetry} className="-my-2 ml-auto min-h-10 shrink-0 px-2 underline">
               retry
             </button>
           </div>

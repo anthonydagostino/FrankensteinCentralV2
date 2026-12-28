@@ -88,7 +88,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
   const train = safely("lockin", () => trainingGlance(training.data?.data), null);
   const cards = safely("benefits", () => benefitSummary(benefits.data?.data), []);
   const trains = safely("transit", () => transitGlance(transit.data?.data, now), null);
-  const metro = safely("subway", () => subwayGlance(subway.data?.data), null);
+  const metro = safely("subway", () => subwayGlance(subway.data?.data, now), null);
   const daily = safely("brief", () => briefGlance(brief.data?.data), null);
   const ring = safely("oura", () => ouraGlance(oura.data?.data), null);
   const verdict = oura.data?.data?.verdict ?? null;
@@ -171,6 +171,8 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
                 <span className="truncate">{item.title}</span>
               </span>
             ))
+          ) : !attention.data?.data ? (
+            <span className="text-sm text-ink-400">{attention.isLoading ? "" : "Could not check what needs you"}</span>
           ) : items.length === 0 ? (
             <span className="text-sm text-accent">All clear</span>
           ) : (
@@ -207,7 +209,12 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
           {!money ? <Empty text="No finance data" /> : <MoneyPanel money={money} />}
         </Panel>
 
-        <Panel title="Trains" order={4} icon={<TrainFront size={14} />} envelope={transit.data ?? subway.data}>
+        <Panel
+          title="Trains"
+          order={4}
+          icon={<TrainFront size={14} />}
+          envelope={transit.data && transit.data.status !== "disabled" ? transit.data : (subway.data ?? transit.data)}
+        >
           {!trains && !metro ? <Empty text="No train data" /> : <TrainsPanel trains={trains} metro={metro} />}
         </Panel>
 
@@ -250,7 +257,7 @@ export function GlancePage({ config }: { config?: PublicConfig }) {
 
       <div className="flex h-10 items-center gap-8 text-base text-ink-300" aria-label="Home">
         <span className="inline-flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${home.plex_ok ? "bg-accent" : "bg-red-500"}`} />
+          <span className={`h-2 w-2 rounded-full ${home.plex_ok ? "bg-accent" : home.plex_ok === false ? "bg-red-500" : "bg-ink-500"}`} />
           {home.plex}
         </span>
         <span className="inline-flex items-center gap-2">

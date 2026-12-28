@@ -47,7 +47,11 @@ export function StillToCome({ setup, connected, order }: { setup: SmartHomeSetup
                   <span className="block text-sm font-medium text-ink-200">{item.name}</span>
                   <span className="block text-xs text-ink-300">{item.note}</span>
                 </span>
-                <ChevronDown size={16} className={`shrink-0 text-ink-400 transition-transform duration-200 ${shown ? "rotate-180" : ""}`} aria-hidden />
+                <ChevronDown
+                  size={16}
+                  className={`shrink-0 text-ink-400 motion-safe:transition-transform motion-safe:duration-200 ${shown ? "rotate-180" : ""}`}
+                  aria-hidden
+                />
               </button>
               {shown && <p className="rise-in break-words px-2 pb-3 pl-[42px] text-sm leading-relaxed text-ink-300">{item.how}</p>}
             </li>

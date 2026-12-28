@@ -56,3 +56,12 @@ describe("guards", () => {
     expect(formatMoney("abc")).toBe("abc");
   });
 });
+
+describe("money that rounds to nothing", () => {
+  it("has no sign", () => {
+    expect(formatMoney("-0.40", { whole: true })).toBe("$0");
+    expect(formatMoney("0.40", { whole: true, sign: true })).toBe("$0");
+    expect(formatMoney("-0.001")).toBe("$0.00");
+    expect(formatMoney("-0.60", { whole: true })).toBe("-$1");
+  });
+});

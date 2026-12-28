@@ -163,6 +163,7 @@ function SignIn({ onSignIn }: { onSignIn: (password: string) => Promise<void> })
       await onSignIn(password);
     } catch (err) {
       setError(err instanceof Error && err.name === "Error" ? err.message : "The dashboard could not be reached");
+    } finally {
       setBusy(false);
     }
   };

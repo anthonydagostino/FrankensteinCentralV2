@@ -19,6 +19,14 @@ const VIEWS = [
   { value: "date", label: "By date", icon: CalendarDays },
 ] as const;
 
+const readView = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "date" ? "date" : "board";
+  } catch {
+    return "board";
+  }
+};
+
 const DONE_SHOWN = 8;
 const FIELD =
   "h-11 rounded-lg border border-ink-700 bg-ink-900 text-base text-ink-100 placeholder:text-ink-400 focus:border-accent/60 focus:outline-none sm:text-sm";
@@ -40,7 +48,7 @@ function Board({
   view: View;
   search: string;
   category: TaskCategory | "";
-  onAdded: () => void;
+  onAdded: (task: Task) => void;
 }) {
   const { move, add, edit, remove } = useTaskMutations();
   const [over, setOver] = useState<TaskStatus | null>(null);
@@ -52,7 +60,8 @@ function Board({
     setOpen(next);
   };
   const moveTo = (id: number, status: TaskStatus) => {
-    if (data.tasks.find((t) => t.id === id)?.status === status) return;
+    const task = data.tasks.find((t) => t.id === id);
+    if (!task || task.status === status) return; // anything can be dropped here, a link from another tab as well
     setLanded(id);
     move.mutate({ id, status });
   };
@@ -86,7 +95,7 @@ function Board({
             onSuccess: ({ task }) => {
               setLanded(task.id);
               show(null);
-              onAdded();
+              onAdded(task);
             },
           },
         )
@@ -192,12 +201,16 @@ export function TasksPage({ readOnly }: { readOnly: boolean }) {
   const q = useTasks();
   const data = q.data?.data;
   const [open, setOpen] = useState<Open>(null);
-  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === "date" ? "date" : "board"));
+  const [view, setView] = useState<View>(readView);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<TaskCategory | "">("");
   const choose = (next: View) => {
     setView(next);
-    localStorage.setItem(VIEW_KEY, next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* storage is blocked: the choice lasts for this visit */
+    }
   };
   return (
     <main className="mx-auto max-w-[1400px] space-y-4 px-4 py-4 pb-24">
@@ -252,7 +265,19 @@ export function TasksPage({ readOnly }: { readOnly: boolean }) {
         </div>
       )}
       {data ? (
-        <Board data={data} readOnly={readOnly} open={open} setOpen={setOpen} view={view} search={search} category={category} onAdded={() => setSearch("")} />
+        <Board
+          data={data}
+          readOnly={readOnly}
+          open={open}
+          setOpen={setOpen}
+          view={view}
+          search={search}
+          category={category}
+          onAdded={(task) => {
+            setSearch("");
+            if (task.category !== category) setCategory(""); // or the new task would be filtered away at once
+          }}
+        />
       ) : q.error || q.data ? (
         <ErrorState message={q.error?.message ?? q.data?.error ?? null} onRetry={() => void q.refetch()} />
       ) : (

@@ -182,7 +182,7 @@ function ReclassifyModal({
   cardLabels,
   onClose,
 }: {
-  item: { journal_id: number; description: string; amount: string; date: string };
+  item: { journal_id: number; description: string; amount: string; date: string; card?: string; benefit_id?: string | null };
   benefits: { id: string; name: string; card: string }[];
   cardLabels: CardLabels;
   onClose: () => void;
@@ -193,7 +193,8 @@ function ReclassifyModal({
   const [period, setPeriod] = useState("");
   const needsBenefit = cls === "statement_credit";
   // the benefit list can arrive after the modal opens, so the default is resolved at render time
-  const benefitId = chosen || benefits[0]?.id || "";
+  const known = benefits.find((b) => b.id === item.benefit_id) ?? benefits.find((b) => b.card === item.card) ?? benefits[0];
+  const benefitId = chosen || known?.id || "";
   const canSave = !save.isPending && (!needsBenefit || benefitId !== "");
   return (
     <Modal title="Reclassify transaction" onClose={onClose}>
@@ -251,7 +252,12 @@ function ReclassifyModal({
             disabled={!canSave}
             onClick={() =>
               save.mutate(
-                { journal_id: item.journal_id, classification: cls, benefit_id: needsBenefit ? benefitId : null, period_key: period.trim() || null },
+                {
+                  journal_id: item.journal_id,
+                  classification: cls,
+                  benefit_id: needsBenefit ? benefitId : null,
+                  period_key: (needsBenefit && period.trim()) || null,
+                },
                 { onSuccess: onClose },
               )
             }
@@ -393,7 +399,9 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
       <div className="text-[11px] text-ink-400">{b.notes}</div>
       <ul className="mt-2 divide-y divide-ink-800">
         {periods.map((p) => {
-          const used = p.manual_entry !== null;
+          // the box flips on the click; the answer and the next read follow
+          const sent = manual.isPending && manual.variables.period_key === p.period_key ? manual.variables : null;
+          const used = sent ? sent.used : p.manual_entry !== null;
           const inferred = b.tracking === "inferred" && !used && p.status === "used";
           return (
             <li key={p.period_key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-xs">
@@ -416,13 +424,16 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
                 step="0.01"
                 min="0"
                 disabled={readOnly}
+                key={p.manual_entry ?? "none"} // a new stored amount, or none, replaces what the box still says
                 defaultValue={p.manual_entry ?? ""}
+                aria-label={`${b.name}, ${p.label}: amount used`}
                 placeholder="amount"
                 className="w-24 rounded border border-ink-700 bg-ink-900 px-2 py-0.5 text-right text-xs text-ink-200"
                 onBlur={(e) => {
                   const typed = e.target.value;
                   const changed = p.manual_entry === null || Number(typed) !== Number(p.manual_entry);
                   if (typed !== "" && changed) manual.mutate({ benefit_id: b.id, period_key: p.period_key, used: true, amount: typed });
+                  else if (typed === "") e.target.value = p.manual_entry ?? ""; // the checkbox is what takes the mark off
                 }}
               />
               <Chip tone={statusTone(p.status)}>{statusLabel(p.status)}</Chip>
@@ -431,6 +442,7 @@ function ManualRow({ b, readOnly }: { b: BenefitOut; readOnly: boolean }) {
           );
         })}
       </ul>
+      {manual.error && <p className="mt-1 text-xs text-red-300">Not saved: {manual.error.message}</p>}
     </div>
   );
 }
@@ -486,6 +498,7 @@ export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
         )}
       </div>
       {q.error && !env && <ErrorState message={q.error.message} onRetry={() => q.refetch()} />}
+      {env && env.status !== "disabled" && !env.data && <ErrorState message={env.error} onRetry={() => q.refetch()} />}
       {!env && !q.error && <Skeleton className="h-64 w-full" />}
       {env?.status === "disabled" && (
         <SetupHint
@@ -513,7 +526,9 @@ export function BenefitsPage({ readOnly }: { readOnly: boolean }) {
         </section>
       )}
       {open && <EvidenceDrawer b={open} onClose={() => setOpenId(null)} onWrong={(id) => setWrong(id)} />}
-      {wrongItem && <ReclassifyModal item={wrongItem} benefits={benefitsList} cardLabels={cardLabels} onClose={() => setWrong(null)} />}
+      {wrongItem && (
+        <ReclassifyModal item={{ ...wrongItem, benefit_id: open?.id }} benefits={benefitsList} cardLabels={cardLabels} onClose={() => setWrong(null)} />
+      )}
     </main>
   );
 }

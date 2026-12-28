@@ -8,7 +8,7 @@ export function OpenLink({ href, target, className = "", children }: { href: str
       href={href}
       target={target}
       rel="noreferrer"
-      className={`inline-flex items-center gap-1 rounded-md bg-accent/15 px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent/25 ${className}`}
+      className={`inline-flex min-h-10 items-center gap-1 rounded-md bg-accent/15 px-3 text-sm font-medium text-accent hover:bg-accent/25 ${className}`}
     >
       {children} <ExternalLink size={12} />
     </a>

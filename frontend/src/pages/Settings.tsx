@@ -11,7 +11,7 @@ import {
 } from "../api/hooks";
 import { useSearchParams } from "react-router-dom";
 import { Chip } from "../components/Bars";
-import { StatusDot } from "../components/Card";
+import { ErrorState, StatusDot } from "../components/Card";
 import { LocationPanel } from "../components/LocationPanel";
 import { PANEL_CLASS } from "../lib/ui";
 import { formatDateOnly, relativeTime } from "../lib/format";
@@ -50,6 +50,7 @@ function ProviderSection(props: { provider: Provider; label: string; title: stri
               >
                 Disconnect
               </button>
+              {disconnect.error && <span className="text-red-300">Not disconnected: {disconnect.error.message}</span>}
             </>
           ) : (
             <>
@@ -106,12 +107,17 @@ export function SettingsPage() {
   return (
     <main className="mx-auto max-w-[1100px] space-y-4 px-4 py-4">
       <h1 className="text-xl font-semibold text-ink-200">Settings</h1>
+      {save.error && <ErrorState message={`That change was not saved: ${save.error.message}`} />}
 
       <section className={`${PANEL_CLASS} p-4`}>
         <h2 className="text-base font-semibold text-ink-200">Amex card accounts</h2>
         <p className="mb-3 text-xs text-ink-400">Each card resolves to a Firefly III account by name. Pin a different account if the match is wrong.</p>
         {!s ? (
-          <p className="text-sm text-ink-500">Loading</p>
+          settings.error ? (
+            <ErrorState message={settings.error.message} onRetry={() => void settings.refetch()} />
+          ) : (
+            <p className="text-sm text-ink-500">Loading</p>
+          )
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {cfg?.cards.map((card) => {
@@ -123,7 +129,7 @@ export function SettingsPage() {
                     Resolved: {resolved ? `${resolved.name} (id ${resolved.id}${resolved.pinned ? ", pinned" : ", matched by name"})` : "no account matched"}
                   </div>
                   <select
-                    className="mt-2 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200"
+                    className="mt-2 h-10 w-full rounded border border-ink-700 bg-ink-900 px-2 text-sm text-ink-200"
                     value={s.values[`card_account:${card.id}`] ?? ""}
                     onChange={(e) => save.mutate({ [`card_account:${card.id}`]: e.target.value || null })}
                   >
@@ -148,7 +154,7 @@ export function SettingsPage() {
           <label className="block text-xs text-ink-400">
             Default weather location
             <select
-              className="mt-1 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200"
+              className="mt-1 h-10 w-full rounded border border-ink-700 bg-ink-900 px-2 text-sm text-ink-200"
               value={cfg?.selected_location ?? ""}
               onChange={(e) => save.mutate({ weather_location: e.target.value })}
             >
@@ -162,18 +168,18 @@ export function SettingsPage() {
           <label className="block text-xs text-ink-400">
             Backdrop
             <select
-              className="mt-1 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200"
+              className="mt-1 h-10 w-full rounded border border-ink-700 bg-ink-900 px-2 text-sm text-ink-200"
               value={cfg?.ui.backdrop ?? "smoke"}
               onChange={(e) => save.mutate({ backdrop: e.target.value })}
             >
-              <option value="smoke">Smoke (charcoal with grey haze)</option>
+              <option value="smoke">Smoke (charcoal with gray haze)</option>
               <option value="black">True black (as dark as the screen goes)</option>
             </select>
             <span className="mt-1 block">Applies to the dashboard and the kiosk.</span>
           </label>
           <div className="text-xs text-ink-400">
             Privacy
-            <label className="mt-1 flex items-center gap-2 text-sm text-ink-200">
+            <label className="mt-1 flex min-h-10 items-center gap-2 text-sm text-ink-200">
               <input type="checkbox" checked={blurred} onChange={(e) => setBlurred(e.target.checked)} className="accent-[#dfe3e8]" /> Blur dollar amounts on the
               dashboard
             </label>

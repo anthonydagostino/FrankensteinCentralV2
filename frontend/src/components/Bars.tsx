@@ -26,7 +26,7 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className={`${height} ${color} transition-all`} style={{ width: `${pct}%` }} />
+      <div className={`${height} ${color} motion-safe:transition-all`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

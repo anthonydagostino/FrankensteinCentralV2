@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useMode, useModeHistory, useModeSettings, useSaveModeSettings, useSimulateMode } from "../api/hooks";
 import type { ModeName, ModeSettings, OverrideUntil, SimCalendar, SimLocation, SimulateBody, SimulateResult } from "../api/types";
 import { Chip } from "../components/Bars";
+import { ErrorState } from "../components/Card";
 import { TZ, formatDate, formatTime } from "../lib/format";
 import { STEP_LABEL, durations, localToIso, minutesText, triggerText } from "../lib/modeHistory";
 import { EXPIRY_OPTIONS, MODE_ICON, MODE_LABEL, modeTone } from "../lib/modes";
@@ -63,6 +64,8 @@ function HistoryPanel() {
     <Panel title="Last 30 days" icon={History} delay={60}>
       {q.isLoading ? (
         <p className="text-sm text-ink-500">Loading</p>
+      ) : !q.data ? (
+        <ErrorState message={q.error?.message ?? null} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <p className="text-sm text-ink-500">No mode changes yet. A row is written only when the mode changes.</p>
       ) : (
@@ -150,7 +153,7 @@ function Simulator({ zones }: { zones: string[] }) {
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] uppercase tracking-wide text-ink-500">Tagged calendar events</span>
-          <label className="flex items-center gap-2 text-xs text-ink-400">
+          <label className="flex min-h-10 items-center gap-2 text-xs text-ink-400">
             <input type="checkbox" className="accent-[#dfe3e8]" checked={liveCalendar} onChange={(e) => setLiveCalendar(e.target.checked)} /> Use the live
             calendar
           </label>
@@ -212,7 +215,7 @@ function Simulator({ zones }: { zones: string[] }) {
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] uppercase tracking-wide text-ink-500">Phone location events</span>
-          <label className="flex items-center gap-2 text-xs text-ink-400">
+          <label className="flex min-h-10 items-center gap-2 text-xs text-ink-400">
             <input type="checkbox" className="accent-[#dfe3e8]" checked={liveLocations} onChange={(e) => setLiveLocations(e.target.checked)} /> Use the live
             events
           </label>
@@ -305,21 +308,34 @@ function SettingsPanel() {
   const q = useModeSettings();
   const save = useSaveModeSettings();
   const [draft, setDraft] = useState<ModeSettings | null>(null);
+  // what stands in the number boxes and the holiday box while it is typed: half a date, or nothing yet, is not a setting
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [pulse, setPulse] = useState(false);
+  const blank = Object.entries(typed).some(([key, value]) => key !== "holidays" && value.trim() === "");
+  const done = () => {
+    setDraft(null);
+    setTyped({});
+  };
   const s = draft ?? q.data;
   if (!s) {
     return (
       <Panel title="Rules" icon={Settings2} delay={180}>
-        <p className="text-sm text-ink-500">Loading</p>
+        {q.error ? <ErrorState message={q.error.message} onRetry={() => void q.refetch()} /> : <p className="text-sm text-ink-500">Loading</p>}
       </Panel>
     );
   }
   const set = <K extends keyof ModeSettings>(key: K, value: ModeSettings[K]) => setDraft({ ...s, [key]: value });
   const text = <K extends keyof ModeSettings>(key: K, type = "text") => (
+    <input type={type} value={String(s[key] ?? "")} onChange={(e) => set(key, e.target.value as ModeSettings[K])} className={INPUT} />
+  );
+  const number = (key: "location_expiry_hours" | "location_min_gap_minutes" | "override_hours" | "location_retention_days") => (
     <input
-      type={type}
-      value={String(s[key] ?? "")}
-      onChange={(e) => set(key, (type === "number" ? Number(e.target.value) : e.target.value) as ModeSettings[K])}
+      type="number"
+      value={typed[key] ?? String(s[key])}
+      onChange={(e) => {
+        setTyped({ ...typed, [key]: e.target.value });
+        set(key, e.target.value.trim() === "" ? s[key] : Number(e.target.value));
+      }}
       className={INPUT}
     />
   );
@@ -338,7 +354,7 @@ function SettingsPanel() {
   const submit = () => {
     setPulse(true);
     window.setTimeout(() => setPulse(false), 300);
-    save.mutate(s, { onSuccess: () => setDraft(null) });
+    save.mutate(s, { onSuccess: done });
   };
   return (
     <Panel title="Rules" icon={Settings2} delay={180}>
@@ -362,10 +378,10 @@ function SettingsPanel() {
         <Field label="After leaving the office, stay Office until">{text("leave_office_until", "time")}</Field>
         <Field label="Weekend away from">{weekdayTime("Weekend from weekday", "weekend_from_weekday", "weekend_from")}</Field>
         <Field label="Weekend away until">{weekdayTime("Weekend until weekday", "weekend_until_weekday", "weekend_until")}</Field>
-        <Field label="Location expires after (hours)">{text("location_expiry_hours", "number")}</Field>
-        <Field label="Minimum gap between location changes (minutes)">{text("location_min_gap_minutes", "number")}</Field>
-        <Field label="Short override (hours)">{text("override_hours", "number")}</Field>
-        <Field label="Keep location events (days)">{text("location_retention_days", "number")}</Field>
+        <Field label="Location expires after (hours)">{number("location_expiry_hours")}</Field>
+        <Field label="Minimum gap between location changes (minutes)">{number("location_min_gap_minutes")}</Field>
+        <Field label="Short override (hours)">{number("override_hours")}</Field>
+        <Field label="Keep location events (days)">{number("location_retention_days")}</Field>
       </div>
       <div className="mt-3">
         <div className="mb-1.5 text-[11px] uppercase tracking-wide text-ink-500">Workdays</div>
@@ -389,8 +405,11 @@ function SettingsPanel() {
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Holidays, one date per line (YYYY-MM-DD)">
           <textarea
-            value={s.holidays.join("\n")}
-            onChange={(e) => set("holidays", e.target.value.split(/\s+/).filter(Boolean))}
+            value={typed.holidays ?? s.holidays.join("\n")}
+            onChange={(e) => {
+              setTyped({ ...typed, holidays: e.target.value });
+              set("holidays", e.target.value.split(/\s+/).filter(Boolean));
+            }}
             rows={4}
             className="w-full rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm text-ink-200"
           />
@@ -413,11 +432,11 @@ function SettingsPanel() {
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={submit} disabled={!draft || save.isPending} className={`${PRIMARY} ${pulse ? "confirm-pulse" : ""}`}>
+        <button type="button" onClick={submit} disabled={!draft || blank || save.isPending} className={`${PRIMARY} ${pulse ? "confirm-pulse" : ""}`}>
           <Save size={14} aria-hidden /> Save rules
         </button>
         {draft && (
-          <button type="button" onClick={() => setDraft(null)} className={QUIET}>
+          <button type="button" onClick={done} className={QUIET}>
             Discard
           </button>
         )}
@@ -445,6 +464,8 @@ export function ModesPage({ readOnly }: { readOnly: boolean }) {
               {data.next_change_at ? `, next check ${formatDate(data.next_change_at)} ${formatTime(data.next_change_at)}` : ""}
             </span>
           </div>
+        ) : mode.error || mode.data ? (
+          <ErrorState message={mode.error?.message ?? mode.data?.error ?? null} onRetry={() => void mode.refetch()} />
         ) : (
           <p className="text-sm text-ink-500">Loading</p>
         )}

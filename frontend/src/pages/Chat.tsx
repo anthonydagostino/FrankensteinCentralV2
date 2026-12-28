@@ -74,9 +74,15 @@ export function ChatPage() {
     };
   }, []);
   // Follow the reply as it streams, unless the reader scrolled up to read something earlier.
+  // Whether they did is read when they scroll: after a tall message arrives it is too late to tell.
+  const following = useRef(true);
+  const onScroll = () => {
+    const el = list.current;
+    if (el) following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  };
   useEffect(() => {
     const el = list.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
+    if (el && following.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   const env = status.data;
@@ -92,6 +98,7 @@ export function ChatPage() {
     e?.preventDefault();
     const text = draft.trim();
     if (!text || streaming) return;
+    following.current = true;
     setPulse((n) => n + 1);
     const history = historyForModel([...messages, { role: "user", content: text }]);
     setMessages((prev) => [...prev, { role: "user", content: text }, { role: "assistant", content: "" }]);
@@ -143,7 +150,7 @@ export function ChatPage() {
     body = (
       <>
         {notice && <div className="mx-4 mt-3 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-amber-200">{notice}</div>}
-        <div ref={list} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.length === 0 ? (
             <div className="grid h-full place-items-center text-center text-sm text-ink-400">
               <div>

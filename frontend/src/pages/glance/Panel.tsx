@@ -19,7 +19,14 @@ export function Panel({
   /** Position in the entrance sequence: each panel arrives 60ms after the one before (stage the focus). */
   order?: number;
 }) {
-  const dot = !envelope ? "bg-ink-500" : envelope.stale || envelope.status === "degraded" ? "bg-amber-400" : envelope.status === "ok" ? "bg-ok" : "bg-red-500";
+  const dot =
+    !envelope || envelope.status === "disabled"
+      ? "bg-ink-500"
+      : envelope.stale || envelope.status === "degraded"
+        ? "bg-amber-400"
+        : envelope.status === "ok"
+          ? "bg-ok"
+          : "bg-red-500";
   return (
     <section
       aria-label={title}
