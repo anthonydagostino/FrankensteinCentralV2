@@ -624,6 +624,22 @@ describe("new interface", () => {
     });
   });
 
+  it("names a savings line's account and the quarterly deposit, so the year can count them", async () => {
+    mount("/money");
+    const card = await screen.findByRole("region", { name: "December's plan" });
+    fireEvent.click(within(card).getByRole("button", { name: "Edit the plan" }));
+    const form = within(card).getByRole("form", { name: "Edit the paycheck plan" });
+    fireEvent.change(within(form).getByLabelText("savings 1 account"), { target: { value: "Fidelity" } });
+    fireEvent.change(within(form).getByLabelText("The quarterly deposit looks like"), { target: { value: "award" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save plan" }));
+    await waitFor(() => {
+      const put = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PUT");
+      const body = JSON.parse(String((put![1] as RequestInit).body));
+      expect(body.savings[0].account).toBe("Fidelity");
+      expect(body.quarterly_match).toBe("award");
+    });
+  });
+
   it("lists savings goals with an add form that posts a piggy bank, and no longer draws Firefly's budgets as a second plan", async () => {
     mount("/money");
     await screen.findByRole("region", { name: "December's plan" });

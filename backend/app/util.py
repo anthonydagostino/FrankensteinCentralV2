@@ -36,6 +36,14 @@ def today_local() -> date:
     return local_now().date()
 
 
+LAST_YEAR_DAYS = 14
+
+
+def shown_years(today: date) -> list[int]:
+    """The years the money views can show: this one, and for the first two weeks of January the one that just ended."""
+    return [today.year, today.year - 1] if today.month == 1 and today.day <= LAST_YEAR_DAYS else [today.year]
+
+
 def iso(dt: datetime | date | None) -> str | None:
     """ISO 8601 string for a date or datetime (naive datetimes are taken as UTC); None passes through."""
     if dt is None:

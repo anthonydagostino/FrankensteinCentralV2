@@ -1,6 +1,6 @@
 import { Check, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
-import { useResetPaycheck, useSavePaycheck } from "../../../api/hooks";
+import { useResetPaycheck, useSavePaycheck, useYear } from "../../../api/hooks";
 import type { PaycheckPlan, PlanLineEdit, PlanTransferEdit } from "../../../api/types";
 import { Button } from "../../components/Button";
 
@@ -10,13 +10,14 @@ const NUM = `${INPUT} text-right tabular-nums`;
 const GROUP_NAMES = { fixed: "Bill", envelope: "Envelope", sinking: "Set aside" } as const;
 
 const blankLine = (): PlanLineEdit => ({ name: "", group: "envelope", monthly: "", match: "", note: "", since: null, opening: "0" });
-const blankTransfer = (): PlanTransferEdit => ({ name: "", amount: "", note: "" });
+const blankTransfer = (): PlanTransferEdit => ({ name: "", amount: "", note: "", account: "" });
 
 /** The plan, edited in place: cadence and pay date, every line with its monthly amount and what counts against it,
  * where the rest of the check goes, and the quarterly lump. Saved to the dashboard, over the yaml defaults. */
 export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; saved: boolean; onDone: () => void }) {
   const save = useSavePaycheck();
   const reset = useResetPaycheck();
+  const accounts = useYear().data?.data?.accounts ?? [];
   const [draft, setDraft] = useState<PaycheckPlan>(() => structuredClone(plan));
   const [pulsed, setPulsed] = useState(false);
   const set = <K extends keyof PaycheckPlan>(key: K, value: PaycheckPlan[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -190,9 +191,36 @@ export function PaycheckEditor({ plan, saved, onDone }: { plan: PaycheckPlan; sa
                   >
                     <Trash2 aria-hidden className="h-4 w-4" />
                   </button>
+                  {key === "savings" && (
+                    <input
+                      className={`${INPUT} col-span-2`}
+                      aria-label={`savings ${i + 1} account`}
+                      list="savings-accounts"
+                      value={t.account ?? ""}
+                      onChange={(e) => setTransfer(key, i, { account: e.target.value })}
+                      placeholder="Its account in Firefly, so the year can count it"
+                    />
+                  )}
                 </li>
               ))}
             </ul>
+            {key === "savings" ? (
+              <datalist id="savings-accounts">
+                {accounts.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            ) : (
+              <label className="mt-2 block text-small text-txt2">
+                The quarterly deposit looks like
+                <input
+                  className={INPUT}
+                  value={draft.quarterly_match ?? ""}
+                  onChange={(e) => set("quarterly_match", e.target.value)}
+                  placeholder="empty: lumps are not tracked"
+                />
+              </label>
+            )}
             <Button type="button" icon={Plus} className="mt-2" onClick={() => set(key, [...draft[key], blankTransfer()])}>
               Add
             </Button>
