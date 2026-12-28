@@ -378,3 +378,16 @@ One line per choice the spec left open, in the order they were made.
 - No dares or suggestions of where to go, by request.
 ## Renewal defaults that count (2.57.1)
 - The seeded renewals are real defaults, not placeholders: they count toward the attention strip from the first start, and the card is where they get corrected. A seeded row nobody has touched (never edited on the card, never renewed) follows `config/dashboard.yaml` on every start, so a default fixed in the file lands on the box; the first edit or renewal makes the row Anthony's and the file stops touching it (`edited` column, added by migration). The `unsure` flag stays for anyone who wants a quiet placeholder.
+
+## The climb (2.58.0)
+- The final form is meant to take ten to twenty years. Level 150 is about 1.1 million XP, near 55,000 a year for twenty years, and the level formula did not change, so nobody loses a level.
+- The form is the plain average of nine trials, so every part of life moves it; the last form takes all nine at 100%. A trial whose source is missing counts as zero and says why.
+- Net worth is measured in steps of the clothes ladder, not in dollars: a straight line to $10 million would read 0% for a decade. The steps up to $250,000 did not move.
+- Muscle fills with the square root of the sets (7,500 a muscle) and slowly with strength (two and a half times the first session), so the first year shows and the last points are slow. Existing scores went down with this.
+- Size is the fat-free mass index from the smart scale. Its goal is 25, about the ceiling of a natural body, and the body fat goal is 10%. Both are four week averages, and going past them earns nothing, so there is no reward for getting too lean or for more than training can do.
+- Height is asked from Withings on its own, once a day until known: it is entered when the scale is set up, long before the 120 day window.
+- The month's body fat, size and net worth are kept in `settings` (`character_months`), because the scale's cache holds 90 days and the time machine should show years. After the last twelve months it keeps one stop a year.
+- A boss comes back 15 health tougher for each earlier year it was beaten, up to five times.
+- The castle in the clouds moved from level 35 to 75 to make room for what comes before it.
+- Net worth gets no predicted date. Four weeks of a bank balance say nothing about 2045.
+- The ride, the outfit and the fortune trial are hidden with the amounts, since each gives the balance away.

@@ -120,7 +120,7 @@ const WEAPON: Record<string, LucideIcon> = {
   Catapult: Target,
   "Winged boots": Footprints,
 };
-const RARE = ["text-stone-300", "text-slate-100", "text-emerald-300", "text-violet-300", "text-amber-300"];
+const RARE = ["text-stone-300", "text-slate-100", "text-emerald-300", "text-violet-300", "text-amber-300", "text-rose-300", "text-cyan-200", "text-yellow-100"];
 
 function Arsenal({ data }: { data: CharacterData }) {
   if (data.arsenal.length === 0) return null;
@@ -177,7 +177,12 @@ function Build({ data }: { data: CharacterData }) {
           </li>
         ))}
       </ul>
-      <h3 className="mt-5 text-sm font-semibold text-ink-200">Clothes, from your net worth</h3>
+      <h3 className="mt-5 text-sm font-semibold text-ink-200">Frame, from the smart scale</h3>
+      <p className="tabular mt-1 text-sm text-ink-300">
+        {look.build.fat_pct === null ? "Weigh in to shape the middle." : `${look.build.fat_pct}% body fat over the last 4 weeks.`}
+        {look.build.ffmi !== null && ` Muscle index ${look.build.ffmi}, where 25 is about as much as a natural body holds.`}
+      </p>
+      <h3 className="mt-5 text-sm font-semibold text-ink-200">Clothes and ride, from your net worth</h3>
       <p className="mt-1 text-sm text-ink-300">
         {!look.outfit ? (
           "Waiting for the bank data."
@@ -190,6 +195,16 @@ function Build({ data }: { data: CharacterData }) {
               <>
                 {look.outfit.next} in <Money value={look.outfit.to_next} whole />.
               </>
+            )}
+            {look.ride && (
+              <span className="mt-1 block">
+                {look.ride.name}.{" "}
+                {look.ride.next && (
+                  <>
+                    {look.ride.next} in <Money value={look.ride.to_next} whole />.
+                  </>
+                )}
+              </span>
             )}
           </>
         )}

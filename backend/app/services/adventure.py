@@ -248,6 +248,16 @@ ROAD = (
     (850, "The Northern Lights", "Free, and better than the city's."),
     (1200, "The Edge of the Map", "Somebody has to draw the rest."),
     (1800, "Castle on the Far Shore", "The long way home."),
+    (2700, "The Bone Coast", "Souvenirs are free. Do not ask whose."),
+    (3800, "The Thousand Steps", "It is more than a thousand. Everybody checks."),
+    (5200, "The Clockwork City", "Everyone here is early."),
+    (7000, "The Dragon's Spine", "It breathes. Walk softly."),
+    (9200, "The Upside Down Lake", "Fish overhead. Bring a hat."),
+    (12000, "Halfway Around", "The laboratory is now closer if you keep going."),
+    (15000, "The Singing Dunes", "They know one song. It is about you."),
+    (18500, "The Forest of Old Gods", "They ask for your autograph, quietly."),
+    (22000, "The Last Lighthouse", "Somebody left the light on."),
+    (24901, "The laboratory, again", "All the way around the world, on foot."),
 )
 
 

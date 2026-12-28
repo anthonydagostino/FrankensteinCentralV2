@@ -13,8 +13,9 @@ from app.config_loader import PlanLine
 from app.db import Database
 from app.services import adventure, loot, weekly, xp
 from app.services import progress as progress_mod
-from app.services.avatar import body, outfit
-from app.services.character import BOSS_HP, bestiary, build_character, fight, level_of
+from app.services.avatar import OUTFITS, body, build, measure, outfit, ride
+from app.services.character import BOSS_HP, beaten, bestiary, build_character, fight, level_of
+from app.services.climb import FORMS, LEVEL_GOAL, STAT_GOAL, build_climb
 from app.services.fitness.calc import SetRow
 from app.util import iso, utcnow
 
@@ -128,7 +129,7 @@ def test_muscle_grows_from_work_and_strength_and_only_where_it_was_trained():
     muscles = {"bench": {"name": "Bench", "primary": ["chest"], "secondary": ["triceps"]}}
     rows = [SetRow(date(2027, 1, 1) + timedelta(days=i), str(i), "bench", 0, 100 + 5 * i, 5) for i in range(5)]
     by = {r["key"]: r for r in body(rows, muscles)}
-    assert by["chest"]["sets"] == 5 and by["chest"]["gain_pct"] == 20 and by["chest"]["score"] == 17
+    assert by["chest"]["sets"] == 5 and by["chest"]["gain_pct"] == 20 and by["chest"]["score"] == 11
     assert 0 <= by["arms"]["score"] < 2 and by["legs"] == {"key": "legs", "score": 0, "sets": 0, "gain_pct": None}
     more = {r["key"]: r for r in body(rows * 100, muscles)}
     assert by["chest"]["score"] < more["chest"]["score"] <= 100
@@ -137,9 +138,66 @@ def test_muscle_grows_from_work_and_strength_and_only_where_it_was_trained():
 
 def test_clothes_follow_net_worth():
     assert outfit(None) is None
-    assert outfit("-14500.00") == {"tier": 0, "name": "Old gym clothes", "next": "Tee and jeans", "to_next": "19500.00"}
+    assert outfit("-14500.00") == {"tier": 0, "name": "Old gym clothes", "part": 0.0, "next": "Tee and jeans", "to_next": "19500.00"}
     assert outfit("15000.00")["name"] == "Oxford shirt and chinos"
-    assert outfit("900000")["next"] is None and outfit("900000")["to_next"] is None
+    assert outfit("750000")["part"] == 0.5 and outfit("750000")["next"] == "Velvet smoking jacket"
+    assert outfit("9999999.99")["tier"] == len(OUTFITS) - 2 and outfit("10000000")["next"] is None
+    assert ride("10000000")["name"] == "A rocket" and ride(None) is None
+
+
+def test_the_body_is_an_average_of_four_weeks_and_stops_paying_at_the_goal():
+    day = lambda back, fat, kg, **k: {"date": (SUNDAY - timedelta(days=back)).isoformat(), "fat_pct": fat, "weight_kg": kg, **k}  # noqa: E731
+    series = [day(60, 40, 120), day(9, 30, 90), day(3, 5, 20, outlier=True), day(0, 20, 90)]
+    got = measure(series, 1.8, SUNDAY)
+    assert got == {"fat_pct": 25.0, "ffmi": 20.8}
+    assert build(got)["lean"] == 25 and build(got)["size"] == 40
+    assert measure(series[:1], 1.8, SUNDAY) is None and measure(series, None, SUNDAY)["ffmi"] is None
+    assert build({"fat_pct": 10, "ffmi": 25}) | build({"fat_pct": 6, "ffmi": 29}) == {"fat_pct": 6, "ffmi": 29, "size": 100, "lean": 100}
+    assert build(None)["size"] is None
+
+
+# ---- the climb
+def climb(level=LEVEL_GOAL, stat=STAT_GOAL, score=100, fat=10.0, ffmi=25.0, worth: str | None = "10000000", miles=24901.0, bosses=100, nights=3650):
+    look = {"body": [{"score": score}], "build": build({"fat_pct": fat, "ffmi": ffmi}), "outfit": outfit(worth), "ride": ride(worth)}
+    events = [ev("boss", date(2027, 1, 1), i) for i in range(bosses)] + [ev("night", date(2026, 1, 1), i) for i in range(nights)]
+    return build_climb(events, SUNDAY, level, 100, dict.fromkeys(xp.STATS, stat), look, {"miles": miles}, [], 2100)
+
+
+def test_the_final_form_takes_every_trial():
+    top = climb()
+    assert (top["pct"], top["form"]) == (100, len(FORMS))
+    for short in (
+        {"worth": "9999999"},
+        {"level": 149},
+        {"fat": 10.3},
+        {"ffmi": 24.9},
+        {"bosses": 99},
+        {"nights": 3649},
+        {"miles": 24900.0},
+        {"score": 99},
+        {"stat": 39},
+    ):
+        assert climb(**short)["form"] == len(FORMS) - 1, short
+
+
+def test_a_trial_without_its_source_says_so_and_counts_nothing():
+    got = {t["key"]: t for t in climb(fat=None, ffmi=None, worth=None)["trials"]}
+    assert all(got[k]["missing"] and got[k]["pct"] == 0 and not got[k]["done"] for k in ("size", "lean", "fortune"))
+    assert climb(level=1, stat=1, score=0, fat=35, ffmi=17, worth="-9000", miles=0, bosses=0, nights=0)["form"] == 1
+
+
+def test_a_boss_comes_back_tougher_for_every_time_it_was_beaten():
+    past = {"2027-02": {"status": "won"}, "2028-02": {"status": "won"}, "2028-03": {"status": "won"}, "2029-02": {"status": "lost"}}
+    assert beaten(past, date(2030, 2, 1)) == 2 and beaten(past, date(2027, 2, 1)) == 0
+    f = fight([], date(2030, 2, 1), None, date(2030, 2, 5), 2)
+    assert (f["hp"], f["hp_max"], f["rank"]) == (BOSS_HP + 30, BOSS_HP + 30, 3)
+    assert fight([], date(2030, 2, 1), None, date(2030, 2, 5), 50)["rank"] == 6
+
+
+def test_the_time_machine_keeps_a_stop_for_every_year():
+    stops = loot.month_ends(date(2027, 3, 5), date(2030, 6, 10))
+    assert stops[:2] == [date(2027, 12, 31), date(2028, 12, 31)] and stops[-1] == date(2030, 6, 10)
+    assert stops == sorted(set(stops)) and len(stops) == 14
 
 
 # ---- quests, streaks and gear
@@ -365,6 +423,13 @@ def test_a_real_month_is_judged_once_and_a_kept_decision_pays(tmp_path_factory, 
     assert [f["status"] for f in sheet["past"]] == ["won"]
     keys = {r["key"] for r in state.db.fetchall("SELECT key FROM xp_log")}
     assert {"boss:2027-02", "vow:2027-02-22"} <= keys
+    # the month's net worth is kept for the time machine; the sample scale is not, and a bank outage does not wipe it
+    kept = state.db.get_json(progress_mod.MONTHS_KEY, dict)
+    assert set(kept) == {"2027-03"} and set(kept["2027-03"]) == {"net_worth"}
+    monkeypatch.setattr(state.cache.get("firefly"), "status", "error")
+    p.character()
+    assert state.db.get_json(progress_mod.MONTHS_KEY, dict) == kept
+    monkeypatch.setattr(state.cache.get("firefly"), "status", "ok")
     # the day's quests are drawn once: a workout that syncs late does not swap them, a sick day turns them into rest
     drawn = [q["key"] for q in sheet["quests"]]
     events.extend(many("session", 3, date(2027, 3, 2)))

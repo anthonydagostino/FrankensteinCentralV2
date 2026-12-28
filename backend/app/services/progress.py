@@ -14,9 +14,10 @@ from typing import TYPE_CHECKING, Any
 
 from ..util import iso, today_local, utcnow
 from . import adventure, loot, weekly, xp
-from .avatar import body, outfit
+from .avatar import body, build, measure, outfit, ride
 from .cash import card_ids, resolve_cash_accounts
-from .character import BADGES, LEVEL_STEP, STAT_STEP, TIERS, bestiary, build_character, calendar, fight, level_of, level_ups
+from .character import BADGES, LEVEL_STEP, STAT_STEP, TIERS, beaten, bestiary, build_character, calendar, fight, level_of, level_ups
+from .climb import build_climb
 from .fitness.calc import SetRow, dated_sets
 from .paycheck import build_paycheck, month_bounds
 
@@ -30,6 +31,7 @@ FIGHTS_KEY = "character_fights"
 QUESTS_KEY = "character_quests"
 EASY_MODES = ("SICK", "VACATION")  # the only quest is to rest
 GEAR_KEY = "character_gear"
+MONTHS_KEY = "character_months"  # the last body fat, size and net worth of every month: their sources forget
 WEEKLY_LAST_KEY = "weekly_last"
 VOW_DAYS = 21  # a kept decision is recounted for this long, for charges and nights that arrive late
 TIRED_MIN = 390  # under six and a half hours a night over the last week shows on the face
@@ -261,17 +263,47 @@ class Progress:
                 covered, budget = self._budget(month)
                 if covered and budget is None:
                     return past  # the bank data is missing: judge it next time
-                past[key] = fight(events, month, budget, today)
+                past[key] = fight(events, month, budget, today, beaten(past, month))
                 db.set_setting(FIGHTS_KEY, json.dumps(past))
             month = end + timedelta(days=1)
 
-    def _look(self, f: weekly.Facts, rows: list[SetRow]) -> dict[str, Any]:
+    def _months(self, today: date) -> dict[str, dict[str, Any]]:
+        """The body and net worth at the end of each month, this one brought up to date. A missing reading keeps the last."""
+        state = self.state
+        kept: dict[str, dict[str, Any]] = {} if state.settings.mock_mode else state.db.get_json(MONTHS_KEY, dict) or {}
+        scale, scale_real = self._source("withings")
+        _, bank_real = self._source("firefly")
+        measured = measure((scale or {}).get("series") or [], (scale or {}).get("height_m"), today) or {}
+        worth = (state.finance_summary() or {}).get("net_worth")
+        key = today.strftime("%Y-%m")
+        before = kept.get(key, {})
+        body_now = {k: v for k, v in measured.items() if v is not None}
+        money_now = {} if worth is None else {"net_worth": worth}
+        real = before | (body_now if scale_real else {}) | (money_now if bank_real else {})
+        if real != before and not state.settings.mock_mode:
+            state.db.set_setting(MONTHS_KEY, json.dumps({**kept, key: real}))
+        return {**kept, key: real | body_now | money_now}
+
+    @staticmethod
+    def _at(months: dict[str, dict[str, Any]], month: str, field: str) -> Any:
+        """The newest reading up to that month, else the first one ever taken."""
+        known = [k for k in sorted(months) if months[k].get(field) is not None]
+        upto = [k for k in known if k <= month]
+        return months[upto[-1] if upto else known[0]][field] if known else None
+
+    def _build(self, months: dict[str, dict[str, Any]], month: str) -> dict[str, Any]:
+        return build({"fat_pct": self._at(months, month, "fat_pct"), "ffmi": self._at(months, month, "ffmi")})
+
+    def _look(self, f: weekly.Facts, rows: list[SetRow], months: dict[str, dict[str, Any]]) -> dict[str, Any]:
         """What the figure on the page is drawn from."""
         state = self.state
+        worth = (state.finance_summary() or {}).get("net_worth")
         slept = [d["sleep_min"] for d in f.health[-7:] if d.get("sleep_min")]
         return {
             "body": body(rows, state.muscle_map()),
-            "outfit": outfit((state.finance_summary() or {}).get("net_worth")),
+            "build": self._build(months, f.today.strftime("%Y-%m")),
+            "outfit": outfit(worth),
+            "ride": ride(worth),
             "tired": bool(slept) and sum(slept) / len(slept) < TIRED_MIN,
         }
 
@@ -280,7 +312,7 @@ class Progress:
         sessions, sets = ([r for r in export.get(name) or [] if not r.get("deleted")] for name in ("sessions", "sets"))
         return dated_sets(sessions, sets)
 
-    def _then(self, f: weekly.Facts, rows: list[SetRow]) -> list[dict[str, Any]]:
+    def _then(self, f: weekly.Facts, rows: list[SetRow], months: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
         """The figure at the end of each month so far, oldest first, for the time machine."""
         if not f.events:
             return []
@@ -292,7 +324,18 @@ class Progress:
             at = day.isoformat()
             level = level_of(sum(e.xp for e in f.events if e.day <= at), LEVEL_STEP)["level"]
             shape = body([r for r in rows if r.day <= day], muscle_map)
-            out.append({"day": at, "level": level, "home": loot.home(level), "body": shape, "outfit": outfit(worth.get(at))})
+            then = worth.get(at) or months.get(at[:7], {}).get("net_worth")
+            out.append(
+                {
+                    "day": at,
+                    "level": level,
+                    "home": loot.home(level),
+                    "body": shape,
+                    "build": self._build(months, at[:7]),
+                    "outfit": outfit(then),
+                    "ride": ride(then),
+                }
+            )
         return out
 
     def character(self) -> dict[str, Any]:
@@ -308,9 +351,10 @@ class Progress:
             self.ledger.settle("boss", won, xp.never)
             f.events = [e for e in f.events if e.kind != "boss"] + won
         covered, budget = self._budget(today)
-        boss = fight(f.events, today, budget, today) | {"budget_missing": covered and budget is None}
+        boss = fight(f.events, today, budget, today, beaten(past, today)) | {"budget_missing": covered and budget is None}
         rows = self._lifts()
-        look = self._look(f, rows)
+        months = self._months(today)
+        look = self._look(f, rows, months)
         sheet = build_character(f.events, today, boss, past)
         level, stats = sheet["level"]["level"], {s["key"]: s["level"] for s in sheet["stats"]}
         runs = adventure.streaks(f.events, today, f.target_sessions)
@@ -321,7 +365,9 @@ class Progress:
         counts = Counter(e.kind for e in f.events)
         chosen = self.state.db.get_json(GEAR_KEY, dict) or {}
         gear = loot.wardrobe(counts, level, stats, {r["key"]: r["best"] for r in runs}, chosen)
+        road = adventure.road(f.health)
         return sheet | {
+            "climb": build_climb(f.events, today, level, LEVEL_STEP, stats, look, road, f.health, adventure.STEPS_PER_MILE),
             "bestiary": bestiary(today, boss, past),
             "calendar": calendar(f.events, today),
             "forecast": loot.forecast(f.events, today, level, gear["items"], LEVEL_STEP, STAT_STEP),
@@ -332,13 +378,13 @@ class Progress:
             "streaks": runs,
             "duel": adventure.duel(f.events, today),
             "records": adventure.records(f.events, f.health, weapons),
-            "road": adventure.road(f.health),
+            "road": road,
             "gear": gear,
             "arsenal": weapons,
             "home": loot.home(level),
             "skills": loot.skills(stats),
             "chronicle": adventure.chronicle(f.events, level_ups(f.events), BADGES, TIERS),
-            "then": self._then(f, rows),
+            "then": self._then(f, rows, months),
         }
 
     def record(self) -> None:

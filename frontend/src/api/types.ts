@@ -966,6 +966,8 @@ export interface BossFight {
   line: string;
   hp: number;
   hp_max: number;
+  /** 1 the first time; one more for every year it was beaten. Missing on fights judged before this existed. */
+  rank?: number;
   weak_to: string;
   /** `weak` is what this boss takes double damage from. */
   hits: { kind: string; words: string; one: string; count: number; each: number; damage: number; weak: boolean }[];
@@ -980,10 +982,50 @@ export interface BossFight {
 }
 export type BodyRegion = "shoulders" | "chest" | "back" | "arms" | "core" | "legs";
 /** What the figure is drawn from (services/avatar.py): muscle from the lifting log, clothes from net worth. */
+/** A step on a net worth ladder. */
+export interface WorthStep {
+  tier: number;
+  name: string;
+  /** From 0 to 1 on the way to the next one. */
+  part: number;
+  next: string | null;
+  to_next: string | null;
+}
+/** What the scale says, averaged over four weeks. Size and lean run from 0 to 100; null without a reading. */
+export interface Build {
+  fat_pct: number | null;
+  ffmi: number | null;
+  size: number | null;
+  lean: number | null;
+}
 export interface CharacterLook {
   body: { key: BodyRegion; score: number; sets: number; gain_pct: number | null }[];
-  outfit: { tier: number; name: string; next: string | null; to_next: string | null } | null;
+  build: Build;
+  outfit: WorthStep | null;
+  ride: WorthStep | null;
   tired: boolean;
+}
+export interface Trial {
+  key: string;
+  name: string;
+  goal: string;
+  have: string | null;
+  pct: number;
+  done: boolean;
+  /** Why it cannot be counted yet. */
+  missing: string | null;
+  /** The year it is reached at the pace of the last four weeks. */
+  around: number | null;
+}
+export interface Climb {
+  pct: number;
+  /** From 1; the last one takes every trial. */
+  form: number;
+  forms: string[];
+  trials: Trial[];
+  homes: { name: string; need: number; owned: boolean }[];
+  outfits: { name: string; need: string | null; owned: boolean }[];
+  rides: { name: string; need: string | null; owned: boolean }[];
 }
 export type GearSlot = "title" | "head" | "face" | "neck" | "hand" | "back" | "pet" | "aura";
 export type Worn = Record<GearSlot, string | null>;
@@ -1033,6 +1075,7 @@ export interface Road {
   stops: { miles: number; name: string; line: string; reached: boolean }[];
 }
 export interface CharacterData {
+  climb: Climb;
   bestiary: { month: string; month_name: string; name: string; line: string; weak_to: string; status: BossFight["status"] | null; wins: number }[];
   /** XP a day for half a year, from a Monday to today. */
   calendar: { day: string; xp: number }[];
@@ -1051,7 +1094,7 @@ export interface CharacterData {
   skills: { stat: StatKey; skills: { name: string; level: number; learned: boolean }[] }[];
   chronicle: { day: string; kind: string; title: string; line: string }[];
   /** The figure at the end of each month so far, oldest first; the last one is today. */
-  then: { day: string; level: number; home: CharacterHome; body: CharacterLook["body"]; outfit: CharacterLook["outfit"] }[];
+  then: { day: string; level: number; home: CharacterHome; body: CharacterLook["body"]; build: Build; outfit: WorthStep | null; ride: WorthStep | null }[];
   look: CharacterLook;
   level: Level;
   rank: string;

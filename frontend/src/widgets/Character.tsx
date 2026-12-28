@@ -30,7 +30,7 @@ export function CharacterWidget() {
               <p className="tabular mt-0.5 text-sm text-ink-300">{(data.level.needs - data.level.into).toLocaleString("en-US")} XP to the next level</p>
               <p className="tabular text-sm text-ink-300">{data.week_xp.toLocaleString("en-US")} XP this week</p>
               <p className="tabular text-sm text-ink-300">
-                {data.quests.filter((x) => x.done).length} of {data.quests.length} quests done today
+                Form {data.climb.form} of {data.climb.forms.length}, {data.quests.filter((x) => x.done).length} of {data.quests.length} quests done today
               </p>
             </div>
           </div>

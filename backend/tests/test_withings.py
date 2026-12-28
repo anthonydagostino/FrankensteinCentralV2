@@ -205,10 +205,16 @@ async def test_fetch_posts_getmeas_with_every_type_and_follows_pages(tmp_path, m
     second = [group(at(TODAY - timedelta(days=1)), 80.4)]
     with respx.mock(assert_all_called=True) as mock:
         route = mock.post(MEASURE_URL).mock(
-            side_effect=[httpx.Response(200, json=measures_reply(first, more=1, offset=1)), httpx.Response(200, json=measures_reply(second))]
+            side_effect=[
+                httpx.Response(200, json=measures_reply(first, more=1, offset=1)),
+                httpx.Response(200, json=measures_reply(second)),
+                httpx.Response(200, json=measures_reply([])),
+            ]
         )
         data = await integration.fetch()
-    assert route.call_count == 2
+    # the third call asks for the height, which is entered once and is older than the window
+    asked = parse_qs(route.calls[2].request.content.decode())
+    assert route.call_count == 3 and asked["meastypes"] == ["4"] and "startdate" not in asked and data["height_m"] is None
     sent = parse_qs(route.calls[0].request.content.decode())
     assert sent["action"] == ["getmeas"] and sent["category"] == ["1"] and sent["offset"] == ["0"]
     assert set(sent["meastypes"][0].split(",")) >= {"1", "5", "6", "8", "11", "76", "77", "88"}

@@ -22,7 +22,12 @@ function TimeMachine({ data }: { data: CharacterData }) {
     <Panel title="Time machine" order={1}>
       <div className="grid grid-cols-2 gap-3 text-center">
         <figure>
-          <Avatar data={data} look={{ body: past.body, outfit: past.outfit, tired: false }} worn={NOTHING} className="mx-auto h-60 w-full" />
+          <Avatar
+            data={data}
+            look={{ body: past.body, build: past.build, outfit: past.outfit, ride: past.ride, tired: false }}
+            worn={NOTHING}
+            className="mx-auto h-60 w-full"
+          />
           <figcaption className="text-sm text-ink-200">
             <span className="block font-semibold text-ink-100">{formatDateOnly(past.day, "MMMM yyyy")}</span>
             Level {past.level}, {num(sum(past.body))} sets
@@ -152,7 +157,10 @@ function Past({ fights }: { fights: BossFight[] }) {
           <li key={f.month} className="flex items-center gap-3 text-sm">
             <BossArt boss={f} className="h-12 w-12 shrink-0" />
             <div className="min-w-0">
-              <p className="font-medium text-ink-100">{f.name}</p>
+              <p className="font-medium text-ink-100">
+                {f.name}
+                {(f.rank ?? 1) > 1 && <span className="text-ink-300">, rank {f.rank}</span>}
+              </p>
               <p className={f.status === "won" ? "text-emerald-300" : "text-ink-300"}>{fightWords(f)}</p>
             </div>
           </li>

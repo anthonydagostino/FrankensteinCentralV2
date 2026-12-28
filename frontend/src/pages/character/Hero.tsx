@@ -6,7 +6,9 @@ import { Avatar } from "../../components/Avatar";
 import { ProgressBar } from "../../components/Bars";
 import { IconButton } from "../../components/IconButton";
 import { Scene } from "../../components/Scene";
+import { FORMS, formLook } from "../../lib/climb";
 import { formatDateOnly } from "../../lib/format";
+import { usePrivacy } from "../../lib/privacyContext";
 import { characterName, linesOf, num, readSeen, sinceSeen, writeSeen } from "../../lib/progress";
 import { savePicture } from "../../lib/picture";
 import { PANEL_CLASS } from "../../lib/ui";
@@ -27,7 +29,8 @@ function News({ data }: { data: CharacterData }) {
 }
 
 export function Hero({ data }: { data: CharacterData }) {
-  const { level, home } = data;
+  const { level, home, climb } = data;
+  const { blurred } = usePrivacy();
   const [final, setFinal] = useState(false);
   const [failed, setFailed] = useState(false);
   const picture = useRef<SVGSVGElement>(null);
@@ -36,12 +39,19 @@ export function Hero({ data }: { data: CharacterData }) {
   const bad = data.effects.length - good;
   const name = characterName(data);
   const lines = linesOf(data);
+  const last = formLook(data, FORMS);
   const [said, setSaid] = useState(0);
   return (
     <section className={`${PANEL_CLASS} rise-in grid overflow-hidden md:grid-cols-[340px_minmax(0,1fr)]`} aria-label="Level">
       <button type="button" onClick={() => setSaid((n) => n + 1)} className="block w-full text-left" title="Tap for another thought">
-        <Scene pictureRef={picture} home={final ? { ...home, tier: 4 } : home} weather={weather} className="h-[330px] w-full">
-          <Avatar data={data} final={final} frame={FRAME} />
+        <Scene
+          pictureRef={picture}
+          home={final ? last.home : home}
+          ride={final ? last.ride : blurred ? null : data.look.ride?.tier}
+          weather={weather}
+          className="h-[330px] w-full"
+        >
+          {final ? <Avatar data={data} look={last.look} worn={last.worn} form={FORMS} preview frame={FRAME} /> : <Avatar data={data} frame={FRAME} />}
         </Scene>
         <span className="flex min-h-[4.5rem] items-center gap-2.5 bg-ink-900/80 px-4 py-2 text-sm text-ink-100" aria-live="polite">
           <MessageCircle size={18} className="shrink-0 text-ink-300" aria-hidden />
@@ -64,6 +74,10 @@ export function Hero({ data }: { data: CharacterData }) {
           </p>
         )}
         <p className="mt-3 text-sm text-ink-200">
+          Form {climb.form} of {FORMS}: {climb.forms[climb.form - 1]?.toLowerCase()}
+          {!blurred && <span className="tabular text-ink-300">. {climb.pct}% of the climb.</span>}
+        </p>
+        <p className="text-sm text-ink-200">
           Home: {home.name.toLowerCase()}
           {home.next && (
             <span className="text-ink-300">

@@ -33,7 +33,41 @@ const thing = (key: string, slot: GearItem["slot"], name: string, have: number):
   owned: have >= 10,
 });
 const HOME = { tier: 2, name: "The laboratory tower", next: "The castle", next_level: 20 };
+const BUILD = { fat_pct: 18.5, ffmi: 20.4, size: 34, lean: 57 };
+const trial = (key: string, name: string, pct: number, over = {}) => ({
+  key,
+  name,
+  goal: "Goal",
+  have: "Now",
+  pct,
+  done: pct === 100,
+  missing: null,
+  around: null,
+  ...over,
+});
 const sheet: CharacterData = {
+  climb: {
+    pct: 14.3,
+    form: 2,
+    forms: ["Spare Parts", "The Spark", "The Awakened", "4", "5", "6", "7", "8", "9", "The Final Form"],
+    trials: [
+      trial("level", "The long grind", 8, { around: 2044 }),
+      trial("fortune", "The ten million vault", 27, { have: "Step 3 of 12" }),
+      trial("size", "Titan's frame", 0, { have: null, missing: "Weigh in" }),
+    ],
+    homes: [
+      { name: "A tent in the woods", need: 1, owned: true },
+      { name: "The palace of the gods", need: 150, owned: false },
+    ],
+    outfits: [
+      { name: "Old gym clothes", need: null, owned: true },
+      { name: "Golden armor", need: "10000000", owned: false },
+    ],
+    rides: [
+      { name: "A skateboard", need: null, owned: true },
+      { name: "A rocket", need: "10000000", owned: false },
+    ],
+  },
   bestiary: [],
   calendar: [{ day: "2027-02-15", xp: 40 }],
   forecast: [{ kind: "gear", name: "Crown", day: "2027-04-02" }],
@@ -59,7 +93,9 @@ const sheet: CharacterData = {
   then: [],
   look: {
     body: (["shoulders", "chest", "back", "arms", "core", "legs"] as const).map((key) => ({ key, score: 40, sets: 200, gain_pct: 12 })),
-    outfit: { tier: 3, name: "Blazer", next: "Tailored suit", to_next: "42000.00" },
+    build: BUILD,
+    outfit: { tier: 3, name: "Blazer", part: 0.3, next: "Tailored suit", to_next: "42000.00" },
+    ride: { tier: 1, name: "A bicycle", part: 0.5, next: "A scooter", to_next: "9000.00" },
     tired: false,
   },
   level: { level: 12, xp: 6900, into: 300, needs: 1200 },
@@ -128,6 +164,21 @@ const openWeek = (data = week, readOnly = false) => {
 };
 
 describe("the character sheet", () => {
+  it("shows the climb, and keeps the fortune to itself while amounts are hidden", () => {
+    for (const blurred of [true, false]) {
+      const qc = testClient({ staleTime: Infinity });
+      qc.setQueryData(["character"], envelope("character", sheet));
+      const page = renderWithProviders(<CharacterPage />, qc, { blurred });
+      fireEvent.click(screen.getByRole("button", { name: "Climb" }));
+      expect(screen.getByText(/Around 2044/)).toBeTruthy();
+      expect(screen.queryAllByText(/Step 3 of 12|14.3%|27%/).length > 0).toBe(!blurred);
+      expect(screen.queryAllByText("You are here")).toHaveLength(blurred ? 1 : 3);
+      fireEvent.change(screen.getByRole("slider", { name: "Form to look at" }), { target: { value: "10" } });
+      expect(screen.getByText("Form 10: The Final Form")).toBeTruthy();
+      expect(screen.getByText("Golden armor. The palace of the gods. A rocket.")).toBeTruthy();
+      page.unmount();
+    }
+  });
   it("shows the level, the fight and blurs the money", () => {
     const qc = testClient({ staleTime: Infinity });
     qc.setQueryData(["character"], envelope("character", sheet));
@@ -150,7 +201,7 @@ describe("the character sheet", () => {
     expect(screen.getByText("$42,000")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
     fireEvent.click(screen.getByRole("button", { name: "See the final form" }));
-    expect(screen.getByRole("img", { name: /^Your character/ }).getAttribute("aria-label")).toContain("Black tie");
+    expect(screen.getByRole("img", { name: /^Your character/ }).getAttribute("aria-label")).toContain("Golden armor");
   });
   it("wears what is owned at once and only tries on what is not", async () => {
     const qc = testClient({ staleTime: Infinity });
