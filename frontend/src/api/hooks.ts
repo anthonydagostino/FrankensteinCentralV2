@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  MilestonesData,
   Renewal,
   RenewalInput,
   RenewalsData,
@@ -188,6 +189,8 @@ export const useContainers = () => useEnvelope<ContainersData>(["containers"], "
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
 export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/renewals", 5 * MIN);
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
+export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
+export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>

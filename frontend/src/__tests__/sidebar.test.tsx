@@ -135,6 +135,7 @@ describe("Sidebar under a life mode", () => {
         "health",
         "homelab",
         "smarthome",
+        "milestones",
       ],
       missing: [],
       notification_level: "urgent",
