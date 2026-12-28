@@ -694,6 +694,14 @@ export interface OuraWorkout {
   intensity: "easy" | "moderate" | "hard" | null;
   source: string | null;
 }
+export interface TrainingLoad {
+  days_in_a_row: number;
+  sessions_7d: number;
+  planned: number;
+  /** Tonnage (weight times reps) of the last three seven-day windows, newest last. */
+  tonnage_weeks: number[];
+  rising: boolean;
+}
 export interface OuraVerdict {
   verdict: "go" | "light" | "rest" | "unknown";
   title: string;
@@ -701,6 +709,10 @@ export interface OuraVerdict {
   factors: string[];
   session: string | null;
   trained_today: boolean;
+  /** The last weeks of lifting from Lock-In's export; null without it. */
+  load?: TrainingLoad | null;
+  hrv_trend?: { week: number; last_week: number; change_pct: number } | null;
+  deload_due?: boolean;
 }
 export interface OuraHealth {
   status: "clear" | "watch" | "alert" | "stale" | "unknown";

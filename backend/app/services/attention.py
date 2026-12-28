@@ -298,6 +298,19 @@ def build_attention(
         verdict = training_verdict(oura, cache.data("lockin"))
         if verdict["verdict"] == "rest" and not verdict["trained_today"]:
             items.append(_item("info", "moon", "Rest day: " + ", ".join(verdict["factors"][:3]), "Oura says under-recovered", None, "oura", None))
+        if verdict.get("deload_due"):
+            trend = verdict.get("hrv_trend") or {}
+            items.append(
+                _item(
+                    "info",
+                    "dumbbell",
+                    "Take a deload week",
+                    f"Three weeks of rising load and HRV down to {trend.get('week')} from {trend.get('last_week')}. Half the sets, stop 4 reps short.",
+                    None,
+                    "lockin",
+                    None,
+                )
+            )
         health = health_signals(oura)
         if health["status"] == "alert":
             items.append(
