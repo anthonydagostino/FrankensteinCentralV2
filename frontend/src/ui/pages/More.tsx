@@ -6,8 +6,10 @@ import {
   LayoutGrid,
   MessageSquare,
   Monitor,
+  RotateCcw,
   Server,
   Settings,
+  Swords,
   Waypoints,
   type LucideIcon,
   ListTodo,
@@ -34,6 +36,8 @@ export function MorePage({ readOnly }: { readOnly: boolean }) {
   const logout = useLogout();
   const rows: Row[] = [
     { to: "/tasks", label: "Tasks", note: "What you have to do, and when it is due", icon: ListTodo },
+    { to: "/week", label: "Sunday reset", note: "The week in a minute, then one decision", icon: RotateCcw },
+    { to: "/character", label: "Character", note: "Your level, your stats and the month's boss", icon: Swords },
     { to: "/systems", label: "Systems", note: "Containers, the vault, service checks", icon: Server },
     { to: "/smart-home", label: "Smart home", note: "Lights, the vacuum, the camera and the thermostat", icon: House },
     { to: "/benefits", label: "Card benefits", note: "Every credit, what is used and what is left", icon: Gift },

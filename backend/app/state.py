@@ -39,6 +39,7 @@ from .services.modes.reactions import filter_attention, is_urgent
 from .services.networth import history as networth_history
 from .services.networth import snapshot_rows
 from .services.plans import Plans
+from .services.progress import Progress
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.renewals import Renewals
@@ -135,6 +136,7 @@ class AppState:
         self.renewals.seed_config(config.renewals)
         if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips
             self.plans.seed_config(config.trips)
+        self.progress = Progress(self)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
@@ -829,6 +831,13 @@ class AppState:
     async def brief_loop(self) -> None:
         """Push the brief once a day at BRIEF_AT."""
         await daily_at("BRIEF_AT", self.settings.brief_at, self.brief_push_configured, self.send_brief)
+
+    async def weekly_loop(self) -> None:
+        """Ask for the week's decision on Sundays at WEEKLY_AT."""
+        await daily_at("WEEKLY_AT", self.settings.weekly_at, self.weekly_push_configured, self.progress.send_weekly)
+
+    def weekly_push_configured(self) -> bool:
+        return bool(self.settings.ntfy_topic and self.settings.ntfy_url and self.settings.weekly_at)
 
     def plex_client_id(self) -> str:
         """Stable X-Plex-Client-Identifier, generated once and kept in the settings table."""

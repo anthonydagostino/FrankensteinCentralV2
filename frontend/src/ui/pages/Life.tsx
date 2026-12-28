@@ -18,6 +18,7 @@ import { formatDateOnly } from "../../lib/format";
 const GlobeWidget = lazy(() => import("../../widgets/Globe").then((m) => ({ default: m.GlobeWidget })));
 const BucketWidget = lazy(() => import("../../widgets/Bucket").then((m) => ({ default: m.BucketWidget })));
 const RenewalsWidget = lazy(() => import("../../widgets/Renewals").then((m) => ({ default: m.RenewalsWidget })));
+const CharacterWidget = lazy(() => import("../../widgets/Character").then((m) => ({ default: m.CharacterWidget })));
 const TripWidget = lazy(() => import("../../widgets/Trip").then((m) => ({ default: m.TripWidget })));
 
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" });
@@ -279,6 +280,11 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
           <ClassicIsland>
             <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
               <RenewalsWidget readOnly={readOnly} />
+            </Suspense>
+          </ClassicIsland>
+          <ClassicIsland>
+            <Suspense fallback={<div className="placeholder m-4 h-64" aria-hidden />}>
+              <CharacterWidget />
             </Suspense>
           </ClassicIsland>
         </div>

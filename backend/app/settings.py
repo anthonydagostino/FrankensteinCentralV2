@@ -119,6 +119,7 @@ class Settings(BaseSettings):
     # The daily brief: a few sentences joining sleep, calendar, trains, weather and money, on the glance view and,
     # when NTFY_TOPIC is set, pushed to the phone at BRIEF_AT local time through ntfy (ntfy.sh or your own server).
     brief_at: str = "07:00"
+    weekly_at: str = "18:00"  # the Sunday reset push, Sundays only; empty turns it off
     brief_commute_min: int = 60  # door to desk, used to pick the train for the first event of the day
     ntfy_url: str = "https://ntfy.sh"
     ntfy_topic: str = ""

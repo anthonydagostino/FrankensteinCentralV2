@@ -7,7 +7,25 @@ const { AxeBuilder } = require("@axe-core/playwright");
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8777";
 const password = process.env.PASSWORD || "anything";
-const pages = ["/", "/money", "/health", "/life", "/systems", "/more", "/tasks", "/city", "/add", "/smart-home", "/preview", "/wall"];
+const pages = [
+  "/",
+  "/money",
+  "/health",
+  "/life",
+  "/systems",
+  "/more",
+  "/tasks",
+  "/city",
+  "/week",
+  "/character",
+  "/character?tab=gear",
+  "/character?tab=progress",
+  "/character?tab=story",
+  "/add",
+  "/smart-home",
+  "/preview",
+  "/wall",
+];
 const sizes = [
   [390, 844],
   [1440, 900],
