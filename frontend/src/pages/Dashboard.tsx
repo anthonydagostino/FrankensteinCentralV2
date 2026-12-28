@@ -19,6 +19,7 @@ import { GlobeWidget } from "../widgets/Globe";
 import { TripWidget } from "../widgets/Trip";
 import { PlexWidget } from "../widgets/Plex";
 import { RecurringWidget } from "../widgets/Recurring";
+import { RestockWidget } from "../widgets/Restock";
 import { ServiceHealthRow } from "../widgets/ServiceHealth";
 import { SmartHomeWidget } from "../widgets/SmartHome";
 import { SubwayWidget } from "../widgets/Subway";
@@ -115,6 +116,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
       left: [
         tile("finance", <FinanceWidget syncEnabled={!!config?.features.finance_sync && !readOnly} />),
         tile("recurring", <RecurringWidget readOnly={readOnly} />),
+        tile("restock", <RestockWidget readOnly={readOnly} />),
       ],
       right: [tile("cards", <CardsWidget />), tile("benefits", <BenefitsWidget />), tile("salary", <SalaryWidget readOnly={readOnly} />)],
     },

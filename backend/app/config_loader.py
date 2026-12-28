@@ -133,6 +133,15 @@ class CashbackConfig(StrictModel):
     calendar: dict[str, list[str]] = {}
 
 
+class RestockConfig(StrictModel):
+    """The restock predictor (services/restock.py): purchases that come around again that are not subscriptions."""
+
+    exclude_match: str = r"(?i)dining|restaurant|grocer|gas\b|fuel|transport|transit|coffee|\bbar\b|uber|lyft|rent|utilit|subscription|statement|travel|hotel|airline|parking|toll|shopping|clothing|apparel"
+    min_days: int = Field(default=10, ge=2)
+    max_days: int = Field(default=150, ge=7)
+    labels: dict[str, str] = {}  # a pattern on the merchant (case-insensitive) to the name you call the thing
+
+
 class LinkTile(StrictModel):
     name: str
     env_url: str
@@ -181,6 +190,7 @@ class DashboardConfig(StrictModel):
     finance: FinanceConfig = FinanceConfig()
     cards: list[CardConfig] = []
     cashback: CashbackConfig = CashbackConfig()
+    restock: RestockConfig = RestockConfig()
     links: list[LinkTile] = []
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()

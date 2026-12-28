@@ -269,6 +269,32 @@ async def finance_recurring_ignore(body: IgnoreBody, state: AppState = Depends(g
     return {"ok": True, "ignored": sorted(keys)}
 
 
+@router.get("/finance/restock")
+async def finance_restock(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """What runs out and when: purchases that come around on a rhythm, with the next due date for each."""
+    return state.derived_envelope("restock", state.restock)
+
+
+class BoughtBody(BaseModel):
+    key: str
+    bought: bool = True
+
+
+@router.post("/finance/restock/bought", dependencies=[Depends(require_write)])
+async def finance_restock_bought(body: BoughtBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """Tick a thing as bought today; it counts as a purchase until Firefly shows the real one. bought=false takes it back."""
+    if not body.key or len(body.key) > 120:
+        raise HTTPException(status_code=400, detail="key is required")
+    return {"ok": True, "bought": state.set_restock_bought(body.key, body.bought)}
+
+
+@router.post("/finance/restock/ignore", dependencies=[Depends(require_write)])
+async def finance_restock_ignore(body: IgnoreBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    if not body.key or len(body.key) > 120:
+        raise HTTPException(status_code=400, detail="key is required")
+    return {"ok": True, "ignored": sorted(state.set_restock_ignored(body.key, body.ignore))}
+
+
 @router.post("/finance/sync", dependencies=[Depends(require_write)])
 async def finance_sync(state: AppState = Depends(get_state)) -> dict[str, Any]:
     s = state.settings

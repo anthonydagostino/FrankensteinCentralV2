@@ -43,6 +43,7 @@ import type {
   PublicConfig,
   RecurrenceRow,
   RecurringData,
+  RestockData,
   SalaryData,
   SalaryEntry,
   SalaryInput,
@@ -165,6 +166,7 @@ export const useAddGoal = () =>
 export const usePaidFrom = () => useSend<{ journal_id: number; account_id: string | null }>("POST", "/api/finance/paid-from", FIREFLY_KEYS);
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
+export const useRestock = () => useEnvelope<RestockData>(["restock"], "/api/finance/restock", 5 * MIN);
 export const useCashback = () => useEnvelope<CashbackData>(["cashback"], "/api/cashback", 15 * MIN);
 export const useActivateCashback = () =>
   useSend<{ quarter: string; activated?: boolean }>("POST", "/api/cashback/activate", [["cashback"], ["attention"], ["brief"]]);
@@ -267,6 +269,8 @@ export const useSaveFitnessSettings = () => useSend<Partial<FitnessSettings>, Fi
 export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT", "/api/fitness/muscle-map", FITNESS_KEYS);
 export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
 export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
+export const useRestockBought = () => useSend<{ key: string; bought: boolean }>("POST", "/api/finance/restock/bought", [["restock"], ["attention"], ["brief"]]);
+export const useRestockIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/restock/ignore", [["restock"], ["attention"]]);
 /** "Got it": hide one attention chip until it says something new. The brief reads the same list, so it refetches too. */
 export const useDismissAttention = () => useSend<{ id: string; location?: string }>("POST", "/api/attention/dismiss", [["attention"], ["brief"]]);
 export const useRestoreAttention = () => useSend("POST", "/api/attention/restore", [["attention"], ["brief"]]);

@@ -39,6 +39,7 @@ from .services.networth import snapshot_rows
 from .services.plans import Plans
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
+from .services.restock import detect as detect_restock
 from .services.salary import Salary
 from .services.tasks import Tasks
 from .services.trips import Trips
@@ -53,6 +54,8 @@ POT_MOVES_KEY = "paycheck_pot_moves"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
+RESTOCK_IGNORE_KEY = "restock_ignore"
+RESTOCK_BOUGHT_KEY = "restock_bought"
 CASHBACK_KEY = "cashback_activated"  # {"2027Q1": iso timestamp}
 DISMISSED_KEEP_DAYS = 180  # a "got it" outlives anything the strip repeats; after this the entry is forgotten
 INTEREST_APY_KEY = "interest_apy_last"
@@ -576,6 +579,58 @@ class AppState:
         self.invalidate_benefits()
         return keys
 
+    # ---- restock: what runs out and when
+    def restock_ignored(self) -> set[str]:
+        raw = self.db.get_setting(RESTOCK_IGNORE_KEY) or ""
+        return {k for k in raw.split("\n") if k}
+
+    def set_restock_ignored(self, key: str, ignore: bool) -> set[str]:
+        keys = self.restock_ignored()
+        (keys.add if ignore else keys.discard)(key)
+        self.db.set_setting(RESTOCK_IGNORE_KEY, "\n".join(sorted(keys)))
+        self.invalidate_benefits()
+        return keys
+
+    def restock_bought(self) -> dict[str, str]:
+        stored = self.db.get_json(RESTOCK_BOUGHT_KEY, dict) or {}
+        return {str(k): str(v) for k, v in stored.items() if isinstance(v, str)}
+
+    def set_restock_bought(self, key: str, bought: bool) -> dict[str, str]:
+        """Record that a thing was bought today (or take the tick back). Firefly's row replaces the tick once imported."""
+        marks = self.restock_bought()
+        if bought:
+            marks[key] = today_local().isoformat()
+        else:
+            marks.pop(key, None)
+        self.db.set_setting(RESTOCK_BOUGHT_KEY, json.dumps(marks))
+        self.invalidate_benefits()
+        return marks
+
+    def restock(self) -> dict[str, Any] | None:
+        """Restock predictor output, memoized on the Firefly key; the recurring detector's clusters are left out."""
+        data = self.firefly_data()
+        if data is None:
+            return None
+        cfg = self.config.restock
+
+        def build() -> dict[str, Any]:
+            subs = {i["key"] for i in (self.recurring() or {}).get("items") or []}
+            return detect_restock(
+                data.get("transactions") or [],
+                today_local(),
+                subscriptions=subs,
+                bought=self.restock_bought(),
+                ignored=self.restock_ignored(),
+                labels=cfg.labels,
+                exclude_match=cfg.exclude_match,
+                min_days=cfg.min_days,
+                max_days=cfg.max_days,
+                links=firefly_links(self.settings.firefly_vanity_url),
+            )
+
+        restock: dict[str, Any] = self._memoized("restock", self._firefly_key(), build)
+        return restock
+
     def recurring(self) -> dict[str, Any] | None:
         """Recurring charge detector output, memoized on the Firefly key (the ignore list bumps the key)."""
         data = self.firefly_data()
@@ -663,7 +718,8 @@ class AppState:
         cashback = self._safe("cashback", self.cashback)
         trip = self._safe("plans", self.plans.next_trip)
         tasks = self._safe("tasks", self.tasks.open)
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks)
+        restock = self._safe("restock", self.restock)
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock)
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 

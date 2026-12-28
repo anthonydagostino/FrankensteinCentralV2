@@ -279,6 +279,19 @@ def build() -> dict[str, Any]:
     # Gold Resy H1
     add(date(2026, 3, 9), "deposit", "50.00", "GOLD RESY CREDIT", src="American Express", dst=GOLD, category="Statement credit")
 
+    # Things bought on a rhythm, not subscriptions (the restock predictor): creatine and protein every six weeks or
+    # so, contact lenses every quarter, razor blades every two months, toiletries every three weeks
+    for desc, dst, cat, src, first, step, jitter, lo, hi in (
+        ("GNC #4471 OCEAN NJ", "GNC", "Supplements", GOLD, date(2025, 11, 9), 41, 6, 52, 71),
+        ("1-800 CONTACTS", "1-800 Contacts", "Health", PLAT, date(2025, 12, 2), 105, 14, 118, 118),
+        ("HARRYS.COM", "Harry's", "Toiletries", DISC, date(2025, 11, 20), 50, 9, 24, 24),
+        ("CVS/PHARMACY #2287", "CVS", "Toiletries", DISC, date(2025, 11, 4), 22, 4, 16, 38),
+    ):
+        d = first
+        while d <= ANCHOR:
+            add(d, "withdrawal", f"{rnd.uniform(lo, hi):.2f}", desc, src=src, dst=dst, category=cat)
+            d += timedelta(days=step + rnd.randint(-jitter, jitter))
+
     rows.sort(key=lambda r: (r["date"], int(r["transaction_journal_id"])))
 
     groups = []
