@@ -310,3 +310,8 @@ One line per choice the spec left open, in the order they were made.
 
 ## No phone bill (2.50.2)
 - The Phone line ($70 a month) leaves the bills: Anthony does not pay for his phone. Bills are $4,305 a month; brokerage, the rest, rises by $70.
+
+## Running low: the restock predictor (2.51.0)
+- `services/restock.py` learns what Anthony buys again and again from Firefly withdrawals: a merchant bought at least three times at a steady gap (the median absolute deviation of the gaps within half the median gap, and the gap between 10 and 150 days) is a restock, and the next due date is the last purchase plus the median gap. Subscriptions (what the recurring detector already claims) and excluded categories (dining, groceries, gas, shopping, clothing and so on, `restock.exclude_match`) never count. `restock.labels` maps a pattern on the merchant to the name he calls the thing ("gnc" to "Creatine and protein").
+- The card ("Running low", under Recurring charges in classic and in the Money page's island in the new interface) lists each thing with its rhythm, last purchase and due date. A tick says "bought it today" and counts as the purchase until Firefly shows the real row; the eye hides something that is not a restock. A thing due within a week, or past due, becomes an attention chip (at most two, the most overdue first); a thing overdue by two intervals is dropped as no longer bought.
+- The mock fixture gains four rhythms (GNC, 1-800 Contacts, Harry's, CVS); contacts land in the recurring detector as a quarterly charge, which is right for a thing bought on a fixed schedule.

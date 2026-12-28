@@ -1208,6 +1208,31 @@ export interface RecurringItem {
   ignored: boolean;
   url: string | null;
 }
+export interface RestockItem {
+  key: string;
+  name: string;
+  merchant: string | null;
+  category: string | null;
+  interval_days: number;
+  interval_words: string;
+  steady: boolean;
+  occurrences: number;
+  last_bought: string;
+  /** The last purchase is a tick on the card, not a Firefly row yet. */
+  ticked: boolean;
+  next_due: string;
+  days_until: number;
+  amount: string;
+  amount_avg: string;
+  status: "ok" | "due" | "overdue";
+  ignored: boolean;
+  url: string | null;
+}
+export interface RestockData {
+  items: RestockItem[];
+  totals: { count: number; due_count: number; overdue_count: number; ignored_count: number };
+  today: string;
+}
 export interface RecurringData {
   items: RecurringItem[];
   totals: {

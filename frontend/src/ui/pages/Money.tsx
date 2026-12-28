@@ -14,6 +14,7 @@ import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
+import { RestockCard } from "../../widgets/Restock";
 import { SavingsGoals } from "./money/Plan";
 import { PaycheckPlan } from "./money/Paycheck";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
@@ -176,6 +177,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
           <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
             <CashPositionCard cash={fin.cash} />
             <RecurrencesCard />
+            <RestockCard readOnly={readOnly} className="md:col-span-2" />
           </div>
         </ClassicIsland>
       )}
