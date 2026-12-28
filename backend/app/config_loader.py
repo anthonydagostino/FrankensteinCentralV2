@@ -92,11 +92,13 @@ class PlanLine(StrictModel):
 
 
 class PlanTransfer(StrictModel):
-    """Where savings go: a name and an amount (monthly for `savings`, per lump for `quarterly`)."""
+    """Where savings go: a name and an amount (monthly for `savings`, per lump for `quarterly`). `account` is the
+    Firefly account the money goes to, so the year's card counts real transfers; without one it says "not tracked"."""
 
     name: str
     amount: Decimal = Field(ge=0)
     note: str = ""
+    account: str = Field(default="", max_length=120)
 
 
 class PaycheckConfig(StrictModel):
@@ -112,6 +114,7 @@ class PaycheckConfig(StrictModel):
     savings: list[PlanTransfer] = []  # monthly, in priority order; the rest of the month's income goes to the last one
     quarterly: list[PlanTransfer] = []  # what each quarterly lump is assigned to the day it lands
     quarterly_note: str = ""
+    quarterly_match: str = Field(default="", max_length=300)  # what the quarterly deposit looks like; the paycheck `match` does not cover it
 
 
 class CardConfig(StrictModel):

@@ -17,7 +17,7 @@ from ..services.cash import card_ids, is_card_purchase, resolve_cash_accounts
 from ..services.finance import firefly_links, recent_transactions
 from ..services.paycheck import build_paycheck
 from ..state import AppState
-from ..util import money, money_str, today_local
+from ..util import money, money_str, shown_years, today_local
 
 router = APIRouter(prefix="/api", tags=["finance"], dependencies=[Depends(require_read)])
 
@@ -140,6 +140,16 @@ async def finance_paycheck(state: AppState = Depends(get_state)) -> dict[str, An
         return out
 
     return state.derived_envelope("finance", build)
+
+
+@router.get("/finance/year")
+async def finance_year(year: int | None = None, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The year so far: take-home landed, what was kept and where, where the rest went, and the plan carried to
+    December 31. `year` may be last year during the first two weeks of January."""
+    years = shown_years(today_local())
+    if year is not None and year not in years:
+        raise HTTPException(400, f"year must be one of {', '.join(str(y) for y in years)}")
+    return state.derived_envelope("finance", lambda: state.finance_year(year or years[0]))
 
 
 @router.put("/finance/paycheck", dependencies=[Depends(require_write)])

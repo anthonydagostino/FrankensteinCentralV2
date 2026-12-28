@@ -255,6 +255,8 @@ export interface PlanTransferEdit {
   name: string;
   amount: string;
   note: string;
+  /** the Firefly account the money goes to, so the year's card can count real transfers */
+  account?: string;
 }
 /** The plan as edited: the same shape as the `paycheck` block in dashboard.yaml. */
 export interface PaycheckPlan {
@@ -267,6 +269,66 @@ export interface PaycheckPlan {
   savings: PlanTransferEdit[];
   quarterly: PlanTransferEdit[];
   quarterly_note: string;
+  /** what the quarterly deposit looks like in Firefly; empty means lumps are not tracked */
+  quarterly_match?: string;
+}
+
+/** One month of a savings row: moved, skipped, still open (this month), ahead, or before the plan had started. */
+export type YearDot = "moved" | "skipped" | "open" | "ahead" | "before";
+export interface YearPlace {
+  name: string;
+  kind: "savings" | "pot";
+  tracked: boolean;
+  reason: string | null;
+  /** the pots sit in this account; its total is what went there on top of them */
+  holds_pots: boolean;
+  total: string | null;
+  projected: string | null;
+  months_moved: number | null;
+  months_skipped: number | null;
+  dots: YearDot[];
+}
+/** Running totals at the end of a month. `earned` and `kept` stop at today, the projected ones start there. */
+export interface YearMonth {
+  month: string;
+  end: string;
+  earned: string | null;
+  kept: string | null;
+  earned_projected: string | null;
+  kept_projected: string | null;
+  checks: number;
+  checks_ahead: number;
+}
+interface YearShare {
+  amount: string;
+  pct: number | null;
+}
+/** The year so far, and the plan carried to December 31. Null means unknown, never zero. */
+export interface YearData {
+  year: number;
+  years: number[];
+  as_of: string;
+  closed: boolean;
+  just_started: boolean;
+  first_pay: string | null;
+  earned: {
+    total: string;
+    checks: number;
+    lumps: number;
+    lumps_total: string;
+    lumps_tracked: boolean;
+    projected: string | null;
+    checks_ahead: number;
+    lumps_ahead: number;
+    check: string | null;
+  };
+  kept: { total: string; pct: number | null; projected: string | null; not_tracked: string[] };
+  net_worth: { change: string | null; since: string | null; from_start: boolean; projected: string | null };
+  months: YearMonth[];
+  where: Record<"bills" | "spend" | "set_aside" | "savings" | "unmatched", YearShare> & { unmatched_count: number; from_pots: string };
+  places: YearPlace[];
+  pots_unbacked: string;
+  accounts: string[];
 }
 
 export interface CheckRow {

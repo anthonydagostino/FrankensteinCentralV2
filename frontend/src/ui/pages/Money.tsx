@@ -17,6 +17,7 @@ import { RecurrencesCard } from "../../widgets/Recurrences";
 import { RestockCard } from "../../widgets/Restock";
 import { SavingsGoals } from "./money/Plan";
 import { PaycheckPlan } from "./money/Paycheck";
+import { YearCard } from "./money/Year";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { moneyGlance } from "../lib/home";
 import { netWorthWords } from "../lib/networth";
@@ -166,6 +167,10 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
 
       <ErrorBoundary name="The month's plan" retryMs={30_000}>
         <PaycheckPlan readOnly={readOnly} />
+      </ErrorBoundary>
+
+      <ErrorBoundary name="The year" retryMs={30_000}>
+        <YearCard />
       </ErrorBoundary>
 
       <ErrorBoundary name="Savings goals" retryMs={30_000}>

@@ -25,6 +25,7 @@ from .services.benefits.engine import BenefitsEngine, strip_internal
 from .services.brief import brief_as_text, build_brief
 from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
+from .services.cash import card_ids
 from .services.cashback import build as build_cashback
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
@@ -42,6 +43,7 @@ from .services.restock import detect as detect_restock
 from .services.salary import Salary
 from .services.tasks import Tasks
 from .services.trips import Trips
+from .services.year import build_year
 from .settings import Settings
 from .util import iso, local_now, local_tz, money, today_local, utcnow
 from .version import VERSION
@@ -536,6 +538,30 @@ class AppState:
             f"networth:{days}",
             (*self._firefly_key(), len(snapshots)),
             lambda: networth_history(data.get("accounts") or [], data.get("transactions") or [], snapshots, today_local(), days),
+        )
+        return result
+
+    # ---- the year so far
+    def finance_year(self, year: int) -> dict[str, Any] | None:
+        data = self.firefly_data()
+        if data is None:
+            return None
+        plan, moves = self.paycheck_plan(), self.pot_moves()
+        span = (f"{year}-01-01", f"{year}-12-31")
+        # only the first and the last day are needed: the change over the year is one minus the other
+        snapshots = [
+            dict(r)
+            for r in self.db.fetchall(
+                "SELECT date, account_id, type, balance, include FROM balance_snapshots WHERE date IN ("
+                "(SELECT MIN(date) FROM balance_snapshots WHERE date BETWEEN ? AND ?), (SELECT MAX(date) FROM balance_snapshots WHERE date BETWEEN ? AND ?))",
+                (*span, *span),
+            )
+        ]
+        cards = card_ids(data.get("accounts") or [], self.config.finance)
+        result: dict[str, Any] = self._memoized(
+            f"year:{year}",
+            (*self._firefly_key(), plan.model_dump_json(), json.dumps(moves, sort_keys=True), len(snapshots)),
+            lambda: build_year(today_local(), plan, self.config.finance, data, snapshots, cards, moves, year),
         )
         return result
 
