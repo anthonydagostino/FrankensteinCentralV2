@@ -87,14 +87,14 @@ def pot_funded(line: PlanLine, moves: Moves) -> tuple[Decimal, int]:
     return line.opening + total, len(months)
 
 
-def _matches(line: PlanLine, t: dict[str, Any]) -> bool:
+def matches(line: PlanLine, t: dict[str, Any]) -> bool:
     if not line.match:
         return False
     rx = compile_pattern(line.match)
     return bool(rx.search(t.get("category_name") or "") or rx.search(t.get("description") or ""))
 
 
-def _day(t: dict[str, Any]) -> date | None:
+def day_of(t: dict[str, Any]) -> date | None:
     try:
         return date.fromisoformat(str(t.get("date") or "")[:10])
     except ValueError:
@@ -102,11 +102,11 @@ def _day(t: dict[str, Any]) -> date | None:
 
 
 def _in(t: dict[str, Any], start: date, end: date) -> bool:
-    d = _day(t)
+    d = day_of(t)
     return d is not None and start <= d <= end
 
 
-def _is_paycheck(t: dict[str, Any], rx: Any, checking_id: str | None) -> bool:
+def is_paycheck(t: dict[str, Any], rx: Any, checking_id: str | None) -> bool:
     if t.get("type") != "deposit" or not rx.search(t.get("description") or ""):
         return False
     return checking_id is None or str(t.get("destination_id")) == checking_id
@@ -155,9 +155,9 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
 
     # the checks: expected this month from the cadence and the first pay date; landed from the deposits
     expected = pay_dates(cfg, start, end)
-    deposits = sorted((t for t in rows if _is_paycheck(t, pay_rx, checking_id)), key=lambda t: str(t.get("date")))
+    deposits = sorted((t for t in rows if is_paycheck(t, pay_rx, checking_id)), key=lambda t: str(t.get("date")))
     landed = [t for t in deposits if _in(t, start, end)]
-    earlier = [t for t in deposits if (d := _day(t)) is not None and d < start]
+    earlier = [t for t in deposits if (d := day_of(t)) is not None and d < start]
     known = landed or earlier
     # a check not landed yet is counted at the plan's expected take-home, else at the last one seen
     last_amount = cfg.check if cfg.check is not None else (money(known[-1]["amount"]) if known else None)
@@ -179,7 +179,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
         count = 0
         paid: list[dict[str, Any]] = []  # set-asides only: every charge the pot paid for
         for t in pool:
-            if t.get("journal_id") in claimed or not _matches(line, t):
+            if t.get("journal_id") in claimed or not matches(line, t):
                 continue
             sign = spend_sign(t, cards)
             if sign == 0:
@@ -191,7 +191,7 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
                 spent += amount
                 count += 1
             if line.group == "sinking":
-                d = _day(t)
+                d = day_of(t)
                 paid.append({"date": d.isoformat() if d else None, "description": str(t.get("description") or ""), "amount": money_str(amount)})
         left = line.monthly - spent
         row: dict[str, Any] = {

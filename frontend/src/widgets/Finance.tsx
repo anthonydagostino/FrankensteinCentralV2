@@ -14,6 +14,8 @@ import { usePrivacy } from "../lib/privacyContext";
 import { CashPositionCard, PaidFromButton } from "./CashPosition";
 import { RecurrencesCard } from "./Recurrences";
 import { PaycheckPlan } from "../ui/pages/money/Paycheck";
+import { YearCard } from "../ui/pages/money/Year";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 
 const PALETTE = ["#dfe3e8", "#60a5fa", "#f59e0b", "#f472b6", "#a78bfa", "#2dd4bf"];
 
@@ -25,6 +27,7 @@ const CLASSIC_TOKENS = {
   "--c-text": "207 210 215",
   "--c-text2": "157 161 168",
   "--c-control": "85 88 95",
+  "--c-schedule": "125 178 255",
   "--c-money": "74 222 128",
   "--c-warning": "251 191 36",
   "--c-urgent": "248 113 113",
@@ -265,8 +268,11 @@ export function FinanceBody({ data, syncEnabled }: { data: FinanceSummary; syncE
           </div>
         </div>
       </div>
-      <div style={CLASSIC_TOKENS}>
+      <div style={CLASSIC_TOKENS} className="space-y-4">
         <PaycheckPlan dense />
+        <ErrorBoundary name="The year" retryMs={30_000}>
+          <YearCard dense />
+        </ErrorBoundary>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="min-w-0 space-y-3">

@@ -15,7 +15,7 @@ import httpx
 
 from ..config_loader import DashboardConfig
 from ..settings import Settings
-from ..util import iso, money_or_none, today_local, utcnow
+from ..util import iso, money_or_none, shown_years, today_local, utcnow
 from .base import BaseIntegration, Degraded, attempt, bearer_headers, error_text, load_fixture, make_client, request, shift_date, together
 
 log = logging.getLogger("frankenstein.firefly")
@@ -259,10 +259,10 @@ def normalize_recurrences(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def window_start(today: date) -> date:
     """Transactions window start: Jan 1 of the current year minus 60 days (spec 8.5.5).
 
-    The window follows the current year only, so a benefits view of an earlier year sees just the
-    rows that fall inside it (see DECISIONS.md).
+    In the first two weeks of January it reaches back over the year that just ended as well, so that year can still be
+    looked at. After that a view of an earlier year sees just the rows that fall inside it (see DECISIONS.md).
     """
-    return date(today.year, 1, 1) - timedelta(days=60)
+    return date(shown_years(today)[-1], 1, 1) - timedelta(days=60)
 
 
 class Truncated(Exception):

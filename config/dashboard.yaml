@@ -105,6 +105,8 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Dental, group: sinking, monthly: 200, match: "(?i)dental|dentist|ortho", note: "Veneers on the two front teeth" }
     - { name: Clothing, group: sinking, monthly: 50, match: "(?i)cloth|shopping|apparel" }
     - { name: Medical and copays, group: sinking, monthly: 25, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }
+  # `account` on a savings line is the Firefly account the money goes to (all or part of its name), for the year's card.
+  # A line whose name matches finance.savings_match uses that account without one; anything else says "not tracked"
   savings:                 # monthly, in priority order; what the month's checks leave after the lines goes here, the rest to the last one
     - { name: HYSA (Marcus), amount: 835, note: "Puts back the relocation money over twelve months" }
     - { name: Brokerage, amount: 0, note: "What the month leaves once everything else is taken out" }
@@ -113,6 +115,7 @@ paycheck:                  # the month's plan, funded by the paychecks (services
     - { name: Trips top-up, amount: 1000 }        # $1,875 x 4 fills the year's IRA limit
     - { name: Fun money, amount: 425 }
     - { name: Brokerage, amount: 500 }
+  quarterly_match: ""      # what the quarterly deposit looks like in Firefly, e.g. "(?i)palantir.*bonus"; empty: not tracked
   quarterly_note: "About $3,800 after tax. The housing subsidy's quarter and the quarterly award land together after each fiscal quarter"
 
 trips:                     # planned trips added once on startup (services/plans.py); edit or delete them on the dashboard after that
