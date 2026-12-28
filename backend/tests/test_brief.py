@@ -258,6 +258,15 @@ def test_without_trains_the_commute_is_a_leave_by_time_and_remote_meetings_need_
     assert find(remote, "commute") is None
 
 
+def test_a_board_that_ends_hours_before_an_evening_event_says_nothing_about_its_train():
+    t = transit(MORNING.replace(hour=7, minute=40), MORNING.replace(hour=8, minute=12))
+    t["outbound"][0]["state"] = "cancelled"
+    evening = brief(cache_with(calendar=calendar(event("Gym", MORNING.replace(hour=18, minute=30), location="Gym")), transit=t))
+    assert find(evening, "commute")["title"] == "Leave by 5:30 PM for Gym"
+    assert "canceled" not in find(evening, "commute")["detail"]
+    assert evening["leave"]["train"] is None and evening["leave"]["at"] == MORNING.replace(hour=17, minute=30).isoformat()
+
+
 def test_cancelled_and_late_trains():
     standup = MORNING.replace(hour=9, minute=0)
     t = transit(MORNING.replace(hour=7, minute=40), MORNING.replace(hour=7, minute=58), delay=4, track="2")

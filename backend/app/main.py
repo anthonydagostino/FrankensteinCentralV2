@@ -106,16 +106,17 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     settings = get_settings()
+    settings.secret_key = authlib.signing_key(settings)
     install_redaction(settings.secret_values())
     try:
         state = build_state(settings)
     except ConfigError:
         sys.exit(1)
+    # a feed may name any variable, and its URL is a credential
+    install_redaction([*settings.secret_values(), *(settings.lookup(f.env) for f in state.config.calendar.feeds)])
     app.state.fc = state
     if not authlib.password_configured(settings):
         log.warning("DASHBOARD_PASSWORD_HASH is empty: any password is accepted. Generate one with python -m app.hash_password")
-    if settings.secret_key.startswith("change-me"):
-        log.warning("SECRET_KEY is the default value. Set a long random string in .env")
     log.info(
         "FrankensteinCentral starting (mock_mode=%s, tz=%s, integrations=%s)",
         settings.mock_mode,

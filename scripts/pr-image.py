@@ -39,19 +39,21 @@ def files_of(diff: str) -> list[tuple[str, list[str], list[str]]]:
     path = ""
     removed: list[str] = []
     added: list[str] = []
+    header = True  # up to a file's first hunk; after it a line starting with "---" is a removed "--", not a header
     for line in diff.splitlines():
         if line.startswith("diff --git"):
             if path:
                 out.append((path, removed, added))
             path = line.split(" b/", 1)[1] if " b/" in line else line
-            removed, added = [], []
-        elif line.startswith(("---", "+++", "index ", "new file", "deleted file", "similarity", "rename")):
-            continue
+            removed, added, header = [], [], True
         elif line.startswith("@@"):
+            header = False
             if removed and removed[-1] != "":
                 removed.append("")
             if added and added[-1] != "":
                 added.append("")
+        elif header:
+            continue
         elif line.startswith("-"):
             removed.append(line[1:])
         elif line.startswith("+"):

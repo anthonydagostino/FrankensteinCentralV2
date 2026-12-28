@@ -3,9 +3,11 @@
 
 The SimpleFIN importer can run from more than one trigger (its own schedule, the dashboard's daily sync, an old
 timer), and when the saved configuration does not catch duplicates between runs the same purchase lands two or
-three times. The importer stamps each transaction with the bank's own transaction id (Firefly's internal_reference and
-external_id), so a repeat is two rows carrying the same id in the same account. Two subway taps on the same day
-at the same price are two ids, and stay. This script keeps the oldest row of each id and lists the rest.
+three times. The importer stamps each transaction with the bank's own transaction id (Firefly's external_id, or
+internal_reference), so a repeat is two rows with the same id, account, amount and kind within a few days. The rest is
+asked too because another importer may keep the bank ACCOUNT's id in internal_reference. Two subway taps on the same day
+at the same price are two ids, and stay. This script keeps the row with the most filled in by hand (category, budget,
+tags, notes), the oldest when they are equal, and lists the rest.
 Rows without an id (hand entered, or from another importer) are only matched with --loose, by account, day,
 amount, description and other side; read that list with care before applying it.
 
@@ -15,7 +17,7 @@ amount, description and other side; read that list with care before applying it.
     python3 scripts/firefly-dedupe.py --since 2026-06-01
     python3 scripts/firefly-dedupe.py --loose           # also match rows that carry no bank id, by content
 
-FIREFLY_URL and FIREFLY_TOKEN come from the environment or from .env next to the repository root. The URL is the
+FIREFLY_URL and FIREFLY_TOKEN come from the environment, or from .env next to the repository root. The URL is the
 one the browser uses (http://host:port), not the container name. Nothing is logged but counts and the rows it
 keeps or removes; the token never appears in the output.
 """
@@ -30,6 +32,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +56,20 @@ def read_env(path: Path) -> dict[str, str]:
 
 def reference(split: dict[str, Any]) -> str:
     """The bank's transaction id the importer stored, or an empty string."""
-    return str(split.get("internal_reference") or split.get("external_id") or "").strip()
+    return str(split.get("external_id") or split.get("internal_reference") or "").strip()
+
+
+SAME_PURCHASE_DAYS = 5  # a pending row and its posted copy can sit a few days apart
+
+
+def day_of(row: dict[str, Any]) -> date:
+    return date.fromisoformat(str(row["attributes"]["transactions"][0]["date"])[:10])
+
+
+def filled_in(row: dict[str, Any]) -> int:
+    """How much somebody (or a rule) added to the row: what would be lost with it."""
+    s = row["attributes"]["transactions"][0]
+    return sum(1 for field in ("category_name", "budget_name", "tags", "notes") if s.get(field))
 
 
 def key_of(split: dict[str, Any]) -> Key:
@@ -69,9 +85,10 @@ def key_of(split: dict[str, Any]) -> Key:
 
 
 def repeats(rows: list[dict[str, Any]], loose: bool = False) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
-    """Groups of repeated single-split transactions: (the one to keep, the ones to remove). Oldest id is kept.
+    """Groups of repeated single-split transactions: (the one to keep, the ones to remove). The most filled in is
+    kept, then the oldest.
 
-    A row with a bank id groups only with rows carrying the same id in the same account. A row without one is
+    A row with a bank id groups only with rows carrying the same id, account, amount and kind, dated near the kept one. A row without one is
     skipped unless loose is set, and then groups by content with the other id-less rows.
     """
     groups: dict[Any, list[dict[str, Any]]] = defaultdict(list)
@@ -82,15 +99,19 @@ def repeats(rows: list[dict[str, Any]], loose: bool = False) -> list[tuple[dict[
         split = splits[0]
         ref = reference(split)
         if ref:
-            groups[("ref", str(split.get("source_id") or ""), str(split.get("destination_id") or ""), ref)].append(row)
+            source, dest, _day, amount, _text, kind = key_of(split)
+            groups[("ref", source, dest, amount, kind, ref)].append(row)
         elif loose:
             groups[("loose", *key_of(split))].append(row)
     out = []
     for members in groups.values():
         if len(members) < 2:
             continue
-        members.sort(key=lambda r: int(r["id"]))
-        out.append((members[0], members[1:]))
+        members.sort(key=lambda r: (-filled_in(r), int(r["id"])))
+        keep = members[0]
+        gone = [r for r in members[1:] if abs((day_of(r) - day_of(keep)).days) <= SAME_PURCHASE_DAYS]
+        if gone:
+            out.append((keep, gone))
     out.sort(key=lambda pair: pair[0]["attributes"]["transactions"][0]["date"])
     return out
 
@@ -141,7 +162,7 @@ def describe(row: dict[str, Any]) -> str:
     s = row["attributes"]["transactions"][0]
     ref = reference(s)
     tag = f"bank id {ref[-12:]}" if ref else "no bank id"
-    return f"{s['date'][:10]}  {float(s['amount']):>10.2f}  {s.get('description', '')[:44]:44}  (id {row['id']}, {tag})"
+    return f"{s['date'][:10]}  {float(s['amount']):>10.2f}  {(s.get('description') or '')[:44]:44}  (id {row['id']}, {tag})"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -152,23 +173,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--loose", action="store_true", help="also match rows without a bank id, by account, day, amount and description")
     args = parser.parse_args(argv)
 
-    env = {**read_env(Path(__file__).resolve().parent.parent / ".env"), **os.environ}
-    url, token = env.get("FIREFLY_VANITY_URL") or env.get("FIREFLY_URL") or "", env.get("FIREFLY_TOKEN") or ""
+    # the environment first, each name before the file: FIREFLY_URL=... on the command line must never reach another Firefly
+    file = read_env(Path(__file__).resolve().parent.parent / ".env")
+    places = [m.get(name) for m in (os.environ, file) for name in ("FIREFLY_VANITY_URL", "FIREFLY_URL")]
+    url = os.environ.get("FIREFLY_URL") or next((p for p in places if p), "")
+    token = os.environ.get("FIREFLY_TOKEN") or file.get("FIREFLY_TOKEN") or ""
     if not url or not token:
         print("FIREFLY_URL and FIREFLY_TOKEN are needed (environment or .env).", file=sys.stderr)
         return 2
     api = Firefly(url, token)
     try:
         accounts = api.accounts()
-    except (urllib.error.URLError, OSError) as exc:
+    except urllib.error.HTTPError as exc:
+        why = "it refused FIREFLY_TOKEN" if exc.code in (401, 403) else f"HTTP {exc.code}"
+        print(f"Firefly at {url} answered with an error: {why}", file=sys.stderr)
+        return 1
+    except OSError as exc:
         print(f"Firefly did not answer at {url}: {exc.__class__.__name__}", file=sys.stderr)
         return 1
     if args.account:
         accounts = [a for a in accounts if str(a["id"]) == str(args.account)]
+        if not accounts:
+            print(f"No active asset account with id {args.account} at {url}.", file=sys.stderr)
+            return 2
+    print(f"Firefly at {url}{': deleting repeats' if args.apply else ''}")
 
     total_removed = 0
     for account in accounts:
-        rows = api.transactions(account["id"], args.since)
+        try:
+            rows = api.transactions(account["id"], args.since)
+        except OSError as exc:
+            print(f"\nStopped at {account['attributes']['name']}: {exc}. Removed {total_removed} so far.", file=sys.stderr)
+            return 1
         # a withdrawal from this account and a deposit into it are both listed; dedupe within the listing once
         seen: set[str] = set()
         rows = [r for r in rows if not (r["id"] in seen or seen.add(r["id"]))]
@@ -182,7 +218,11 @@ def main(argv: list[str] | None = None) -> int:
             for row in gone:
                 print(f"  remove  {describe(row)}")
                 if args.apply:
-                    api.delete(row["id"])
+                    try:
+                        api.delete(row["id"])
+                    except OSError as exc:
+                        print(f"\nStopped at id {row['id']}: {exc}. Removed {total_removed} so far; run it again.", file=sys.stderr)
+                        return 1
                     total_removed += 1
     if args.apply:
         print(f"\nRemoved {total_removed} repeated transactions. Reconcile the accounts to the bank balances next.")

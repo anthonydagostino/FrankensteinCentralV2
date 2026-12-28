@@ -1,6 +1,8 @@
 .git
 .env
 data/
+# local importer exports (they carry the SimpleFIN access URL); the running container reads config/ from the mount
+config/*.json
 node_modules/
 frontend/node_modules/
 frontend/dist/

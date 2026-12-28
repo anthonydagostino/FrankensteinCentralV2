@@ -381,3 +381,57 @@ def test_a_month_missed_while_down_is_retried_like_the_scheduled_one(tmp_path, m
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(loop())
     assert asked and asked[0][2] == "catch up"
+
+
+# ---- keys and the shipped configuration
+
+
+def test_a_compose_comment_is_not_a_value(monkeypatch):
+    s = live_settings(kiosk_token="# long random string", ntfy_topic="  # note", session_days="# days")()
+    assert s.kiosk_token == "" and s.ntfy_topic == "" and s.session_days == 30
+    monkeypatch.setenv("GCAL_ICS_EXTRA", "# another feed")
+    assert s.env_value("GCAL_ICS_EXTRA") == ""
+
+
+@pytest.mark.parametrize("key", ["", "  ", "change-me-to-a-long-random-string"])
+def test_a_public_signing_key_is_replaced_by_a_kept_random_one(tmp_path, key):
+    from app.auth import signing_key
+
+    s = live_settings(secret_key=key, data_dir=tmp_path / "data")()
+    made = signing_key(s)
+    assert len(made) >= 48 and signing_key(s) == made
+    assert (tmp_path / "data/secret_key").stat().st_mode & 0o077 == 0
+    assert signing_key(live_settings(secret_key="my-own-long-key", data_dir=tmp_path)()) == "my-own-long-key"
+
+
+@pytest.mark.parametrize(
+    ("category", "description", "line"),
+    [
+        ("Transportation", "NJ TRANSIT RAIL", "NJ Transit to Union"),
+        (None, "NJT MOBILE", "NJ Transit to Union"),
+        ("Transportation", "OMNY NYCT", "Subway"),
+        ("Supplements", "OPTIMUM NUTRITION", "Supplements"),
+        (None, "OPTIMUM CABLE", "Internet"),
+        (None, "DELTA DENTAL", "Dental"),
+        (None, "DELTA AIR LINES", "Trips"),
+        (None, "UNITED HEALTHCARE", "Medical and copays"),
+        (None, "UNITED AIRLINES", "Trips"),
+        (None, "HOUSE OF PIZZA", None),
+        ("Housing", "ACH", "Rent"),
+        (None, "SKINCARE CO", None),
+        (None, "HUNTER SKI RESORT", "Hobbies"),
+    ],
+)
+def test_the_shipped_plan_puts_a_purchase_on_the_right_line(category, description, line):
+    from app.config_loader import get_dashboard_config
+    from app.services.paycheck import matches
+
+    row = {"category_name": category, "description": description}
+    assert next((p.name for p in get_dashboard_config().paycheck.lines if matches(p, row)), None) == line
+
+
+def test_marcus_by_goldman_is_not_the_gold_card():
+    from app.config_loader import compile_pattern, get_dashboard_config
+
+    gold = compile_pattern(next(c for c in get_dashboard_config().cards if c.id == "amex_gold").firefly_account_match)
+    assert gold.search("Amex Gold") and not gold.search("Marcus by Goldman Sachs")

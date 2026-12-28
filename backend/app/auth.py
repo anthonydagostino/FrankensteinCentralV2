@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
+import secrets
 import time
 from collections import defaultdict, deque
 from typing import Any
@@ -29,6 +31,30 @@ BCRYPT_MAX_BYTES = 72
 
 def _serializer(settings: Settings) -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(settings.secret_key, salt="frankenstein-session")
+
+
+def signing_key(settings: Settings) -> str:
+    """SECRET_KEY, or a random key kept in the data folder when it is empty or still the public placeholder.
+
+    Anyone can sign a cookie with a key that is empty or printed in the repository, so neither is ever used.
+    """
+    key = settings.secret_key.strip()
+    if key and not key.startswith("change-me"):
+        return settings.secret_key
+    path = settings.data_dir / "secret_key"
+    try:
+        saved = path.read_text(encoding="utf-8").strip() if path.exists() else ""
+        if saved:
+            return saved
+        fresh = secrets.token_urlsafe(48)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            f.write(fresh)
+    except OSError as exc:
+        log.warning("SECRET_KEY is not set and data/secret_key cannot be used (%s): every restart signs everyone out", exc.__class__.__name__)
+        return secrets.token_urlsafe(48)
+    log.warning("SECRET_KEY is not set: signing cookies with a random key kept in data/secret_key")
+    return fresh
 
 
 def hash_password(password: str) -> str:

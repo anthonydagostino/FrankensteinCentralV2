@@ -307,12 +307,21 @@ class TransitFacts:
     destination: str = "the city"
     inbound: list[Departure] = field(default_factory=list)
 
+    def reaches(self, deadline: datetime) -> bool:
+        """The board lists only the next few trains. Asked in the morning about an evening event, its last train is not
+        the last one that makes it, so nothing is said about trains until the board comes within an hour of the deadline."""
+        return any(d.departs >= deadline - timedelta(hours=1) for d in self.outbound)
+
     def latest_before(self, now: datetime, deadline: datetime) -> Departure | None:
+        if not self.reaches(deadline):
+            return None
         options = [d for d in self.outbound if not d.cancelled and now <= d.departs <= deadline]
         return max(options, key=lambda d: d.departs) if options else None
 
     def cancelled_before(self, now: datetime, deadline: datetime) -> list[Departure]:
         """Trains that would have made it but are canceled: the ones worth a warning."""
+        if not self.reaches(deadline):
+            return []
         return [d for d in self.outbound if d.cancelled and now <= d.departs <= deadline]
 
     def next_home(self, now: datetime, count: int = 2) -> list[Departure]:

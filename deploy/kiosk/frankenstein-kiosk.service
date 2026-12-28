@@ -27,12 +27,12 @@ Environment=KIOSK_SLEEP=__SLEEP__ KIOSK_WAKE=__WAKE__ KIOSK_TZ=__TZ__
 # Chrome moves itself into its own systemd scope under the user session, outside this unit's control group, so a
 # restart does not kill it; the next Chrome then finds the profile lock, hands its URL to the orphan and exits 0.
 # Kill any leftover and drop the lock before each start, and again on stop.
-ExecStartPre=-/usr/bin/pkill -u __KIOSK_USER__ -f chrome
+ExecStartPre=-/usr/bin/pkill -u __KIOSK_USER__ -f chrom(e|ium)
 ExecStartPre=-/bin/rm -f /home/__KIOSK_USER__/.frankenstein-kiosk/SingletonLock /home/__KIOSK_USER__/.frankenstein-kiosk/SingletonSocket /home/__KIOSK_USER__/.frankenstein-kiosk/SingletonCookie
 # the dashboard hides the pointer itself after five idle seconds; -keeptty keeps X on the tty systemd handed it;
 # -nolisten tcp keeps X off the network
 ExecStart=/usr/bin/xinit /usr/local/bin/frankenstein-kiosk-session -- /usr/bin/X :0 vt1 -nolisten tcp -keeptty
-ExecStopPost=-/usr/bin/pkill -u __KIOSK_USER__ -f chrome
+ExecStopPost=-/usr/bin/pkill -u __KIOSK_USER__ -f chrom(e|ium)
 Restart=always
 RestartSec=5
 # the morning wake timer restarts the service, which also picks up new builds (the cookie lives in the profile

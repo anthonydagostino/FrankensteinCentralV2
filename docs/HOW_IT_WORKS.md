@@ -386,7 +386,8 @@ These run by themselves. The times are the defaults, in New York time.
 | 6:10 AM | The bank import is started | the Firefly importer is set up | [`state.py`](../backend/app/state.py) |
 | 7:00 AM | The brief is sent to your phone | a notification topic is set | [`push.py`](../backend/app/services/push.py) |
 | 9:00 AM, the day before month end | Savings interest is added to Firefly | a savings account is named | [`interest.py`](../backend/app/integrations/interest.py) |
-| 5 minutes before the monitor wakes | The server installs the newest version | the deploy timer is installed | [`frankenstein-deploy`](../deploy/autodeploy/frankenstein-deploy) |
+| Every minute | A merge to `main` is built and installed | the deploy timers are installed | [`frankenstein-deploy`](../deploy/autodeploy/frankenstein-deploy) |
+| 5 minutes before the monitor wakes | The same again, for a build that failed | the deploy timers are installed | [`frankenstein-deploy`](../deploy/autodeploy/frankenstein-deploy) |
 | 11:00 PM and 7:00 AM | The wall monitor turns off and on | the kiosk is installed | [`deploy/kiosk`](../deploy/kiosk) |
 
 [Back to the map](../README.md#how-it-works)
@@ -474,7 +475,7 @@ flowchart TB
     PR --> CI
     CI -->|"fail: fix it"| PR
     CI -->|"pass, then merge"| MAIN
-    MAIN -->|"each morning, or by hand"| BOX --> SEE
+    MAIN -->|"within minutes of the merge"| BOX --> SEE
     classDef source fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
     classDef work fill:#6d28d9,stroke:#c4b5fd,color:#ffffff
     classDef screen fill:#166534,stroke:#86efac,color:#ffffff

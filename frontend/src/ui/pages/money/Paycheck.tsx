@@ -604,7 +604,7 @@ export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: b
   const daysLeft = data.month.days_left === 0 ? "last day" : `${data.month.days_left} day${data.month.days_left === 1 ? "" : "s"} left`;
   return (
     <section aria-labelledby="paycheck-title" className="rounded-tile bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="paycheck-title" className="text-body font-semibold">
             {data.month.name}'s plan
@@ -614,7 +614,7 @@ export function PaycheckPlan({ readOnly = false, dense = false }: { readOnly?: b
             {data.saved ? ", plan edited here" : ""}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {c.before_start ? (
             <Chip tone="quiet">
               <CalendarClock aria-hidden className="h-3.5 w-3.5" /> no paychecks until {formatDateOnly(c.first_pay)}

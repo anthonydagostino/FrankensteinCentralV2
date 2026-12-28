@@ -2,6 +2,8 @@
 # whatever the container wrote it as, then drops to the kiosk user to talk to X.
 [Unit]
 Description=Apply the dashboard's monitor request
+# no start limit: a few quick presses of the button would otherwise fail this unit and the path that watches for it
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

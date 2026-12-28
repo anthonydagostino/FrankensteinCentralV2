@@ -533,12 +533,13 @@ def test_manager_reevaluates_on_calendar_sync(tmp_path):
 
 def test_mode_route_reads_tags_from_the_calendar_cache(client):
     state = app.state.fc
-    mon = date(2027, 2, 1)
+    today = datetime.now(NY).date()
+    mon, trip = today + timedelta(days=7), today + timedelta(days=30)  # a suggestion is only for a trip still to come
     state.cache.set_ok(
         "calendar",
         _payload(
-            _ev("Beach week #vacation", at(mon, 0), at(date(2027, 2, 5), 0), all_day=True),
-            _ev("Flight to Lisbon", at(date(2027, 3, 1), 0), at(date(2027, 3, 4), 0), all_day=True, location="Lisbon"),
+            _ev("Beach week #vacation", at(mon, 0), at(mon + timedelta(days=4), 0), all_day=True),
+            _ev("Flight to Lisbon", at(trip, 0), at(trip + timedelta(days=3), 0), all_day=True, location="Lisbon"),
         ),
     )
     assert "calendar" in state.scheduler.after_success and state.modes.on_calendar_sync in state.scheduler.after_success["calendar"]
@@ -786,7 +787,7 @@ async def test_morning_push_is_skipped_on_urgent_only_modes_with_nothing_urgent(
     record = await state.send_brief("schedule")
     assert record["ok"] and record["skipped"].startswith("VACATION: urgent alerts only") and sent == []
     record = await state.send_brief("manual")  # pressing the button always sends
-    assert record["ok"] and sent == [record and sent[0]] and "skipped" not in record
+    assert record["ok"] and len(sent) == 1 and "skipped" not in record
     monkeypatch.setattr(state, "attention", lambda _location=None: [{"severity": "warning", "title": "Rent due tomorrow", "source": "finance"}])
     record = await state.send_brief("schedule")
     assert record["ok"] and "skipped" not in record and len(sent) == 2
@@ -811,6 +812,8 @@ def test_explain_lists_every_step_and_who_won():
 
 
 def test_simulate_saves_nothing_and_fills_in_live_inputs(client):
+    for trip in app.state.fc.plans.all():
+        app.state.fc.plans.delete(trip["id"])  # the demo trip starts in five days, which is one day the days used below
     before = client.get("/api/mode/history").json()
     assert before["days"] == 30 and isinstance(before["items"], list)
     r = client.post("/api/mode/simulate", json={"at": "2027-02-03T14:00:00Z", "no_override": True, "calendar": [], "locations": []})

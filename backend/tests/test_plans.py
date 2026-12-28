@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -75,21 +75,22 @@ def test_mock_mode_seeds_one_demo_trip_with_a_packing_list(state: AppState):
 
 
 def test_the_mode_follows_the_plan_without_a_calendar_event(state: AppState):
-    starts = date(2027, 3, 8)  # a Monday, well after work starts
+    starts = date.today() + timedelta(days=60)  # past the demo trip
+    starts = max(starts, date(2027, 3, 8))  # and well after work starts
+    starts += timedelta(days=-starts.weekday() % 7)  # a Monday
+    settings = ModeSettings()
+
+    def on(day: int, hour: int = 0, minute: int = 0) -> datetime:
+        return datetime.combine(starts + timedelta(days=day), time(hour, minute), tzinfo=NY)
+
     trip = state.plans.add({**lisbon(starts, 3, "work"), "name": "Austin offsite"})
     try:
         cal = tuple(state.plans.calendar_modes())
         offsite = next(c for c in cal if c.title == "Austin offsite (planned trip)")
-        assert (
-            offsite.mode == "WORK_TRAVEL"
-            and offsite.all_day
-            and offsite.start == datetime(2027, 3, 8, tzinfo=NY)
-            and offsite.end == datetime(2027, 3, 12, tzinfo=NY)
-        )
-        s = ModeSettings()
-        assert decide(Inputs(calendar=cal), datetime(2027, 3, 9, 10, tzinfo=NY), s).mode == "WORK_TRAVEL"
-        assert decide(Inputs(calendar=cal), datetime(2027, 3, 11, 23, 30, tzinfo=NY), s).mode == "WORK_TRAVEL"
-        assert decide(Inputs(calendar=cal), datetime(2027, 3, 12, 9, tzinfo=NY), s).mode == "OFFICE"
+        assert offsite.mode == "WORK_TRAVEL" and offsite.all_day and offsite.start == on(0) and offsite.end == on(4)
+        assert decide(Inputs(calendar=cal), on(1, 10), settings).mode == "WORK_TRAVEL"
+        assert decide(Inputs(calendar=cal), on(3, 23, 30), settings).mode == "WORK_TRAVEL"
+        assert decide(Inputs(calendar=cal), on(4, 9), settings).mode == "OFFICE"
         # the manager's input merges the plan with the calendar's tagged events
         events, _stale = state._mode_calendar()
         assert any(c.title == "Austin offsite (planned trip)" for c in events)

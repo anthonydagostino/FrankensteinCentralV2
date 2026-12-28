@@ -6,8 +6,8 @@
 # What it does: installs frankenstein-deploy-watch.timer, which every minute runs frankenstein-deploy --if-moved
 # (deploys only when main moved since the last deploy; DEPLOY_WATCH=0 leaves it out, and removes it if it is there),
 # and a morning systemd timer that runs deploy/autodeploy/frankenstein-deploy from this checkout (fetch
-# main, fast-forward if it moved, docker compose up -d --build unless /api/health already reports the checkout's
-# VERSION, wait for it to, prune old images) as the owner of this checkout; /usr/local/bin/frankenstein-deploy is a
+# main, fast-forward if it moved, docker compose up -d --build unless that commit is already deployed and answers
+# with its VERSION, wait for it to, prune old images) as the owner of this checkout; /usr/local/bin/frankenstein-deploy is a
 # copy for running it by hand. The time defaults to the kiosk's KIOSK_WAKE minus five minutes, read from the
 # installed kiosk unit (07:00 America/New_York when there is none), so a new build is up before the monitor turns
 # on and reloads. DEPLOY_AT=06:55 and DEPLOY_TZ=America/New_York override it; DEPLOY_USER picks another user
@@ -39,7 +39,7 @@ else
   minutes=$(( (10#${WAKE%%:*} * 60 + 10#${WAKE##*:} - 5 + 1440) % 1440 ))
   AT="$(printf '%02d:%02d' $((minutes / 60)) $((minutes % 60)))"
 fi
-case "$AT" in [0-2][0-9]:[0-5][0-9]) ;; *) echo "DEPLOY_AT must look like 06:55" >&2; exit 1 ;; esac
+case "$AT" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) echo "DEPLOY_AT must look like 06:55" >&2; exit 1 ;; esac
 [ -f "/usr/share/zoneinfo/$TZ_NAME" ] || { echo "unknown time zone: $TZ_NAME" >&2; exit 1; }
 
 install -m 755 "$HERE/frankenstein-deploy" /usr/local/bin/frankenstein-deploy

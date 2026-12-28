@@ -15,7 +15,8 @@
 # Ubuntu 22.04 ships, so X is the default). A mouse works (the dashboard hides the pointer after five idle seconds,
 # so the privacy eye can be clicked); KIOSK_INPUT=off makes X ignore every mouse and keyboard instead.
 # KIOSK_SLEEP=23:00 and KIOSK_WAKE=07:00 (defaults, in KIOSK_TZ, default America/New_York) turn the monitor off
-# for the night and back on in the morning; KIOSK_SLEEP= (empty) disables the schedule.
+# for the night and back on in the morning; KIOSK_SLEEP= (empty) disables the schedule. Turning the monitor off is
+# done through X, so cage has neither the schedule nor the moon button's sleep (the button still blacks out the page).
 set -euo pipefail
 URL="${1:?usage: install.sh <dashboard url> <KIOSK_TOKEN>}"
 TOKEN="${2:?usage: install.sh <dashboard url> <KIOSK_TOKEN>}"
@@ -40,8 +41,9 @@ case "$URL" in http://*|https://*) ;; *) echo "dashboard url must start with htt
 BACKEND="${KIOSK_BACKEND:-x11}"
 SLEEP="${KIOSK_SLEEP-23:00}"; WAKE="${KIOSK_WAKE-07:00}"; KTZ="${KIOSK_TZ:-America/New_York}"
 for t in "$SLEEP" "$WAKE"; do
-  case "$t" in ""|[0-2][0-9]:[0-5][0-9]) ;; *) echo "KIOSK_SLEEP and KIOSK_WAKE must look like 23:00" >&2; exit 1 ;; esac
+  case "$t" in ""|[01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) echo "KIOSK_SLEEP and KIOSK_WAKE must look like 23:00" >&2; exit 1 ;; esac
 done
+if [ "$BACKEND" = cage ]; then SLEEP=""; WAKE=""; fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 if [ "$BACKEND" = cage ]; then
@@ -64,7 +66,7 @@ EndSection
 XORG
   fi
 fi
-if apt-cache show chromium 2>/dev/null | grep -q '^Version:' && ! grep -qi ubuntu /etc/os-release; then
+if apt-cache show chromium 2>/dev/null | grep '^Version:' >/dev/null && ! grep -qi ubuntu /etc/os-release; then
   apt-get install -y -q chromium
   BROWSER=/usr/bin/chromium
 else
@@ -87,6 +89,7 @@ unit="${unit//__BROWSER__/$BROWSER}"
 unit="${unit//__URL__/${URL%/}/kiosk?token=$TOKEN}"
 unit="${unit//__SLEEP__/$SLEEP}"; unit="${unit//__WAKE__/$WAKE}"; unit="${unit//__TZ__/$KTZ}"
 if [ -n "$SLEEP" ] && [ -n "$WAKE" ]; then unit="${unit//__RUNTIME_MAX__/infinity}"; else unit="${unit//__RUNTIME_MAX__/1d}"; fi
+install -m 600 /dev/null /etc/systemd/system/frankenstein-kiosk.service   # the unit carries the kiosk token
 printf '%s\n' "$unit" > /etc/systemd/system/frankenstein-kiosk.service
 session="$(cat "$HERE/frankenstein-kiosk-session")"
 printf '%s\n' "${session//__BROWSER__/$BROWSER}" > /usr/local/bin/frankenstein-kiosk-session
@@ -110,11 +113,14 @@ if [ -n "$SLEEP" ] && [ -n "$WAKE" ]; then
     printf '%s\n' "$body" > "/etc/systemd/system/$f"
   done
 fi
-chmod 600 /etc/systemd/system/frankenstein-kiosk.service   # the unit carries the kiosk token
 systemctl daemon-reload
 systemctl set-default graphical.target >/dev/null
 systemctl enable frankenstein-kiosk.service >/dev/null
-systemctl enable --now frankenstein-kiosk-screen.path >/dev/null
+if [ "$BACKEND" = cage ]; then
+  systemctl disable --now frankenstein-kiosk-screen.path >/dev/null 2>&1 || true
+else
+  systemctl enable --now frankenstein-kiosk-screen.path >/dev/null
+fi
 if [ -n "$SLEEP" ] && [ -n "$WAKE" ]; then
   systemctl enable --now frankenstein-kiosk-sleep.timer frankenstein-kiosk-wake.timer >/dev/null
 fi

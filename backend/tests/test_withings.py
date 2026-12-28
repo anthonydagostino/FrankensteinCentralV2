@@ -92,7 +92,7 @@ def test_build_merges_a_day_and_skips_ambiguous_and_objective_groups():
     data = build_withings(groups, TODAY, NOW)
     assert data["weigh_ins"] == 2 and data["latest"]["weight_kg"] == 79.9 and data["latest"]["fat_pct"] == 18.4
     assert data["latest"]["heart_rate"] == 60 and data["latest"]["at"].startswith("2026-11-30T08:05")
-    assert data["avg7_lb"] == round((80.0 * 2.2046226218 + 79.9 * 2.2046226218) / 2, 2) or data["avg7_lb"]
+    assert data["avg7_lb"] == 176.25  # of the two weigh-ins as shown: 176.4 and 176.1
     assert data["avg7_prev_lb"] is None and data["weekly_change_lb"] is None and data["change_30d_lb"] is None
 
 

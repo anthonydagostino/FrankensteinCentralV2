@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # frankenstein-deploy [--if-moved] <checkout> [dashboard url]: fetch main, fast-forward the checkout if it moved,
-# and rebuild the stack unless /api/health already reports the checkout's VERSION. Then wait until it does.
+# and rebuild the stack unless this commit is the one that was deployed last and /api/health reports its VERSION.
+# Then wait until it does. The commit counts too, because a merge that forgot to bump VERSION is still a change.
 # --if-moved stops quietly when main has not moved, so a failed build is not retried every minute (the morning
 # run retries it). Run by frankenstein-deploy-watch.timer every minute with --if-moved, so a merge to main is
 # live a few minutes later, and by frankenstein-deploy.timer every morning without it (deploy/autodeploy/install.sh);
@@ -11,14 +12,18 @@ if [ "${1:-}" = --if-moved ]; then IF_MOVED=1; shift; fi
 REPO="${1:?usage: frankenstein-deploy [--if-moved] <checkout dir> [dashboard url]}"
 HEALTH="${2:-http://127.0.0.1:8088}"; HEALTH="${HEALTH%/}/api/health"
 cd "$REPO"
+GIT_DIR_PATH="$(git rev-parse --absolute-git-dir)"
+DEPLOYED="$GIT_DIR_PATH/frankenstein-deployed"   # the commit the last good deploy was built from
 # the watch and the morning run share one lock, so two builds never run at once
-exec 9>"$(git rev-parse --absolute-git-dir)/frankenstein-deploy.lock"
+exec 9>"$GIT_DIR_PATH/frankenstein-deploy.lock"
 if ! flock -n 9; then
   [ "$IF_MOVED" = 1 ] || echo "another deploy is running; leaving it to that one"
   exit 0
 fi
 running() { curl -fsS --max-time 3 "$HEALTH" 2>/dev/null | sed -nE 's/.*"version": ?"([^"]+)".*/\1/p'; }
 before="$(git rev-parse HEAD)"
+# no record yet (the first run of this script): a box that answers with this version is taken to run this commit
+if [ ! -s "$DEPLOYED" ] && [ "$(running || true)" = "$(cat VERSION)" ]; then echo "$before" > "$DEPLOYED"; fi
 git fetch -q origin main
 after="$(git rev-parse origin/main)"
 [ "$IF_MOVED" = 1 ] && [ "$before" = "$after" ] && exit 0
@@ -30,22 +35,29 @@ if [ "$before" != "$after" ]; then
     echo "$REPO has commits that are not on main (${before:0:7}); not deploying over them" >&2
     exit 1
   fi
-  git merge -q --ff-only origin/main
+  # a local edit to a file main changed too stops the merge: again once a day, not every minute
+  if ! problem="$(git merge -q --ff-only origin/main 2>&1)"; then
+    [ "$IF_MOVED" = 1 ] && exit 0
+    echo "$REPO cannot move to ${after:0:7}: $problem" >&2
+    exit 1
+  fi
 fi
 version="$(cat VERSION)"
 live="$(running || true)"
-if [ "$live" = "$version" ]; then
+built="$(cat "$DEPLOYED" 2>/dev/null || echo unknown)"
+if [ "$live" = "$version" ] && [ "$built" = "$after" ]; then
   echo "nothing new: $version (${after:0:7}) is already running"
   exit 0
 fi
 if [ "$before" != "$after" ]; then
   echo "deploying $version (${before:0:7} to ${after:0:7})"
 else
-  echo "deploying $version (${after:0:7}): the checkout has it but the box runs ${live:-nothing that answers}"
+  echo "deploying $version (${after:0:7}): the checkout has it but the box runs ${live:-nothing that answers}, built from ${built:0:7}"
 fi
 docker compose up -d --build
 for _ in $(seq 1 60); do
   if [ "$(running || true)" = "$version" ]; then
+    echo "$after" > "$DEPLOYED"
     docker image prune -f >/dev/null 2>&1 || true
     echo "deployed $version: $HEALTH answers with it"
     exit 0

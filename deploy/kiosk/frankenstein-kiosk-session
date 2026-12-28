@@ -2,16 +2,17 @@
 # X session for the always-on monitor: no screen blanking, then Chrome full screen on the dashboard.
 # Started by xinit from frankenstein-kiosk.service; the URL (with the kiosk token) comes from the unit's environment.
 xset s off -dpms s noblank 2>/dev/null || true
-# Inside the sleep window (KIOSK_SLEEP to KIOSK_WAKE, hours in KIOSK_TZ) the screen goes dark again once Chrome is up,
+# Inside the sleep window (KIOSK_SLEEP to KIOSK_WAKE, times in KIOSK_TZ) the screen goes dark again once Chrome is up,
 # so a restart at night does not light the room; the wake timer restarts the service in the morning.
 if [ -n "$KIOSK_SLEEP" ] && [ -n "$KIOSK_WAKE" ]; then
-  hour="$(TZ="${KIOSK_TZ:-UTC}" date +%H)"; hour=${hour#0}
-  sleep_h=${KIOSK_SLEEP%%:*}; sleep_h=${sleep_h#0}; wake_h=${KIOSK_WAKE%%:*}; wake_h=${wake_h#0}
+  # as numbers without the colon (07:30 is 730), which order the same way the clock does
+  number() { n="$(echo "$1" | tr -d :)"; n=${n#0}; n=${n#0}; n=${n#0}; echo "${n:-0}"; }
+  now=$(number "$(TZ="${KIOSK_TZ:-UTC}" date +%H:%M)"); from=$(number "$KIOSK_SLEEP"); to=$(number "$KIOSK_WAKE")
   night=0
-  if [ "$sleep_h" -gt "$wake_h" ]; then
-    { [ "$hour" -ge "$sleep_h" ] || [ "$hour" -lt "$wake_h" ]; } && night=1
+  if [ "$from" -gt "$to" ]; then
+    { [ "$now" -ge "$from" ] || [ "$now" -lt "$to" ]; } && night=1
   else
-    [ "$hour" -ge "$sleep_h" ] && [ "$hour" -lt "$wake_h" ] && night=1
+    [ "$now" -ge "$from" ] && [ "$now" -lt "$to" ] && night=1
   fi
   [ "$night" = 1 ] && ( sleep 10; /usr/local/bin/frankenstein-kiosk-screen off ) &
 fi

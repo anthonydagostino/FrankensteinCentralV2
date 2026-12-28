@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+os.environ["FC_ENV_FILE"] = os.devnull  # a real .env in the checkout must not turn a mock into the live service
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-that-is-long-enough")
 os.environ.setdefault("KIOSK_TOKEN", "kiosk-token-for-tests-1234567890")

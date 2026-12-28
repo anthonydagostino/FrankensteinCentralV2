@@ -6,6 +6,7 @@ services:
     env_file: .env
     environment:
       DOCKER_HOST: tcp://socket-proxy:2375
+      APP_PORT: 8000   # the port published below and the one the health check asks; APP_PORT in .env is for running without Docker
     volumes:
       - ./config:/app/config:ro
       - ./data:/app/data
@@ -29,7 +30,8 @@ services:
       CONTAINERS: 1
       INFO: 1
       POST: 0
-      # ALLOW_RESTARTS: 1   # only with DOCKER_ALLOW_RESTART=true and POST: 1
+      # ALLOW_RESTARTS: 1   # only with DOCKER_ALLOW_RESTART=true and POST: 1. With CONTAINERS: 1 above, POST: 1 opens every
+      #                       container action, create included, which is as good as root on the host. See the README.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:

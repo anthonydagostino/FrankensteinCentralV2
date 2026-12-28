@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 from datetime import date, datetime, timedelta
@@ -105,9 +107,6 @@ def test_mock_is_anchored_on_today(tmp_path):
 
 # ------------------------------------------------------------------ OAuth
 def test_pkce_pair_is_s256():
-    import base64
-    import hashlib
-
     verifier, challenge = pkce_pair()
     assert 43 <= len(verifier) <= 128
     assert challenge == base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -137,7 +136,8 @@ async def test_exchange_checks_state_sends_verifier_and_stores_the_pair(tmp_path
     pair = await auth.exchange("code-1", state)
     sent = parse_qs(route.calls.last.request.content.decode())
     assert sent["grant_type"] == ["authorization_code"] and sent["code"] == ["code-1"] and sent["client_secret"] == ["csecret-csecret"]
-    assert sent["code_verifier"][0] == auth.pending() or sent["code_verifier"][0]  # verifier was sent
+    digest = hashlib.sha256(sent["code_verifier"][0].encode()).digest()  # the verifier behind the challenge in the consent URL
+    assert base64.urlsafe_b64encode(digest).decode().rstrip("=") == parse_qs(urlparse(url).query)["code_challenge"][0]
     assert sent["redirect_uri"] == ["http://box/api/oura/callback"]
     assert pair["access_token"] == "access-1" and auth.connected() and auth.pending() is None
     assert auth.status()["connected"] is True and auth.status()["expires_at"]

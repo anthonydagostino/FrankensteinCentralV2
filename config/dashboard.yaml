@@ -46,7 +46,7 @@ cards:
     annual_fee: 895
   - id: amex_gold
     label: Amex Gold
-    firefly_account_match: "(?i)gold"
+    firefly_account_match: "(?i)gold\\b"       # not Goldman, as in Marcus by Goldman Sachs
     firefly_account_id: null
     annual_fee: 325
 
@@ -82,26 +82,27 @@ paycheck:                  # the month's plan, funded by the paychecks (services
   match: "(?i)payroll|direct dep|palantir|salary|paycheck"   # the deposit into checking that is the paycheck
   lines:
     # fixed: a bill, tracked by whether it posted this cycle
-    - { name: Rent, group: fixed, monthly: 4000, match: "(?i)^rent|^hous|landlord" }
+    - { name: Rent, group: fixed, monthly: 4000, match: "(?i)^rent|^housing|landlord" }
     - { name: Electric and gas, group: fixed, monthly: 120, match: "(?i)electric|con ?ed|coned|utilit|gas bill|national grid" }
-    - { name: Internet, group: fixed, monthly: 70, match: "(?i)internet|verizon fios|spectrum|optimum" }
+    - { name: Internet, group: fixed, monthly: 70, match: "(?i)internet|verizon fios|spectrum|optimum(?! nutrition)" }
     - { name: Renters insurance, group: fixed, monthly: 15, match: "(?i)renters|lemonade|insurance" }
     - { name: Subscriptions, group: fixed, monthly: 100, match: "(?i)subscri" }
     # envelope: spend money for the cycle
-    - { name: Subway, group: envelope, monthly: 80, match: "(?i)transport|omny|nyct|mta|subway" }
+    # the first line that matches wins, so NJ Transit comes before the subway's "transport"
     - { name: NJ Transit to Union, group: envelope, monthly: 120, match: "(?i)nj ?transit|njt" }
+    - { name: Subway, group: envelope, monthly: 80, match: "(?i)transport|omny|nyct|mta|subway" }
     - { name: Groceries and home food, group: envelope, monthly: 250, match: "(?i)grocer" }
     - { name: Dining and drinks out, group: envelope, monthly: 300, match: "(?i)dining|restaurant|alcohol|bar\\b|coffee" }
     - { name: Supplements, group: envelope, monthly: 120, match: "(?i)supplement|vitamin|protein|creatine|gnc|vitamin shoppe" }
     - { name: Toiletries and laundry, group: envelope, monthly: 110, match: "(?i)toiletr|laundry|cvs|walgreens|duane" }
     - { name: Home supplies, group: envelope, monthly: 50, match: "(?i)home suppl|household|target|ikea|container store" }
     - { name: Haircuts and grooming, group: envelope, monthly: 50, match: "(?i)haircut|barber|grooming|salon" }
-    - { name: Hobbies, group: envelope, monthly: 200, match: "(?i)hobb|golf|snowboard|ski|jiu|bjj|gym|activit" }
+    - { name: Hobbies, group: envelope, monthly: 200, match: "(?i)hobb|golf|snowboard|\\bski\\b|jiu|bjj|gym|activit" }
     - { name: Buffer, group: envelope, monthly: 100, match: "" }
     # sinking: a pot that fills every month (when ticked on the card) for things that come once or twice a year
     - { name: Gifts, group: sinking, monthly: 50, match: "(?i)gift|flower|florist", note: "Christmas for six, Valentine, Ayla's birthday, flowers, family birthdays" }
     - { name: Concerts, group: sinking, monthly: 50, match: "(?i)concert|ticketmaster|axs|live nation|stubhub" }
-    - { name: Trips, group: sinking, monthly: 300, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united|delta|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
+    - { name: Trips, group: sinking, monthly: 300, match: "(?i)travel|trip|airline|airbnb|hotel|expedia|united air|delta(?! dental)|jetblue", note: "A trip with Ayla, Oktoberfest, four weekend trips" }
     - { name: Dental, group: sinking, monthly: 200, match: "(?i)dental|dentist|ortho", note: "Veneers on the two front teeth" }
     - { name: Clothing, group: sinking, monthly: 50, match: "(?i)cloth|shopping|apparel" }
     - { name: Medical and copays, group: sinking, monthly: 25, match: "(?i)medical|one medical|pharmacy|copay|doctor|health" }

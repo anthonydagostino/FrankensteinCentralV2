@@ -13,11 +13,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/settings.py -> app -> backend -> repository root
 ROOT = Path(__file__).resolve().parents[2]
-ENV_FILE = ROOT / ".env"
+ENV_FILE = Path(os.environ.get("FC_ENV_FILE") or ROOT / ".env")  # the tests point it away from a real one
 
 # Load .env into os.environ so YAML config can reference arbitrary env var names
 # (for example calendar feeds). Existing process environment always wins.
 load_dotenv(ENV_FILE, override=False)
+
+
+def _no_comment(value: str) -> str:
+    """Docker Compose hands `KEY=   # note` over as the value "# note". No setting starts with a "#", so that is empty."""
+    return "" if value.lstrip().startswith("#") else value
 
 
 def _first_existing(*candidates: Path) -> Path:
@@ -34,7 +39,7 @@ class Settings(BaseSettings):
     app_port: int = 8000
     tz: str = "America/New_York"
     mock_mode: bool = True
-    secret_key: str = "change-me-to-a-long-random-string"  # noqa: S105 - placeholder; main.py warns when it is left unchanged
+    secret_key: str = "change-me-to-a-long-random-string"  # noqa: S105 - placeholder; auth.signing_key replaces it
     dashboard_password_hash: str = ""
     kiosk_token: str = ""
     session_days: int = 30
@@ -166,6 +171,8 @@ class Settings(BaseSettings):
         string_fields = {name for name, field in cls.model_fields.items() if field.annotation is str}
         cleaned = {}
         for key, value in values.items():
+            if isinstance(value, str):
+                value = _no_comment(value)
             if isinstance(value, str) and value.strip() == "" and key.lower() not in string_fields:
                 continue
             cleaned[key] = value
@@ -189,7 +196,7 @@ class Settings(BaseSettings):
 
     def env_value(self, name: str) -> str:
         """Read an arbitrary env var (used for calendar feeds, link tiles, probes)."""
-        return os.environ.get(name, "") or ""
+        return _no_comment(os.environ.get(name, ""))
 
     def lookup(self, name: str) -> str:
         """Value of an env var named in dashboard.yaml, falling back to the matching Settings field."""

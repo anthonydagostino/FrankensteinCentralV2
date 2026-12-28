@@ -1,6 +1,7 @@
 """The repeat finder behind scripts/firefly-dedupe.py: exact copies go, everything else stays."""
 
 import importlib.util
+import urllib.error
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("firefly_dedupe", Path(__file__).resolve().parents[2] / "scripts" / "firefly-dedupe.py")
@@ -66,3 +67,67 @@ def test_dry_run_without_credentials_says_so(monkeypatch, capsys):
     monkeypatch.setattr(dedupe, "read_env", lambda _p: {})
     assert dedupe.main([]) == 2
     assert "FIREFLY_TOKEN" in capsys.readouterr().err
+
+
+def test_a_shared_account_reference_is_not_a_repeat():
+    # an importer that keeps the bank ACCOUNT's id in internal_reference: every row there carries it
+    rows = [row(1, "2026-11-01", "5.00", "Cafe", ref="ACC"), row(2, "2026-11-09", "6.25", "Cafe", ref="ACC"), row(3, "2026-11-20", "5.00", "Cafe", ref="ACC")]
+    assert dedupe.repeats(rows) == []
+    for i, r in enumerate(rows):
+        r["attributes"]["transactions"][0].update(external_id=f"T{i}", date="2026-11-01T00:00:00-05:00", amount="5.00")
+    assert dedupe.repeats(rows) == []  # three coffees that day: three ids
+
+
+def test_keeps_the_copy_somebody_filled_in():
+    rows = [row(1, "2026-11-20", "5.00", "Cafe", ref="T"), row(2, "2026-11-21", "5.00", "Cafe", ref="T")]
+    rows[1]["attributes"]["transactions"][0]["category_name"] = "Dining"
+    keep, gone = dedupe.repeats(rows)[0]
+    assert keep["id"] == "2" and [r["id"] for r in gone] == ["1"]
+
+
+class FakeFirefly:
+    seen: list = []
+    deleted: list = []
+    fail_on = ""
+    rows: list = []
+
+    def __init__(self, url, token):
+        self.seen.append((url, token))
+
+    def accounts(self):
+        return [{"id": "3", "attributes": {"name": "Card"}}]
+
+    def transactions(self, _account_id, _since):
+        return self.rows
+
+    def delete(self, tid):
+        if tid == self.fail_on:
+            raise urllib.error.URLError("gone")
+        self.deleted.append(tid)
+
+
+def run_main(monkeypatch, argv, env=None, file=None, fail_on=""):
+    for name in ("FIREFLY_URL", "FIREFLY_VANITY_URL", "FIREFLY_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in (env or {}).items():
+        monkeypatch.setenv(name, value)
+    fake = type("F", (FakeFirefly,), {"seen": [], "deleted": [], "fail_on": fail_on})
+    fake.rows = [row(i, "2026-11-20", "5.00", "Cafe", ref="T") for i in (1, 2, 3)]
+    monkeypatch.setattr(dedupe, "Firefly", fake)
+    monkeypatch.setattr(dedupe, "read_env", lambda _p: file or {"FIREFLY_VANITY_URL": "http://live", "FIREFLY_TOKEN": "t"})
+    return dedupe.main(argv), fake
+
+
+def test_the_address_on_the_command_line_wins(monkeypatch, capsys):
+    code, fake = run_main(monkeypatch, ["--apply"], env={"FIREFLY_URL": "http://test"})
+    assert code == 0 and fake.seen == [("http://test", "t")] and fake.deleted == ["2", "3"]
+    assert "http://test" in capsys.readouterr().out
+    assert run_main(monkeypatch, [])[1].seen == [("http://live", "t")]
+
+
+def test_a_dry_run_deletes_nothing_and_a_failure_says_how_far_it_got(monkeypatch, capsys):
+    code, fake = run_main(monkeypatch, [])
+    assert code == 0 and fake.deleted == [] and "nothing deleted" in capsys.readouterr().out
+    code, fake = run_main(monkeypatch, ["--apply"], fail_on="3")
+    assert code == 1 and fake.deleted == ["2"] and "Removed 1 so far" in capsys.readouterr().err
+    assert run_main(monkeypatch, ["--account", "99"])[0] == 2

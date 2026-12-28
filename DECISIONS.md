@@ -323,3 +323,19 @@ One line per choice the spec left open, in the order they were made.
 - January 1 to 14 the Firefly window reaches back over the whole of last year, so it can be opened with the year button; from the 15th it is this year again.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
+
+## The full review (2.51.1)
+Every file was read; these are the choices made while fixing what turned up.
+- Secrets: the settings route lists the settings the page may see instead of returning the table, which also held the Oura and Withings tokens. An empty `SECRET_KEY`, or the placeholder from this repository, is never used to sign a cookie: a random key is made once and kept in `data/secret_key`. A value that starts with "#" counts as empty, because Docker Compose reads `KEY=   # note` as the value "# note"; `.env.example` no longer has any.
+- A short failure at Oura or Withings (a timeout, a 5xx) keeps the sign-in and tries again later. Only a refusal of the token itself disconnects.
+- A weigh-in far from the trend is left out, but three in a row that agree with each other are a real change, and the trend starts again from them.
+- "Got it" hides a chip for the occasion it speaks of: the same words about a later month, day or bill come back. Before, only different words did.
+- Amounts inside a sentence blur like any other. What stays readable is a card's own terms (a credit, a fee, the 5% cap). Amounts also stay hidden until the privacy setting is known.
+- A dashboard that cannot be reached is not a sign-out: the page says it is trying again and keeps what it has.
+- What could not be checked is said as such ("Could not check what needs you"), never as "Nothing needs you" or "All clear".
+- The autodeploy keeps the commit it last deployed in `.git/frankenstein-deployed` and builds when `main` is another one, so a merge that forgot to bump `VERSION` still ships.
+- `firefly-dedupe.py` calls two rows a repeat only when the bank's transaction id, the account, the amount and the kind agree and the dates are within five days. It keeps the copy with the most filled in. `FIREFLY_URL` on the command line wins over `.env`.
+- The plan's patterns are tightened in `dashboard.yaml` (NJ Transit before the subway's "transport", Delta but not Delta Dental). A plan saved from the page does not read the yaml, so it keeps its own patterns.
+- The cage kiosk has no night schedule: turning the monitor off goes through X, so its timers failed every night.
+- The brief names a train only when the board reaches to within an hour of the time to leave. The board lists six trains, so at 4 AM it used to send you out at 5:56 AM for an evening gym class.
+- Tests read no `.env` (`FC_ENV_FILE` points away from it), and dates in them are counted from today or fixed on both sides.
