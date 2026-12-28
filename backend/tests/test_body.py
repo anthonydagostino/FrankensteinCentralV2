@@ -134,3 +134,81 @@ def test_envelope_carries_the_readings_and_the_verdict_route_takes_the_kiosk_tok
     assert anon.get("/api/oura/verdict", headers={"Authorization": "Bearer wrong"}).status_code == 401
     r = anon.get("/api/oura/verdict", headers={"Authorization": "Bearer " + os.environ["KIOSK_TOKEN"]})
     assert r.status_code == 200 and r.json()["ok"] and r.json()["verdict"]["title"]
+
+
+def export(days: list[str], tonnage: list[float] | None = None) -> dict:
+    """A Lock-In export with one completed session per day, each a single set whose weight x reps is the tonnage."""
+    tonnage = tonnage or [10000.0] * len(days)
+    sessions = [{"id": f"s-{d}", "date": d, "completedAt": 1, "deleted": False} for d in days]
+    sets = [{"id": f"x-{d}", "sessionId": f"s-{d}", "weightLb": t / 10, "reps": 10, "deleted": False} for d, t in zip(days, tonnage, strict=True)]
+    return {"sessions": sessions, "sets": sets}
+
+
+def lockin(days: list[str], tonnage: list[float] | None = None, today: str = "2026-11-30", planned: int = 6, **over) -> dict:
+    return {
+        "next_session": {"name": "Legs A"},
+        "trained_today": today in days,
+        "today": today,
+        "sessions_planned": planned,
+        "_export": export(days, tonnage),
+        **over,
+    }
+
+
+def hrv_series(this_week: int, last_week: int) -> list[dict]:
+    return [
+        {
+            "day": f"2026-11-{17 + i:02d}",
+            "average_hrv": last_week if i < 7 else this_week,
+            "lowest_heart_rate": 50,
+            "total_sleep_min": 420,
+            "average_breath": 14.0,
+        }
+        for i in range(14)
+    ]
+
+
+def test_load_counts_days_in_a_row_sessions_and_tonnage_windows():
+    from app.services.body import hrv_trend, training_load
+
+    days = ["2026-11-27", "2026-11-28", "2026-11-29"]  # three in a row ending yesterday
+    load = training_load(lockin(days))
+    assert load == {"days_in_a_row": 3, "sessions_7d": 3, "planned": 6, "tonnage_weeks": [0, 0, 30000], "rising": False}
+    assert training_load({"today": "2026-11-30"}) is None and training_load(None) is None
+    # three rising seven-day windows, the last at least 15 percent over the first
+    build = ["2026-11-10", "2026-11-11", "2026-11-18", "2026-11-19", "2026-11-26", "2026-11-28"]
+    rising = training_load(lockin(build, [5000, 5000, 6000, 6000, 7000, 7000]))
+    assert rising["tonnage_weeks"] == [10000, 12000, 14000] and rising["rising"] is True and rising["days_in_a_row"] == 0
+    flat = training_load(lockin(build, [7000, 7000, 7000, 7000, 7000, 7000]))
+    assert flat["rising"] is False
+    assert hrv_trend({"series": hrv_series(44, 50)}) == {"week": 44, "last_week": 50, "change_pct": -12}
+    assert hrv_trend({"series": hrv_series(44, 50)[:9]}) is None and hrv_trend(None) is None
+
+
+def test_the_third_day_in_a_row_and_an_over_plan_week_make_it_light():
+    row = lockin(["2026-11-27", "2026-11-28", "2026-11-29"])
+    v = training_verdict(payload(), row)
+    assert v["verdict"] == "light" and "3 days in a row" in v["factors"] and v["load"]["days_in_a_row"] == 3
+    assert v["reason"].startswith("Day 4 in a row: do Legs A at 80 percent, or move it to tomorrow.")
+    over = lockin(["2026-11-24", "2026-11-25", "2026-11-27", "2026-11-28"], planned=3)
+    v = training_verdict(payload(), over)
+    assert v["verdict"] == "light" and "4 sessions in 7 days, 3 planned" in v["factors"]
+    # trained today: the load says nothing more; the day is done
+    done = lockin(["2026-11-28", "2026-11-29", "2026-11-30"])
+    v = training_verdict(payload(), done)
+    assert v["title"] == "Already trained today" and "3 days in a row" not in v["factors"]
+
+
+def test_three_rising_weeks_with_hrv_falling_is_a_deload_week():
+    build = ["2026-11-10", "2026-11-11", "2026-11-18", "2026-11-19", "2026-11-26", "2026-11-28"]
+    tired = payload(series=hrv_series(44, 50))
+    v = training_verdict(tired, lockin(build, [5000, 5000, 6000, 6000, 7000, 7000]))
+    assert v["deload_due"] is True and v["verdict"] == "light" and "load up three weeks, HRV -12%" in v["factors"]
+    assert v["reason"].startswith("Three weeks of rising load with HRV falling, so this is a deload week: do Legs A at 80 percent")
+    assert v["hrv_trend"] == {"week": 44, "last_week": 50, "change_pct": -12}
+    # HRV holding, or Lock-In already in a deload phase: no nudge
+    assert training_verdict(payload(series=hrv_series(50, 50)), lockin(build, [5000, 5000, 6000, 6000, 7000, 7000]))["deload_due"] is False
+    assert training_verdict(tired, lockin(build, [5000, 5000, 6000, 6000, 7000, 7000], phase={"deload": True}))["deload_due"] is False
+    # the ring not synced still reports the load
+    v = training_verdict(payload(synced_today=False), lockin(build, [5000, 5000, 6000, 6000, 7000, 7000]))
+    assert v["verdict"] == "unknown" and v["load"]["rising"] is True
