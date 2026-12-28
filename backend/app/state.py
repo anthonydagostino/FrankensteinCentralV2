@@ -27,6 +27,7 @@ from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
 from .services.cash import card_ids
 from .services.cashback import build as build_cashback
+from .services.city import City
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
@@ -121,6 +122,7 @@ class AppState:
         self.bucket = BucketList(db)
         self.tasks = Tasks(db, settings)
         self.trips = Trips(db, settings)
+        self.city = City(db, settings)
         self.salary = Salary(db, settings)
         self.plans = Plans(db, settings)
         if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips

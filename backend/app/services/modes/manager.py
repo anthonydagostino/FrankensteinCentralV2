@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import hmac
 import json
 import logging
-import secrets
 from collections.abc import Callable, Coroutine
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from ...db import Database
 from ...util import iso, parse_iso, utcnow
+from ..phone_token import PhoneToken
 from .engine import MODES, CalendarMode, Decision, Inputs, LocationEvent, Mode, Override, decide, explain, override_expiry
 from .reactions import REACTIONS_KEY, Reaction, load_reactions, resolve
 from .settings import SETTINGS_KEY, ModeSettings, load_mode_settings
@@ -42,6 +40,7 @@ class ModeManager:
         clock: Callable[[], datetime] = utcnow,
     ) -> None:
         self.db = db
+        self.token = PhoneToken(db, LOCATION_TOKEN_KEY)
         self._calendar = calendar or (lambda: ([], False))
         self._suggestions = suggestions or (lambda _now: [])
         self._spawn = spawn
@@ -107,28 +106,19 @@ class ModeManager:
         return self.evaluate("override")
 
     # ---- phone location: a token of its own, zone names only, never coordinates
-    def _token_record(self) -> dict[str, Any] | None:
-        data = self.db.get_json(LOCATION_TOKEN_KEY, dict)
-        return data if data and data.get("hash") else None
-
     def location_token_set(self) -> bool:
-        return self._token_record() is not None
+        return self.token.record() is not None
 
     def create_location_token(self) -> tuple[str, datetime]:
         """Make (or rotate) the token the phone sends. Returned once; only its hash is kept."""
-        token = secrets.token_urlsafe(32)
         now = self._clock()
-        self.db.set_setting(LOCATION_TOKEN_KEY, json.dumps({"hash": hashlib.sha256(token.encode()).hexdigest(), "since": iso(now)}))
-        return token, now
+        return self.token.create(now), now
 
     def revoke_location_token(self) -> None:
-        self.db.set_setting(LOCATION_TOKEN_KEY, "")
+        self.token.revoke()
 
     def location_token_valid(self, token: str | None) -> bool:
-        rec = self._token_record()
-        if rec is None or not token:
-            return False
-        return hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), str(rec["hash"]))
+        return self.token.valid(token)
 
     def purge_locations(self, now: datetime) -> None:
         cutoff = now.astimezone(UTC) - timedelta(days=self.settings().location_retention_days)
@@ -170,7 +160,7 @@ class ModeManager:
         return {"accepted": True, "zone": name, "event": event, "at": iso(when), "mode": decision.mode}
 
     def location_status(self) -> dict[str, Any]:
-        rec = self._token_record()
+        rec = self.token.record()
         last = self.last_location()
         zones = self.settings().zones
         return {

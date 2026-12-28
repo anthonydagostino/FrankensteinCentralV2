@@ -10,4 +10,5 @@ export const FitnessPage = lazy(() => import("./Fitness").then((m) => ({ default
 export const ModesPage = lazy(() => import("./Modes").then((m) => ({ default: m.ModesPage })));
 export const TasksPage = lazy(() => import("./Tasks").then((m) => ({ default: m.TasksPage })));
 export const SmartHomePage = lazy(() => import("./SmartHome").then((m) => ({ default: m.SmartHomePage })));
+export const CityPage = lazy(() => import("./City").then((m) => ({ default: m.CityPage })));
 export const SettingsPage = lazy(() => import("./Settings").then((m) => ({ default: m.SettingsPage })));

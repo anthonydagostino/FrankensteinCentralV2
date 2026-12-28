@@ -1692,3 +1692,22 @@ export interface HomePress {
   action: HomeAction;
   value?: number | string;
 }
+
+export interface CityHood {
+  name: string;
+  borough: number;
+  lit: number;
+  blocks: number;
+}
+/** The blocks walked. The streets themselves come once from /api/city/map and are kept by the browser. */
+export interface CityData {
+  map: string;
+  blocks: number;
+  lit_total: number;
+  lit_week: number;
+  /** day -> the blocks that lit up on it */
+  lit: Record<string, number[]>;
+  boroughs: string[];
+  hoods: CityHood[];
+  tracker: { token_set: boolean; since: string | null; last_heard: string | null };
+}

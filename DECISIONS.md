@@ -323,3 +323,14 @@ One line per choice the spec left open, in the order they were made.
 - January 1 to 14 the Firefly window reaches back over the whole of last year, so it can be opened with the year button; from the 15th it is this year again.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
+
+## The city (2.56.0)
+- A block is a street between two corners, from Overture Maps' OpenStreetMap streets: 82,214 of them, without highways, bridges, tunnels, driveways and park paths. The two sides of a divided avenue are one block. Airports, cemeteries and Rikers Island are left out, so every block counted can be walked.
+- Neighborhoods are the city's own 2020 Neighborhood Tabulation Areas. OpenStreetMap has only a few neighborhood outlines and its names miss some well known ones.
+- The percentages count blocks, not length, so a long crosstown block and a short one weigh the same. It matches what "walk every block" means.
+- The arrive and leave endpoint still refuses coordinates. This one has to take them, so it has a token of its own, matches each position when it arrives and keeps nothing else: the last position and the half walked blocks are in memory only. The cost is that a better matcher later cannot be run over old walks.
+- A block lights when five of its eight parts were walked within an hour. A crossing alone, or a phone wandering indoors, does not get there. Two positions are joined when they are at most 250 meters and five minutes apart at 3.6 meters a second or less, so a run counts and a bus does not. A bus crawling in traffic counts only if the phone does not report the motion.
+- OwnTracks is the app the page sets up: free, sends to one address, and set up by a link. Whether it holds positions while the dashboard is out of reach could not be confirmed, so the page does not promise it.
+- Full session only, unlike most pages: where someone has walked is not for the wall monitor.
+- The map draws on a canvas. The whole city is 85,000 lines, so on a slow device a drag slides the last picture and the streets are redrawn when it rests.
+- No dares or suggestions of where to go, by request.

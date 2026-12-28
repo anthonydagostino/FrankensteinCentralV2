@@ -38,6 +38,7 @@ from .routes import auth as auth_routes
 from .routes import benefits as benefits_routes
 from .routes import brief as brief_routes
 from .routes import bucket as bucket_routes
+from .routes import city as city_routes
 from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
@@ -160,6 +161,7 @@ for _routes in (
     llm_routes,
     mode_routes,
     location_routes,
+    city_routes,
     smarthome_routes,
 ):
     app.include_router(_routes.router)
@@ -195,8 +197,8 @@ class SecurityHeaders:
 app.add_middleware(SecurityHeaders)
 
 
-# The chat streams word by word and compression would hold words back; images and fonts are compressed already.
-UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/globe/")
+# The chat streams word by word and compression would hold words back; images, fonts and the street map are compressed already.
+UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/api/city/map", "/globe/")
 
 
 class Compress(GZipMiddleware):

@@ -70,7 +70,9 @@ import type {
   WeatherData,
   WithingsData,
   YearData,
+  CityData,
 } from "./types";
+import { readStreets, type StreetFile, type Streets } from "../lib/city";
 import { moved, taskCounts } from "../lib/tasks";
 
 const MIN = 60_000;
@@ -78,7 +80,18 @@ const MIN = 60_000;
 type Keys = readonly QueryKey[];
 
 /** Query keys of every view derived from the Firefly cache; refreshed together after a sync or override. */
-const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["goals"], ["paycheck"], ["attention"]];
+const FIREFLY_KEYS: Keys = [
+  ["finance"],
+  ["transactions"],
+  ["cards"],
+  ["benefits"],
+  ["unclassified"],
+  ["recurring"],
+  ["goals"],
+  ["paycheck"],
+  ["year"],
+  ["attention"],
+];
 /** Query keys refreshed after a fitness settings or muscle map change. */
 const FITNESS_KEYS: Keys = [["fitness"], ["fitness-settings"], ["muscle-map"]];
 
@@ -208,6 +221,29 @@ export function useHomePress(preview: boolean) {
       }, 1_500);
     },
   });
+}
+/** Not on the kiosk: where someone has walked needs the full session. */
+export const useCity = (enabled = true) => useEnvelope<CityData>(["city"], "/api/city", MIN, enabled);
+export const useStreets = (version?: string) =>
+  useQuery<Streets>({
+    queryKey: ["city-streets", version],
+    queryFn: async () => readStreets(await getJson<StreetFile>(`/api/city/map?v=${version}`)),
+    enabled: version !== undefined,
+    staleTime: Infinity,
+    structuralSharing: false,
+  });
+/** Light or darken one block by hand. The answer is the whole page's data, so the counts follow at once. */
+export function useLightBlock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { block: number; lit: boolean }) => sendJson<Envelope<CityData>>("/api/city/block", "POST", body),
+    onSuccess: (env) => qc.setQueryData(["city"], env),
+  });
+}
+export function useTrackerToken() {
+  const create = useSend<void, { token: string }>("POST", "/api/city/token", [["city"]]);
+  const revoke = useSend<void, { ok: boolean }>("DELETE", "/api/city/token", [["city"]]);
+  return { create, revoke };
 }
 export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
