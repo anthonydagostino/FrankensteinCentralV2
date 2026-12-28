@@ -7,6 +7,7 @@ import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BriefWidget } from "../widgets/Brief";
 import { BucketWidget } from "../widgets/Bucket";
+import { RenewalsWidget } from "../widgets/Renewals";
 import { HomelabWidget } from "../widgets/Homelab";
 import { SalaryWidget } from "../widgets/Salary";
 import { OuraWidget } from "../widgets/Oura";
@@ -128,7 +129,7 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     {
       id: "life",
       left: [tile("trip", <TripWidget readOnly={readOnly} />), tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
-      right: [tile("bucket", <BucketWidget readOnly={readOnly} />)],
+      right: [tile("bucket", <BucketWidget readOnly={readOnly} />), tile("renewals", <RenewalsWidget readOnly={readOnly} />)],
     },
     {
       id: "home",

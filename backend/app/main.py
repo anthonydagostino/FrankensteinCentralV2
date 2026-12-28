@@ -48,6 +48,7 @@ from .routes import modes as mode_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .routes import plans as plans_routes
+from .routes import renewals as renewals_routes
 from .routes import salary as salary_routes
 from .routes import smarthome as smarthome_routes
 from .routes import tasks as tasks_routes
@@ -151,6 +152,7 @@ for _routes in (
     tasks_routes,
     trips_routes,
     plans_routes,
+    renewals_routes,
     homelab_routes,
     salary_routes,
     brief_routes,

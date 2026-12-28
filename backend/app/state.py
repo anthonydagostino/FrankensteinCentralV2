@@ -39,6 +39,7 @@ from .services.networth import snapshot_rows
 from .services.plans import Plans
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
+from .services.renewals import Renewals
 from .services.restock import detect as detect_restock
 from .services.salary import Salary
 from .services.tasks import Tasks
@@ -126,6 +127,8 @@ class AppState:
         self.trips = Trips(db, settings)
         self.salary = Salary(db, settings)
         self.plans = Plans(db, settings)
+        self.renewals = Renewals(db)
+        self.renewals.seed_config(config.renewals)
         if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips
             self.plans.seed_config(config.trips)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
@@ -719,7 +722,8 @@ class AppState:
         trip = self._safe("plans", self.plans.next_trip)
         tasks = self._safe("tasks", self.tasks.open)
         restock = self._safe("restock", self.restock)
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock)
+        renewals = self._safe("renewals", lambda: self.renewals.summary(today_local()))
+        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock, renewals)
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 

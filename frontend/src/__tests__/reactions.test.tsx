@@ -92,6 +92,7 @@ describe("Dashboard follows the mode's row", () => {
           "globe",
           "plex",
           "bucket",
+          "renewals",
           "tasks",
           "containers",
           "vault",

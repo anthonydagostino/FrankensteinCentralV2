@@ -129,6 +129,7 @@ describe("Sidebar under a life mode", () => {
         "globe",
         "plex",
         "bucket",
+        "renewals",
         "containers",
         "vault",
         "health",

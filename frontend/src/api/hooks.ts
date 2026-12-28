@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  Renewal,
+  RenewalInput,
+  RenewalsData,
   AttentionData,
   AuthStatus,
   BenefitsData,
@@ -183,6 +186,7 @@ export const useMuscleMap = () => useQuery<MuscleMap>({ queryKey: ["muscle-map"]
 export const useVault = () => useEnvelope<VaultData>(["vault"], "/api/vault", MIN);
 export const useContainers = () => useEnvelope<ContainersData>(["containers"], "/api/containers", 15_000);
 export const useBucket = () => useEnvelope<BucketData>(["bucket"], "/api/bucket", 5 * MIN);
+export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/renewals", 5 * MIN);
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
@@ -392,6 +396,21 @@ export function useBucketMutations() {
     onSettled,
   });
   return { toggle, add, remove };
+}
+
+/** Add, change, delete, or mark renewed a document or renewal. */
+export function useRenewalMutations() {
+  const qc = useQueryClient();
+  const onSettled = () => refresh(qc, [["renewals"], ["attention"], ["brief"]]);
+  const add = useMutation({ mutationFn: (body: RenewalInput) => sendJson<{ ok: boolean; item: Renewal }>("/api/renewals", "POST", body), onSettled });
+  const edit = useMutation({
+    mutationFn: ({ id, ...body }: Partial<RenewalInput> & { id: number }) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}`, "PATCH", body),
+    onSettled,
+  });
+  const remove = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/renewals/${id}`, "DELETE"), onSettled });
+  const renew = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/renew`, "POST"), onSettled });
+  const reopen = useMutation({ mutationFn: (id: number) => sendJson<{ ok: boolean; item: Renewal }>(`/api/renewals/${id}/reopen`, "POST"), onSettled });
+  return { add, edit, remove, renew, reopen };
 }
 
 /** Forgets the Oura or Withings sign-in. */
