@@ -191,7 +191,7 @@ class RenewalConfig(StrictModel):
     every_months: int = Field(default=12, ge=0, le=240)  # 0 means once
     note: str = ""
     url: str = ""
-    unsure: bool = False  # a placeholder date: the card says so and the attention strip stays quiet
+    unsure: bool = False  # a placeholder date: the card says so and the attention strip stays quiet until it is set
 
 
 class DashboardConfig(StrictModel):

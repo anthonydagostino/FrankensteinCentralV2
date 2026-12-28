@@ -376,3 +376,5 @@ One line per choice the spec left open, in the order they were made.
 - Full session only, unlike most pages: where someone has walked is not for the wall monitor.
 - The map draws on a canvas. The whole city is 85,000 lines, so on a slow device a drag slides the last picture and the streets are redrawn when it rests.
 - No dares or suggestions of where to go, by request.
+## Renewal defaults that count (2.57.1)
+- The seeded renewals are real defaults, not placeholders: they count toward the attention strip from the first start, and the card is where they get corrected. A seeded row nobody has touched (never edited on the card, never renewed) follows `config/dashboard.yaml` on every start, so a default fixed in the file lands on the box; the first edit or renewal makes the row Anthony's and the file stops touching it (`edited` column, added by migration). The `unsure` flag stays for anyone who wants a quiet placeholder.

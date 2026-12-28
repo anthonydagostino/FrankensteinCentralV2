@@ -83,14 +83,14 @@ ui:
   accent: "#4ade80"        # "Frankenstein green"
   kiosk_rotate_seconds: 0  # 0 means no page rotation
 
-renewals:                  # documents and renewals (services/renewals.py), seeded once; the card keeps them after that
-  # unsure: true means the date is a placeholder: the card says so and the attention strip stays quiet until it is set
-  - { key: passport, name: Passport, due: 2031-06-01, every_months: 120, unsure: true, note: "The expiry date is inside the cover" }
-  - { key: license, name: Driver's license, due: 2028-03-01, every_months: 48, unsure: true, note: "NJ MVC renews online" }
-  - { key: lease, name: Lease ends, due: 2027-08-31, every_months: 12, unsure: true, note: "Give notice sixty days before, or renew" }
-  - { key: renters, name: Renters insurance, due: 2027-09-01, every_months: 12, unsure: true }
-  - { key: amex-platinum-fee, name: Amex Platinum annual fee, due: 2027-02-01, every_months: 12, unsure: true, note: "Decide keep or cancel before the fee posts" }
-  - { key: global-entry, name: Global Entry, due: 2031-03-01, every_months: 60, unsure: true }
+renewals:                  # documents and renewals (services/renewals.py), seeded once; edit, renew or delete them on the card after that
+  # These are defaults: a row you have not touched follows this file when it changes; a row you edited keeps your date.
+  - { key: passport, name: Passport, due: 2031-06-01, every_months: 120, note: "The expiry date is inside the cover" }
+  - { key: license, name: Driver's license, due: 2028-03-01, every_months: 48, note: "NJ MVC renews online" }
+  - { key: lease, name: Lease ends, due: 2027-08-31, every_months: 12, note: "Give notice sixty days before, or renew" }
+  - { key: renters, name: Renters insurance, due: 2027-09-01, every_months: 12 }
+  - { key: amex-platinum-fee, name: Amex Platinum annual fee, due: 2027-02-01, every_months: 12, note: "Decide keep or cancel before the fee posts" }
+  - { key: global-entry, name: Global Entry, due: 2031-03-01, every_months: 60 }
 
 paycheck:                  # the month's plan, funded by the paychecks (services/paycheck.py); every amount is a month's
   every: biweekly

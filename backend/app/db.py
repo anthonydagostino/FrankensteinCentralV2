@@ -92,7 +92,8 @@ CREATE TABLE IF NOT EXISTS renewals (
   unsure INTEGER NOT NULL DEFAULT 0,
   done INTEGER NOT NULL DEFAULT 0,
   renewed_at TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  edited INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS visits (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -216,6 +217,8 @@ class Database:
             self._conn.execute("ALTER TABLE cache ADD COLUMN source TEXT")
         if "client_id" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(tasks)").fetchall()}:
             self._conn.execute("ALTER TABLE tasks ADD COLUMN client_id TEXT")
+        if "edited" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(renewals)").fetchall()}:
+            self._conn.execute("ALTER TABLE renewals ADD COLUMN edited INTEGER NOT NULL DEFAULT 0")
         self._conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS tasks_client_id ON tasks(client_id)")
         self._conn.commit()
 
