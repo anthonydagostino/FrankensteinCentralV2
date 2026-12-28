@@ -951,6 +951,161 @@ export interface BucketData {
   done: number;
 }
 
+// ---- the character sheet and the Sunday reset (services/character.py, services/weekly.py)
+export type StatKey = "strength" | "recovery" | "stamina" | "gold" | "discipline" | "adventure";
+export interface Level {
+  level: number;
+  xp: number;
+  into: number;
+  needs: number;
+}
+export interface BossFight {
+  month: string;
+  month_name: string;
+  name: string;
+  line: string;
+  hp: number;
+  hp_max: number;
+  weak_to: string;
+  /** `weak` is what this boss takes double damage from. */
+  hits: { kind: string; words: string; one: string; count: number; each: number; damage: number; weak: boolean }[];
+  /** Its health at the end of each day of the month so far. */
+  trail: number[];
+  last_blow: { day: string; label: string } | null;
+  /** What the month's budget has left; null when the plan has nothing for the month. */
+  shield: { planned: string; left: string; pct: number } | null;
+  status: "fighting" | "boss_down" | "knocked_out" | "won" | "lost";
+  days_left: number;
+  budget_missing?: boolean;
+}
+export type BodyRegion = "shoulders" | "chest" | "back" | "arms" | "core" | "legs";
+/** What the figure is drawn from (services/avatar.py): muscle from the lifting log, clothes from net worth. */
+export interface CharacterLook {
+  body: { key: BodyRegion; score: number; sets: number; gain_pct: number | null }[];
+  outfit: { tier: number; name: string; next: string | null; to_next: string | null } | null;
+  tired: boolean;
+}
+export type GearSlot = "title" | "head" | "face" | "neck" | "hand" | "back" | "pet" | "aura";
+export type Worn = Record<GearSlot, string | null>;
+export interface GearItem {
+  key: string;
+  slot: GearSlot;
+  name: string;
+  line: string;
+  have: number;
+  need: number;
+  words: string;
+  owned: boolean;
+}
+export interface Weapon {
+  key: string;
+  lift: string;
+  weapon: string;
+  tier: number;
+  rarity: string;
+  best_lb: number;
+  best_day: string;
+  gain_pct: number;
+  next: string | null;
+  next_lb: number | null;
+  sessions: number;
+}
+export interface Quest {
+  key: string;
+  words: string;
+  have: number;
+  need: number;
+  done: boolean;
+  failed?: boolean;
+  xp: number;
+}
+export interface CharacterHome {
+  tier: number;
+  name: string;
+  next: string | null;
+  next_level: number | null;
+}
+export interface Road {
+  steps: number;
+  miles: number;
+  here: number;
+  since: string;
+  stops: { miles: number; name: string; line: string; reached: boolean }[];
+}
+export interface CharacterData {
+  bestiary: { month: string; month_name: string; name: string; line: string; weak_to: string; status: BossFight["status"] | null; wins: number }[];
+  /** XP a day for half a year, from a Monday to today. */
+  calendar: { day: string; xp: number }[];
+  /** What comes next at the pace of the last four weeks, soonest first. */
+  forecast: { kind: "level" | "home" | "gear"; name: string; day: string }[];
+  quests: Quest[];
+  bounties: Quest[];
+  effects: { key: string; good: boolean; name: string; why: string; tip: string }[];
+  streaks: { key: string; words: string; now: number; best: number }[];
+  duel: { rounds: { stat: StatKey; you: number; shadow: number }[]; you: number; shadow: number };
+  records: { name: string; value: string; day: string }[];
+  road: Road | null;
+  gear: { items: GearItem[]; worn: Worn; next: string[] };
+  arsenal: Weapon[];
+  home: CharacterHome;
+  skills: { stat: StatKey; skills: { name: string; level: number; learned: boolean }[] }[];
+  chronicle: { day: string; kind: string; title: string; line: string }[];
+  /** The figure at the end of each month so far, oldest first; the last one is today. */
+  then: { day: string; level: number; home: CharacterHome; body: CharacterLook["body"]; outfit: CharacterLook["outfit"] }[];
+  look: CharacterLook;
+  level: Level;
+  rank: string;
+  class: { name: string; motto: string; stat: StatKey | null };
+  last_level_up: { level: number; day: string } | null;
+  stats: (Level & { key: StatKey; week: number })[];
+  week_xp: number;
+  weeks: { week_start: string; xp: number }[];
+  badges: { key: string; name: string; words: string; count: number; tier: string | null; next: number | null; next_tier: string | null }[];
+  recent: { day: string; kind: string; stat: StatKey; xp: number; label: string }[];
+  boss: BossFight;
+  past: BossFight[];
+  today: string;
+}
+
+export type DecisionKind = "workouts" | "sleep" | "steps" | "tasks" | "spend" | "custom";
+export interface DecisionInput {
+  kind: DecisionKind;
+  target: string | null;
+  text?: string;
+}
+export interface Decision {
+  week: string;
+  kind: DecisionKind;
+  target: string | null;
+  text: string;
+  done: string | null;
+  status: "upcoming" | "going" | "kept" | "missed" | "ask";
+}
+export interface WeekRow {
+  key: string;
+  label: string;
+  value: string | null;
+  money?: string;
+  detail: string | null;
+  tone: "good" | "warn" | "neutral";
+}
+export interface WeeklyData {
+  week: string;
+  week_end: string;
+  next_week: string;
+  rows: WeekRow[];
+  wins: string[];
+  slips: string[];
+  xp: number;
+  xp_before: number;
+  ahead: { key: string; text: string; day: string }[];
+  last: Decision | null;
+  decision: Decision | null;
+  options: { kind: DecisionKind; target: string; why: string }[];
+  due: boolean;
+  today: string;
+}
+
 // ---- the hardware map (config/homelab.yaml)
 export type HomelabNodeKind =
   "internet" | "router" | "patch" | "switch" | "server" | "pc" | "laptop" | "phone" | "monitor" | "adapter" | "audio" | "input" | "console" | "service";
@@ -1773,4 +1928,23 @@ export interface HomePress {
   entity_id: string;
   action: HomeAction;
   value?: number | string;
+}
+
+export interface CityHood {
+  name: string;
+  borough: number;
+  lit: number;
+  blocks: number;
+}
+/** The blocks walked. The streets themselves come once from /api/city/map and are kept by the browser. */
+export interface CityData {
+  map: string;
+  blocks: number;
+  lit_total: number;
+  lit_week: number;
+  /** day -> the blocks that lit up on it */
+  lit: Record<string, number[]>;
+  boroughs: string[];
+  hoods: CityHood[];
+  tracker: { token_set: boolean; since: string | null; last_heard: string | null };
 }

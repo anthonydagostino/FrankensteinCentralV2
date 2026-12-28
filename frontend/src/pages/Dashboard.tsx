@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useBrief, useMode, useSmartHome } from "../api/hooks";
+import { useBrief, useMode, useSmartHome, useWeekly } from "../api/hooks";
 import type { ModeReaction, PublicConfig } from "../api/types";
 import { arrange, sectionVisible, type Tile } from "../lib/reactions";
 import { SECTIONS, sectionId, type SectionKey } from "../lib/sections";
@@ -12,6 +12,8 @@ import { RenewalsWidget } from "../widgets/Renewals";
 import { HomelabWidget } from "../widgets/Homelab";
 import { SalaryWidget } from "../widgets/Salary";
 import { OuraWidget } from "../widgets/Oura";
+import { CharacterWidget } from "../widgets/Character";
+import { WeeklyWidget } from "../widgets/Weekly";
 import { CalendarWidget } from "../widgets/Calendar";
 import { CardsWidget } from "../widgets/Cards";
 import { ContainersWidget } from "../widgets/Containers";
@@ -103,10 +105,12 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
   const hidden = new Set(reaction?.hidden ?? []);
   // nothing to say until Home Assistant is connected; the page in the sidebar has the setup list until then
   const apartment = useSmartHome().data?.configured ?? false;
+  const resetDue = useWeekly().data?.data?.due ?? false;
   const sections: { id: SectionKey; left: Tile<ReactNode>[]; right: Tile<ReactNode>[] }[] = [
     {
       id: "today",
       left: [
+        ...(resetDue ? [tile("weekly", <WeeklyWidget />)] : []),
         tile("brief", <BriefWidget location={location} readOnly={readOnly} />),
         tile("tasks", <TasksWidget readOnly={readOnly} />),
         tile("calendar", <CalendarWidget />),
@@ -134,7 +138,11 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
     {
       id: "life",
       left: [tile("trip", <TripWidget readOnly={readOnly} />), tile("globe", <GlobeWidget readOnly={readOnly} />), tile("plex", <PlexWidget />)],
-      right: [tile("bucket", <BucketWidget readOnly={readOnly} />), tile("renewals", <RenewalsWidget readOnly={readOnly} />)],
+      right: [
+        tile("character", <CharacterWidget />),
+        tile("bucket", <BucketWidget readOnly={readOnly} />),
+        tile("renewals", <RenewalsWidget readOnly={readOnly} />),
+      ],
     },
     {
       id: "home",

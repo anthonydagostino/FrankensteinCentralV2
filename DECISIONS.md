@@ -323,6 +323,7 @@ One line per choice the spec left open, in the order they were made.
 - January 1 to 14 the Firefly window reaches back over the whole of last year, so it can be opened with the year button; from the 15th it is this year again.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
+
 ## Running low: the restock predictor (2.52.0)
 - `services/restock.py` learns what Anthony buys again and again from Firefly withdrawals: a merchant bought at least three times at a steady gap (the median absolute deviation of the gaps within half the median gap, and the gap between 10 and 150 days) is a restock, and the next due date is the last purchase plus the median gap. Subscriptions (what the recurring detector already claims) and excluded categories (dining, groceries, gas, shopping, clothing and so on, `restock.exclude_match`) never count. `restock.labels` maps a pattern on the merchant to the name he calls the thing ("gnc" to "Creatine and protein").
 - The card ("Running low", under Recurring charges in classic and in the Money page's island in the new interface) lists each thing with its rhythm, last purchase and due date. A tick says "bought it today" and counts as the purchase until Firefly shows the real row; the eye hides something that is not a restock. A thing due within a week, or past due, becomes an attention chip (at most two, the most overdue first); a thing overdue by two intervals is dropped as no longer bought.
@@ -342,5 +343,38 @@ One line per choice the spec left open, in the order they were made.
 - A milestone crossed in the last week is `new` until "Nice" is pressed; the seen ids live in the settings table (`milestones_seen`, the newest 200 kept). Nothing is pushed or put in the attention strip: a milestone is a glow on the card, not a chip.
 - A card in the classic today column under the subway card, and a tile on the new Home page; both hidden with the other today tiles in SICK mode.
 
-## Renewal defaults that count (2.55.1)
+## Character sheet and Sunday reset (2.56.0)
+- XP is a ledger (`xp_log`), not a sum worked out from the caches: the ring's cache holds two weeks and the Firefly window moves in January, so a level computed live would fall. Each source is the authority on what it can still see: a deleted workout takes its points back, a night the ring no longer lists keeps them. A finished task or bucket item that is deleted later keeps its points; one that is reopened gives them back. The ring's days are also kept, one row a day (`health_days`).
+- A source is read only while its last refresh was good, so an outage never takes points away. Sample data is counted in memory and never written.
+- Nothing shows a dollar amount that explains XP. Gold is earned by moving money to savings (once a day, whatever the amount) and by days with nothing spent outside the plan's bills. A day waits three days for late charges, and a run of more than seven days without a charge is taken for a bank feed that stopped.
+- The boss needs both halves: 300 health taken off by what was done, and the plan's spend money still standing at the end of the month, with spending outside the plan counted. A month before the plan's first pay date has no budget, so only the boss's health decides. The rent is not in it.
+- A month is judged once, four days after it ends, and the result is stored. Months before the first run are not judged.
+- The class follows the last 30 days, so it says who he is now; levels never reset.
+- The reset looks at Monday to Sunday: the current week on a Sunday, otherwise the last full one. One decision, for the week after it. The past cannot be edited. Suggestions are ranked by how far the week was from its target and step up a little from the real number.
+- "Usual" spending is the average of the four weeks before, and is left out when the bank data does not reach that far.
+- The Sunday push has no amounts, since it goes through a notification service. It stays quiet when the week is decided or the life mode allows urgent alerts only.
+- Two sidebar pages rather than one: the reset is a thing to do, the character a thing to look at.
+- The figure is the house monster, not a portrait. Each of six regions grows on its own from two facts in the lifting log: sets over the whole history (60 of 100 points, slowing as they add up) and how much stronger its lifts are than in their first session (40 points, full at half again as strong). It never shrinks for a week off.
+- Clothes follow net worth, in six steps (`OUTFITS` in `services/avatar.py`). They would give the balance away, so while amounts are hidden the figure wears the plain tee and the outfit is not named.
+- Under 6.5 hours a night over the last week looks tired, and Stamina 5 brings red sneakers. "See the final form" shows the best of everything at once.
+- Quests are drawn once a day and stored, so a late sync cannot swap them. They ask only for things a day can still hold: sleep is a weekly bounty, since last night is already over. They never push training on a tired body (three training days in a row, readiness under 65, Sick or Vacation mode).
+- Quest and bounty XP is small next to the deeds themselves (10 and 60), and is left out of what quests and bounties count, so they cannot feed each other.
+- Nothing is random: every item says what unlocks it. Title, neck, hand, back and pet wear the newest find until something is picked by hand; an empty slot chosen on purpose stays empty. Gear and quests are kept in the `settings` table.
+- A weapon's rarity follows how much stronger the lift is than on its first day (5, 15, 30 and 50%), not the weight, so a small lift can be legendary.
+- The forecast uses the last four weeks and leaves out streaks. A thing with no pace is not listed rather than given a far date.
+- Miles on the long road are steps over 2,100, from the first day the dashboard kept steps.
+- The figure's idle motion (blink, bob, rain) is slow and ambient, not a response to a press, so it runs longer than 250ms. It is off with reduced motion.
+- The saved picture shows what is on screen, so with amounts hidden the outfit in it is hidden too.
+
+## The city (2.57.0)
+- A block is a street between two corners, from Overture Maps' OpenStreetMap streets: 82,214 of them, without highways, bridges, tunnels, driveways and park paths. The two sides of a divided avenue are one block. Airports, cemeteries and Rikers Island are left out, so every block counted can be walked.
+- Neighborhoods are the city's own 2020 Neighborhood Tabulation Areas. OpenStreetMap has only a few neighborhood outlines and its names miss some well known ones.
+- The percentages count blocks, not length, so a long crosstown block and a short one weigh the same. It matches what "walk every block" means.
+- The arrive and leave endpoint still refuses coordinates. This one has to take them, so it has a token of its own, matches each position when it arrives and keeps nothing else: the last position and the half walked blocks are in memory only. The cost is that a better matcher later cannot be run over old walks.
+- A block lights when five of its eight parts were walked within an hour. A crossing alone, or a phone wandering indoors, does not get there. Two positions are joined when they are at most 250 meters and five minutes apart at 3.6 meters a second or less, so a run counts and a bus does not. A bus crawling in traffic counts only if the phone does not report the motion.
+- OwnTracks is the app the page sets up: free, sends to one address, and set up by a link. Whether it holds positions while the dashboard is out of reach could not be confirmed, so the page does not promise it.
+- Full session only, unlike most pages: where someone has walked is not for the wall monitor.
+- The map draws on a canvas. The whole city is 85,000 lines, so on a slow device a drag slides the last picture and the streets are redrawn when it rests.
+- No dares or suggestions of where to go, by request.
+## Renewal defaults that count (2.57.1)
 - The seeded renewals are real defaults, not placeholders: they count toward the attention strip from the first start, and the card is where they get corrected. A seeded row nobody has touched (never edited on the card, never renewed) follows `config/dashboard.yaml` on every start, so a default fixed in the file lands on the box; the first edit or renewal makes the row Anthony's and the file stops touching it (`edited` column, added by migration). The `unsure` flag stays for anyone who wants a quiet placeholder.

@@ -52,6 +52,10 @@ import type {
   SalaryEntry,
   SalaryInput,
   SettingsData,
+  CharacterData,
+  GearSlot,
+  DecisionInput,
+  WeeklyData,
   SmartHomeData,
   SmartHomeSetup,
   SimulateBody,
@@ -75,7 +79,9 @@ import type {
   WeatherData,
   WithingsData,
   YearData,
+  CityData,
 } from "./types";
+import { readStreets, type StreetFile, type Streets } from "../lib/city";
 import { moved, taskCounts } from "../lib/tasks";
 
 const MIN = 60_000;
@@ -83,7 +89,18 @@ const MIN = 60_000;
 type Keys = readonly QueryKey[];
 
 /** Query keys of every view derived from the Firefly cache; refreshed together after a sync or override. */
-const FIREFLY_KEYS: Keys = [["finance"], ["transactions"], ["cards"], ["benefits"], ["unclassified"], ["recurring"], ["goals"], ["paycheck"], ["attention"]];
+const FIREFLY_KEYS: Keys = [
+  ["finance"],
+  ["transactions"],
+  ["cards"],
+  ["benefits"],
+  ["unclassified"],
+  ["recurring"],
+  ["goals"],
+  ["paycheck"],
+  ["year"],
+  ["attention"],
+];
 /** Query keys refreshed after a fitness settings or muscle map change. */
 const FITNESS_KEYS: Keys = [["fitness"], ["fitness-settings"], ["muscle-map"]];
 
@@ -191,6 +208,8 @@ export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/r
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
 export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
 export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
+export const useCharacter = () => useEnvelope<CharacterData>(["character"], "/api/character", 5 * MIN);
+export const useWeekly = () => useEnvelope<WeeklyData>(["weekly"], "/api/weekly", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
@@ -217,6 +236,29 @@ export function useHomePress(preview: boolean) {
       }, 1_500);
     },
   });
+}
+/** Not on the kiosk: where someone has walked needs the full session. */
+export const useCity = (enabled = true) => useEnvelope<CityData>(["city"], "/api/city", MIN, enabled);
+export const useStreets = (version?: string) =>
+  useQuery<Streets>({
+    queryKey: ["city-streets", version],
+    queryFn: async () => readStreets(await getJson<StreetFile>(`/api/city/map?v=${version}`)),
+    enabled: version !== undefined,
+    staleTime: Infinity,
+    structuralSharing: false,
+  });
+/** Light or darken one block by hand. The answer is the whole page's data, so the counts follow at once. */
+export function useLightBlock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { block: number; lit: boolean }) => sendJson<Envelope<CityData>>("/api/city/block", "POST", body),
+    onSuccess: (env) => qc.setQueryData(["city"], env),
+  });
+}
+export function useTrackerToken() {
+  const create = useSend<void, { token: string }>("POST", "/api/city/token", [["city"]]);
+  const revoke = useSend<void, { ok: boolean }>("DELETE", "/api/city/token", [["city"]]);
+  return { create, revoke };
 }
 export const useSalary = () => useEnvelope<SalaryData>(["salary"], "/api/salary", 10 * MIN);
 export const useTrips = () => useEnvelope<TripsData>(["trips"], "/api/trips", 10 * MIN);
@@ -376,6 +418,42 @@ export function useTaskMutations() {
     onSettled,
   });
   return { move, add, edit, remove };
+}
+
+/** Make, take back or answer the week's decision. The choice shows at once; the server's count of it follows. */
+/** Put something on, or take it off. The figure changes at once; a refusal puts it back. */
+export function useWear() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (g: { slot: GearSlot; item: string | null }) => sendJson<{ ok: boolean }>("/api/character/gear", "PUT", g),
+    onMutate: ({ slot, item }) =>
+      qc.setQueryData<Envelope<CharacterData>>(["character"], (old) =>
+        old?.data ? { ...old, data: { ...old.data, gear: { ...old.data.gear, worn: { ...old.data.gear.worn, [slot]: item } } } } : old,
+      ),
+    onSettled: () => refresh(qc, [["character"]]),
+  });
+}
+export function useDecision(data: WeeklyData) {
+  const qc = useQueryClient();
+  const url = `/api/weekly/${data.next_week}/decision`;
+  const show = (decision: WeeklyData["decision"]) =>
+    qc.setQueryData<Envelope<WeeklyData>>(["weekly"], (old) => (old?.data ? { ...old, data: { ...old.data, decision } } : old));
+  const onSettled = () => refresh(qc, [["weekly"], ["character"]]);
+  const decide = useMutation({
+    mutationFn: (d: DecisionInput) => sendJson<{ ok: boolean }>(url, "PUT", d),
+    onMutate: (d) => show({ week: data.next_week, kind: d.kind, target: d.target, text: d.text ?? "", done: null, status: "upcoming" }),
+    onSettled,
+  });
+  const clear = useMutation({ mutationFn: () => sendJson<{ ok: boolean }>(url, "DELETE"), onMutate: () => show(null), onSettled });
+  const answer = useMutation({
+    mutationFn: (kept: boolean) => sendJson<{ ok: boolean }>(`/api/weekly/${data.week}/answer`, "POST", { kept }),
+    onMutate: (kept) =>
+      qc.setQueryData<Envelope<WeeklyData>>(["weekly"], (old) =>
+        old?.data?.last ? { ...old, data: { ...old.data, last: { ...old.data.last, status: kept ? "kept" : "missed" } } } : old,
+      ),
+    onSettled,
+  });
+  return { decide, clear, answer };
 }
 
 /** Check off, add or delete a bucket list item. */

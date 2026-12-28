@@ -1,4 +1,20 @@
-import { ChevronRight, Dumbbell, Gift, House, LayoutGrid, MessageSquare, Monitor, Server, Settings, Waypoints, type LucideIcon, ListTodo } from "lucide-react";
+import {
+  ChevronRight,
+  Dumbbell,
+  Gift,
+  House,
+  LayoutGrid,
+  MessageSquare,
+  Monitor,
+  RotateCcw,
+  Server,
+  Settings,
+  Swords,
+  Waypoints,
+  type LucideIcon,
+  ListTodo,
+  Footprints,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLogout } from "../../api/hooks";
 import { usePrivacy } from "../../lib/privacyContext";
@@ -20,10 +36,13 @@ export function MorePage({ readOnly }: { readOnly: boolean }) {
   const logout = useLogout();
   const rows: Row[] = [
     { to: "/tasks", label: "Tasks", note: "What you have to do, and when it is due", icon: ListTodo },
+    { to: "/week", label: "Sunday reset", note: "The week in a minute, then one decision", icon: RotateCcw },
+    { to: "/character", label: "Character", note: "Your level, your stats and the month's boss", icon: Swords },
     { to: "/systems", label: "Systems", note: "Containers, the vault, service checks", icon: Server },
     { to: "/smart-home", label: "Smart home", note: "Lights, the vacuum, the camera and the thermostat", icon: House },
     { to: "/benefits", label: "Card benefits", note: "Every credit, what is used and what is left", icon: Gift },
     { to: "/fitness", label: "Fitness", note: "Weight, consistency, volume and strength", icon: Dumbbell },
+    { to: "/city", label: "The city", note: "Every block in New York, lit once you have walked it", icon: Footprints, hide: readOnly },
     { to: "/modes", label: "Life modes", note: "History, simulator and rules", icon: Waypoints },
     { to: "/wall", label: "Wall view", note: "Big text for a monitor across the room", icon: Monitor },
     { to: "/chat", label: "Chat", note: "The local model on the box", icon: MessageSquare, hide: readOnly },

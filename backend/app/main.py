@@ -38,6 +38,7 @@ from .routes import auth as auth_routes
 from .routes import benefits as benefits_routes
 from .routes import brief as brief_routes
 from .routes import bucket as bucket_routes
+from .routes import city as city_routes
 from .routes import finance as finance_routes
 from .routes import fitness as fitness_routes
 from .routes import health as health_routes
@@ -49,6 +50,7 @@ from .routes import modes as mode_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
 from .routes import plans as plans_routes
+from .routes import progress as progress_routes
 from .routes import renewals as renewals_routes
 from .routes import salary as salary_routes
 from .routes import smarthome as smarthome_routes
@@ -96,6 +98,8 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         state.scheduler.register(integration)
     state.scheduler.on_success("firefly", state.invalidate_benefits)
     state.scheduler.on_success("firefly", state.record_balances)
+    for source in ("oura", "lockin", "firefly"):
+        state.scheduler.on_success(source, state.progress.record)
     state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
     # planned trips read the destination forecast through the weather integration and refresh it with it
     state.plans.weather = state.integrations.get("weather")
@@ -132,6 +136,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if state.brief_push_configured():
         state.spawn(state.brief_loop())
         log.info("daily brief push scheduled at %s local time", settings.brief_at)
+    if state.weekly_push_configured():
+        state.spawn(state.weekly_loop())
+        log.info("Sunday reset push scheduled at %s local time", settings.weekly_at)
     if state.interest_configured():
         state.spawn(state.interest_loop())
         log.info("monthly %s interest scheduled for the day before month end at %s", settings.interest_account, settings.interest_post_at)
@@ -164,7 +171,9 @@ for _routes in (
     llm_routes,
     mode_routes,
     location_routes,
+    city_routes,
     smarthome_routes,
+    progress_routes,
 ):
     app.include_router(_routes.router)
 
@@ -199,8 +208,8 @@ class SecurityHeaders:
 app.add_middleware(SecurityHeaders)
 
 
-# The chat streams word by word and compression would hold words back; images and fonts are compressed already.
-UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/globe/")
+# The chat streams word by word and compression would hold words back; images, fonts and the street map are compressed already.
+UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/api/city/map", "/globe/")
 
 
 class Compress(GZipMiddleware):

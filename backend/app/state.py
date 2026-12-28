@@ -27,6 +27,7 @@ from .services.bucket import BucketList
 from .services.cards import card_metrics, resolve_card_accounts
 from .services.cash import card_ids
 from .services.cashback import build as build_cashback
+from .services.city import City
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
@@ -38,6 +39,7 @@ from .services.modes.reactions import filter_attention, is_urgent
 from .services.networth import history as networth_history
 from .services.networth import snapshot_rows
 from .services.plans import Plans
+from .services.progress import Progress
 from .services.push import send_ntfy
 from .services.recurring import detect as detect_recurring
 from .services.renewals import Renewals
@@ -127,12 +129,14 @@ class AppState:
         self.bucket = BucketList(db)
         self.tasks = Tasks(db, settings)
         self.trips = Trips(db, settings)
+        self.city = City(db, settings)
         self.salary = Salary(db, settings)
         self.plans = Plans(db, settings)
         self.renewals = Renewals(db)
         self.renewals.seed_config(config.renewals)
         if not settings.is_mocked("trips"):  # mock mode shows the fixture demo, never the real trips
             self.plans.seed_config(config.trips)
+        self.progress = Progress(self)
         self._overrides_version = 0  # bumped whenever overrides, manual usage, or UI settings change
         self.background_tasks: set[asyncio.Task[Any]] = set()  # keeps fire-and-forget tasks alive until done
 
@@ -827,6 +831,13 @@ class AppState:
     async def brief_loop(self) -> None:
         """Push the brief once a day at BRIEF_AT."""
         await daily_at("BRIEF_AT", self.settings.brief_at, self.brief_push_configured, self.send_brief)
+
+    async def weekly_loop(self) -> None:
+        """Ask for the week's decision on Sundays at WEEKLY_AT."""
+        await daily_at("WEEKLY_AT", self.settings.weekly_at, self.weekly_push_configured, self.progress.send_weekly)
+
+    def weekly_push_configured(self) -> bool:
+        return bool(self.settings.ntfy_topic and self.settings.ntfy_url and self.settings.weekly_at)
 
     def plex_client_id(self) -> str:
         """Stable X-Plex-Client-Identifier, generated once and kept in the settings table."""

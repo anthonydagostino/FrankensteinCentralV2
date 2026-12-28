@@ -93,6 +93,8 @@ describe("Dashboard follows the mode's row", () => {
           "plex",
           "bucket",
           "renewals",
+          "character",
+          "weekly",
           "tasks",
           "containers",
           "vault",

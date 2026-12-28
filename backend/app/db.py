@@ -154,12 +154,41 @@ CREATE TABLE IF NOT EXISTS mode_history (
   trigger TEXT NOT NULL DEFAULT '',
   details TEXT NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS xp_log (
+  key TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  stat TEXT NOT NULL,
+  day TEXT NOT NULL,
+  xp INTEGER NOT NULL,
+  label TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS health_days (
+  day TEXT PRIMARY KEY,
+  sleep_min INTEGER,
+  sleep_score INTEGER,
+  readiness INTEGER,
+  steps INTEGER
+);
+CREATE TABLE IF NOT EXISTS week_decisions (
+  week TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  target TEXT,
+  text TEXT NOT NULL DEFAULT '',
+  kept INTEGER,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS location_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   zone TEXT NOT NULL,
   event TEXT NOT NULL,
   at TEXT NOT NULL,
   received_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS city_blocks (
+  key TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  how TEXT NOT NULL DEFAULT 'walk'
 );
 """
 
