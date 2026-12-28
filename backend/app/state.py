@@ -31,6 +31,7 @@ from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
+from .services.milestones import build as build_milestones
 from .services.modes import calendar_tags
 from .services.modes.manager import ModeManager
 from .services.modes.reactions import filter_attention, is_urgent
@@ -55,6 +56,7 @@ POT_MOVES_KEY = "paycheck_pot_moves"
 BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
+MILESTONES_SEEN_KEY = "milestones_seen"
 RESTOCK_IGNORE_KEY = "restock_ignore"
 RESTOCK_BOUGHT_KEY = "restock_bought"
 CASHBACK_KEY = "cashback_activated"  # {"2027Q1": iso timestamp}
@@ -729,6 +731,23 @@ class AppState:
 
     def attention_view(self, location: str | None = None) -> dict[str, Any]:
         return {"items": self.attention(location), "dismissed": len(self.dismissed_attention())}
+
+    # ---- milestones: round numbers crossed and coming, streaks
+    def milestones_seen(self) -> dict[str, str]:
+        raw = self.db.get_json(MILESTONES_SEEN_KEY, dict) or {}
+        return {str(k): str(v) for k, v in raw.items()}
+
+    def mark_milestone_seen(self, item_id: str) -> dict[str, str]:
+        seen = self.milestones_seen()
+        seen[item_id] = today_local().isoformat()
+        if len(seen) > 200:  # the oldest fall off; a milestone that old is not new anyway
+            seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-200:])
+        self.db.set_setting(MILESTONES_SEEN_KEY, json.dumps(seen))
+        return seen
+
+    def milestones(self) -> dict[str, Any]:
+        history = self._safe("networth", lambda: self.net_worth_history(90))
+        return build_milestones(today_local(), history, self.cache.data("lockin"), self.pot_moves(), self.milestones_seen())
 
     # ---- "got it": chips the user has waved away
     def dismissed_attention(self) -> dict[str, dict[str, Any]]:

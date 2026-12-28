@@ -44,6 +44,7 @@ from .routes import health as health_routes
 from .routes import homelab as homelab_routes
 from .routes import llm as llm_routes
 from .routes import location as location_routes
+from .routes import milestones as milestones_routes
 from .routes import modes as mode_routes
 from .routes import modules as module_routes
 from .routes import oura as oura_routes
@@ -155,6 +156,7 @@ for _routes in (
     renewals_routes,
     homelab_routes,
     salary_routes,
+    milestones_routes,
     brief_routes,
     oura_routes,
     withings_routes,

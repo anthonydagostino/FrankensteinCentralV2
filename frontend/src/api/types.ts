@@ -389,6 +389,25 @@ export interface NetWorthPoint {
   assets: string;
   liabilities: string;
 }
+export interface Milestone {
+  kind: "net_worth" | "lifting" | "pots";
+  id: string;
+  title: string;
+  detail: string;
+  /** The day it was crossed (reached), the day the pace gets there (next), or null. */
+  date: string | null;
+  value?: number | string;
+  to_go?: number | string;
+  /** Reached in the last week and not yet seen: one small celebration. */
+  new?: boolean;
+}
+export interface MilestonesData {
+  reached: Milestone[];
+  next: Milestone[];
+  streaks: Milestone[];
+  new_count: number;
+  today: string;
+}
 /** Net worth per day: today's balances walked back through the transactions, plus the daily snapshots the box keeps. */
 export interface NetWorthData {
   days: number;

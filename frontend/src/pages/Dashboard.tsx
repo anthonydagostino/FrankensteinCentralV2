@@ -7,6 +7,7 @@ import { AttentionStrip } from "../widgets/Attention";
 import { BenefitsWidget } from "../widgets/Benefits";
 import { BriefWidget } from "../widgets/Brief";
 import { BucketWidget } from "../widgets/Bucket";
+import { MilestonesWidget } from "../widgets/Milestones";
 import { RenewalsWidget } from "../widgets/Renewals";
 import { HomelabWidget } from "../widgets/Homelab";
 import { SalaryWidget } from "../widgets/Salary";
@@ -110,7 +111,11 @@ export function Dashboard({ config, readOnly }: { config?: PublicConfig; readOnl
         tile("tasks", <TasksWidget readOnly={readOnly} />),
         tile("calendar", <CalendarWidget />),
       ],
-      right: [tile("weather", <WeatherWidget location={location} />), tile("subway", <SubwayWidget />)],
+      right: [
+        tile("weather", <WeatherWidget location={location} />),
+        tile("subway", <SubwayWidget />),
+        tile("milestones", <MilestonesWidget readOnly={readOnly} />),
+      ],
     },
     {
       id: "money",
