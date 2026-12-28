@@ -892,6 +892,32 @@ export interface TasksData {
 }
 
 // ---- bucket list
+export type RenewalStatus = "ok" | "soon" | "urgent" | "overdue" | "done";
+export interface RenewalInput {
+  name: string;
+  /** YYYY-MM-DD, a day in New York. */
+  due: string;
+  /** 0 means once. */
+  every_months: number;
+  note: string;
+  url?: string | null;
+  /** A placeholder date: the card says so and the attention strip stays quiet until it is set. */
+  unsure: boolean;
+}
+export interface Renewal extends RenewalInput {
+  id: number;
+  key: string | null;
+  done: boolean;
+  renewed_at: string | null;
+  days_until: number;
+  status: RenewalStatus;
+}
+export interface RenewalsData {
+  /** Soonest first, done ones last. */
+  items: Renewal[];
+  counts: { overdue: number; urgent: number; soon: number; unsure: number };
+  today: string;
+}
 export interface BucketItem {
   id: number;
   title: string;

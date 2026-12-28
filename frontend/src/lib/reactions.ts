@@ -41,7 +41,7 @@ export const SECTION_TILES: Record<SectionKey, string[]> = {
   today: ["attention", "brief", "tasks", "calendar", "weather", "subway"],
   money: ["finance", "recurring", "restock", "cards", "benefits", "salary"],
   body: ["training", "fitness", "oura", "withings"],
-  life: ["trip", "globe", "plex", "bucket"],
+  life: ["trip", "globe", "plex", "bucket", "renewals"],
   home: ["containers", "vault", "health", "homelab", "smarthome"],
 };
 

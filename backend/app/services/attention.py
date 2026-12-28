@@ -13,6 +13,7 @@ from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
 from .plans import PACK_WINDOW_DAYS
+from .renewals import chips as renewal_chips
 from .restock import chip_words, due_items
 from .scale import scale_insights
 from .tasks import reminder
@@ -67,6 +68,7 @@ def build_attention(
     trip: dict[str, Any] | None = None,
     tasks: list[dict[str, Any]] | None = None,
     restock: dict[str, Any] | None = None,
+    renewals: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
@@ -242,6 +244,9 @@ def build_attention(
             items.append(_item("info", "scale", "Log your weight", "No weigh-in yet today", link, "lockin"))
         if (lockin.get("phase") or {}).get("deload"):
             items.append(_item("info", "dumbbell", "Deload week", "Half the sets, stop 4 reps short of failure", link, "lockin"))
+
+    # Documents and renewals: the passport, the lease, the insurance. Sixty days out is a note, thirty a warning.
+    items.extend(_item(c["severity"], "calendar-clock", c["title"], c["detail"], "/life", "renewals") for c in renewal_chips(renewals))
 
     # Restock: something bought on a rhythm is about due, or past it. The chip names the thing and when; the tick is on
     # the card. At most two, the most overdue first, so a shelf of toiletries does not crowd the strip.
