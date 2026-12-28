@@ -15,6 +15,7 @@ const pages = [
   "/systems",
   "/more",
   "/tasks",
+  "/city",
   "/week",
   "/character",
   "/character?tab=gear",

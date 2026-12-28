@@ -323,6 +323,7 @@ One line per choice the spec left open, in the order they were made.
 - January 1 to 14 the Firefly window reaches back over the whole of last year, so it can be opened with the year button; from the 15th it is this year again.
 - A dot says whether anything moved that month, not whether it was the planned amount. This month is dotted until something moves, and months before the plan (or the pot) started are not called skipped.
 - The chart is one control with arrow keys rather than twelve narrow buttons, which could not be 40px wide on a phone.
+
 ## Running low: the restock predictor (2.52.0)
 - `services/restock.py` learns what Anthony buys again and again from Firefly withdrawals: a merchant bought at least three times at a steady gap (the median absolute deviation of the gaps within half the median gap, and the gap between 10 and 150 days) is a restock, and the next due date is the last purchase plus the median gap. Subscriptions (what the recurring detector already claims) and excluded categories (dining, groceries, gas, shopping, clothing and so on, `restock.exclude_match`) never count. `restock.labels` maps a pattern on the merchant to the name he calls the thing ("gnc" to "Creatine and protein").
 - The card ("Running low", under Recurring charges in classic and in the Money page's island in the new interface) lists each thing with its rhythm, last purchase and due date. A tick says "bought it today" and counts as the purchase until Firefly shows the real row; the eye hides something that is not a restock. A thing due within a week, or past due, becomes an attention chip (at most two, the most overdue first); a thing overdue by two intervals is dropped as no longer bought.
@@ -364,3 +365,14 @@ One line per choice the spec left open, in the order they were made.
 - Miles on the long road are steps over 2,100, from the first day the dashboard kept steps.
 - The figure's idle motion (blink, bob, rain) is slow and ambient, not a response to a press, so it runs longer than 250ms. It is off with reduced motion.
 - The saved picture shows what is on screen, so with amounts hidden the outfit in it is hidden too.
+
+## The city (2.57.0)
+- A block is a street between two corners, from Overture Maps' OpenStreetMap streets: 82,214 of them, without highways, bridges, tunnels, driveways and park paths. The two sides of a divided avenue are one block. Airports, cemeteries and Rikers Island are left out, so every block counted can be walked.
+- Neighborhoods are the city's own 2020 Neighborhood Tabulation Areas. OpenStreetMap has only a few neighborhood outlines and its names miss some well known ones.
+- The percentages count blocks, not length, so a long crosstown block and a short one weigh the same. It matches what "walk every block" means.
+- The arrive and leave endpoint still refuses coordinates. This one has to take them, so it has a token of its own, matches each position when it arrives and keeps nothing else: the last position and the half walked blocks are in memory only. The cost is that a better matcher later cannot be run over old walks.
+- A block lights when five of its eight parts were walked within an hour. A crossing alone, or a phone wandering indoors, does not get there. Two positions are joined when they are at most 250 meters and five minutes apart at 3.6 meters a second or less, so a run counts and a bus does not. A bus crawling in traffic counts only if the phone does not report the motion.
+- OwnTracks is the app the page sets up: free, sends to one address, and set up by a link. Whether it holds positions while the dashboard is out of reach could not be confirmed, so the page does not promise it.
+- Full session only, unlike most pages: where someone has walked is not for the wall monitor.
+- The map draws on a canvas. The whole city is 85,000 lines, so on a slow device a drag slides the last picture and the streets are redrawn when it rests.
+- No dares or suggestions of where to go, by request.

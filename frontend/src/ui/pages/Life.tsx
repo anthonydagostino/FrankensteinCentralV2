@@ -1,7 +1,9 @@
-import { CalendarDays, CloudSun, Film, Globe2, Luggage, TrainFront, Video } from "lucide-react";
+import { CalendarDays, CloudSun, Film, Footprints, Globe2, Luggage, TrainFront, Video } from "lucide-react";
 import { Suspense, lazy } from "react";
+import { Link } from "react-router-dom";
+import { share } from "../../lib/city";
 import type { PublicConfig } from "../../api/types";
-import { useCalendar, usePlans, usePlex, useSubway, useTransit, useWeather } from "../../api/hooks";
+import { useCalendar, useCity, usePlans, usePlex, useSubway, useTransit, useWeather } from "../../api/hooks";
 import { dayRows, freeLabel } from "../../lib/calendar";
 import { useNow } from "../../lib/useNow";
 import { ClassicIsland } from "../components/ClassicIsland";
@@ -30,6 +32,7 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const subway = useSubway();
   const plex = usePlex();
   const plans = usePlans();
+  const city = useCity(!readOnly);
   const cal = calendar.data?.data;
   const trip = plans.data?.data?.next ?? null;
   const tripRead = readEnvelope(plans, { now, empty: !trip });
@@ -77,6 +80,18 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
               </ul>
             )}
           </Tile>
+        )}
+        {!readOnly && city.data?.data && (
+          <Link to="/city" className="tap-ack flex min-h-[56px] items-center gap-3 rounded-tile bg-surface px-4 py-3 hover:bg-raised/60 md:col-span-12">
+            <Footprints aria-hidden className="h-5 w-5 text-txt2" />
+            <span className="min-w-0">
+              <span className="block text-body font-semibold text-txt">The city</span>
+              <span className="block text-small text-txt2">
+                {share(city.data.data.lit_total, city.data.data.blocks)} of New York lit, {city.data.data.lit_week} new{" "}
+                {city.data.data.lit_week === 1 ? "block" : "blocks"} this week
+              </span>
+            </span>
+          </Link>
         )}
         <Tile
           title="This week"

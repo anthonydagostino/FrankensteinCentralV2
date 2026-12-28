@@ -18,6 +18,7 @@ import {
   BenefitsPage,
   CharacterPage,
   ChatPage,
+  CityPage,
   Dashboard,
   FitnessPage,
   GlancePage,
@@ -132,6 +133,7 @@ function Shell() {
         <Route path="/week" element={<WeeklyPage readOnly={readOnly} />} />
         <Route path="/smart-home" element={<SmartHomePage readOnly={readOnly} />} />
         <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
+        <Route path="/city" element={readOnly ? <Navigate to="/" replace /> : <CityPage />} />
         <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />
         <Route path="/settings" element={readOnly ? <Navigate to="/" replace /> : <SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

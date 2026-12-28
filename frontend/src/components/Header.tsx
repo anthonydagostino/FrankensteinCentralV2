@@ -1,4 +1,17 @@
-import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay, ListTodo, RotateCcw, Swords } from "lucide-react";
+import {
+  Activity,
+  Bot,
+  House,
+  LayoutGrid,
+  LogOut,
+  Settings as SettingsIcon,
+  BadgeDollarSign,
+  MonitorPlay,
+  ListTodo,
+  Footprints,
+  RotateCcw,
+  Swords,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { PrivacyToggle } from "./PrivacyToggle";
@@ -86,6 +99,13 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
                 <House size={14} /> Smart home
               </span>
             </NavLink>
+            {!readOnly && (
+              <NavLink to="/city" className={nav}>
+                <span className="inline-flex items-center gap-1">
+                  <Footprints size={14} /> City
+                </span>
+              </NavLink>
+            )}
             {!readOnly && (
               <NavLink to="/chat" className={nav}>
                 <span className="inline-flex items-center gap-1">

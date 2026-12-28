@@ -184,6 +184,11 @@ CREATE TABLE IF NOT EXISTS location_events (
   at TEXT NOT NULL,
   received_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS city_blocks (
+  key TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  how TEXT NOT NULL DEFAULT 'walk'
+);
 """
 
 
