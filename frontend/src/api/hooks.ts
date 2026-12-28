@@ -52,6 +52,10 @@ import type {
   SalaryEntry,
   SalaryInput,
   SettingsData,
+  CharacterData,
+  GearSlot,
+  DecisionInput,
+  WeeklyData,
   SmartHomeData,
   SmartHomeSetup,
   SimulateBody,
@@ -191,6 +195,8 @@ export const useRenewals = () => useEnvelope<RenewalsData>(["renewals"], "/api/r
 export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MIN);
 export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
 export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
+export const useCharacter = () => useEnvelope<CharacterData>(["character"], "/api/character", 5 * MIN);
+export const useWeekly = () => useEnvelope<WeeklyData>(["weekly"], "/api/weekly", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
@@ -376,6 +382,42 @@ export function useTaskMutations() {
     onSettled,
   });
   return { move, add, edit, remove };
+}
+
+/** Make, take back or answer the week's decision. The choice shows at once; the server's count of it follows. */
+/** Put something on, or take it off. The figure changes at once; a refusal puts it back. */
+export function useWear() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (g: { slot: GearSlot; item: string | null }) => sendJson<{ ok: boolean }>("/api/character/gear", "PUT", g),
+    onMutate: ({ slot, item }) =>
+      qc.setQueryData<Envelope<CharacterData>>(["character"], (old) =>
+        old?.data ? { ...old, data: { ...old.data, gear: { ...old.data.gear, worn: { ...old.data.gear.worn, [slot]: item } } } } : old,
+      ),
+    onSettled: () => refresh(qc, [["character"]]),
+  });
+}
+export function useDecision(data: WeeklyData) {
+  const qc = useQueryClient();
+  const url = `/api/weekly/${data.next_week}/decision`;
+  const show = (decision: WeeklyData["decision"]) =>
+    qc.setQueryData<Envelope<WeeklyData>>(["weekly"], (old) => (old?.data ? { ...old, data: { ...old.data, decision } } : old));
+  const onSettled = () => refresh(qc, [["weekly"], ["character"]]);
+  const decide = useMutation({
+    mutationFn: (d: DecisionInput) => sendJson<{ ok: boolean }>(url, "PUT", d),
+    onMutate: (d) => show({ week: data.next_week, kind: d.kind, target: d.target, text: d.text ?? "", done: null, status: "upcoming" }),
+    onSettled,
+  });
+  const clear = useMutation({ mutationFn: () => sendJson<{ ok: boolean }>(url, "DELETE"), onMutate: () => show(null), onSettled });
+  const answer = useMutation({
+    mutationFn: (kept: boolean) => sendJson<{ ok: boolean }>(`/api/weekly/${data.week}/answer`, "POST", { kept }),
+    onMutate: (kept) =>
+      qc.setQueryData<Envelope<WeeklyData>>(["weekly"], (old) =>
+        old?.data?.last ? { ...old, data: { ...old.data, last: { ...old.data.last, status: kept ? "kept" : "missed" } } } : old,
+      ),
+    onSettled,
+  });
+  return { decide, clear, answer };
 }
 
 /** Check off, add or delete a bucket list item. */

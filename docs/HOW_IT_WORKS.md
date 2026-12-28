@@ -365,6 +365,8 @@ flowchart TB
 | [Kiosk](../frontend/src/pages/Kiosk.tsx) | `/kiosk` | Glance for the wall monitor, view only |
 | [Benefits](../frontend/src/pages/Benefits.tsx) | `/benefits` | Every card credit, with proof |
 | [Fitness](../frontend/src/pages/Fitness.tsx) | `/fitness` | Weight, volume, records and stalls |
+| [Character](../frontend/src/pages/Character.tsx) | `/character` | Quests and the month's boss, gear, progress and the story so far (tabs in `pages/character/`, engine in `services/adventure.py`, `loot.py`, `avatar.py`) |
+| [Sunday reset](../frontend/src/pages/Weekly.tsx) | `/week` | The week in a minute, then one decision |
 | [Smart home](../frontend/src/pages/SmartHome.tsx) | `/smart-home` | Lights, thermostat, vacuum and camera through Home Assistant |
 | [Modes](../frontend/src/pages/Modes.tsx) | `/modes` | Life mode rules, history and a simulator |
 | [Chat](../frontend/src/pages/Chat.tsx) | `/chat` | Talk to the local model |
@@ -385,6 +387,7 @@ These run by themselves. The times are the defaults, in New York time.
 | Every 5 minutes | Life mode is checked | always | [`manager.py`](../backend/app/services/modes/manager.py) |
 | 6:10 AM | The bank import is started | the Firefly importer is set up | [`state.py`](../backend/app/state.py) |
 | 7:00 AM | The brief is sent to your phone | a notification topic is set | [`push.py`](../backend/app/services/push.py) |
+| Sundays at 6:00 PM | A reminder to pick the week's decision is sent to your phone | a notification topic is set and nothing is decided yet | [`progress.py`](../backend/app/services/progress.py) |
 | 9:00 AM, the day before month end | Savings interest is added to Firefly | a savings account is named | [`interest.py`](../backend/app/integrations/interest.py) |
 | 5 minutes before the monitor wakes | The server installs the newest version | the deploy timer is installed | [`frankenstein-deploy`](../deploy/autodeploy/frankenstein-deploy) |
 | 11:00 PM and 7:00 AM | The wall monitor turns off and on | the kiosk is installed | [`deploy/kiosk`](../deploy/kiosk) |
@@ -498,6 +501,7 @@ The checks are tests, types, formatting, a search for leaked secrets and known v
 | An address or key for a service | `.env` on the server ([example](../.env.example)) |
 | How a service is read | [`backend/app/integrations`](../backend/app/integrations) |
 | A calculation or an alert | [`backend/app/services`](../backend/app/services) |
+| What earns XP, and how much | [`xp.py`](../backend/app/services/xp.py) |
 | What the brief says | [`brief/rules.py`](../backend/app/services/brief/rules.py) |
 | What the browser can ask for | [`backend/app/routes`](../backend/app/routes) |
 | How a card looks | [`frontend/src/widgets`](../frontend/src/widgets) |

@@ -341,3 +341,26 @@ One line per choice the spec left open, in the order they were made.
 - `services/milestones.py` reads three things that are already there and calls nothing: the 90-day net worth history (round numbers 5k apart under 50k, 10k under 250k, 25k under a million, then 100k: any crossed in the last week, and the next with the day the last 90 days' pace reaches it, or "no date yet" when net worth fell), Lock-In's export (session counts at 10, 25, 50, 100 and so on, and weeks in a row at four or more lifts, this week counted only once it has four), and the pot months marked as moved (months in a row per pot, the longest two).
 - A milestone crossed in the last week is `new` until "Nice" is pressed; the seen ids live in the settings table (`milestones_seen`, the newest 200 kept). Nothing is pushed or put in the attention strip: a milestone is a glow on the card, not a chip.
 - A card in the classic today column under the subway card, and a tile on the new Home page; both hidden with the other today tiles in SICK mode.
+
+## Character sheet and Sunday reset (2.56.0)
+- XP is a ledger (`xp_log`), not a sum worked out from the caches: the ring's cache holds two weeks and the Firefly window moves in January, so a level computed live would fall. Each source is the authority on what it can still see: a deleted workout takes its points back, a night the ring no longer lists keeps them. A finished task or bucket item that is deleted later keeps its points; one that is reopened gives them back. The ring's days are also kept, one row a day (`health_days`).
+- A source is read only while its last refresh was good, so an outage never takes points away. Sample data is counted in memory and never written.
+- Nothing shows a dollar amount that explains XP. Gold is earned by moving money to savings (once a day, whatever the amount) and by days with nothing spent outside the plan's bills. A day waits three days for late charges, and a run of more than seven days without a charge is taken for a bank feed that stopped.
+- The boss needs both halves: 300 health taken off by what was done, and the plan's spend money still standing at the end of the month, with spending outside the plan counted. A month before the plan's first pay date has no budget, so only the boss's health decides. The rent is not in it.
+- A month is judged once, four days after it ends, and the result is stored. Months before the first run are not judged.
+- The class follows the last 30 days, so it says who he is now; levels never reset.
+- The reset looks at Monday to Sunday: the current week on a Sunday, otherwise the last full one. One decision, for the week after it. The past cannot be edited. Suggestions are ranked by how far the week was from its target and step up a little from the real number.
+- "Usual" spending is the average of the four weeks before, and is left out when the bank data does not reach that far.
+- The Sunday push has no amounts, since it goes through a notification service. It stays quiet when the week is decided or the life mode allows urgent alerts only.
+- Two sidebar pages rather than one: the reset is a thing to do, the character a thing to look at.
+- The figure is the house monster, not a portrait. Each of six regions grows on its own from two facts in the lifting log: sets over the whole history (60 of 100 points, slowing as they add up) and how much stronger its lifts are than in their first session (40 points, full at half again as strong). It never shrinks for a week off.
+- Clothes follow net worth, in six steps (`OUTFITS` in `services/avatar.py`). They would give the balance away, so while amounts are hidden the figure wears the plain tee and the outfit is not named.
+- Under 6.5 hours a night over the last week looks tired, and Stamina 5 brings red sneakers. "See the final form" shows the best of everything at once.
+- Quests are drawn once a day and stored, so a late sync cannot swap them. They ask only for things a day can still hold: sleep is a weekly bounty, since last night is already over. They never push training on a tired body (three training days in a row, readiness under 65, Sick or Vacation mode).
+- Quest and bounty XP is small next to the deeds themselves (10 and 60), and is left out of what quests and bounties count, so they cannot feed each other.
+- Nothing is random: every item says what unlocks it. Title, neck, hand, back and pet wear the newest find until something is picked by hand; an empty slot chosen on purpose stays empty. Gear and quests are kept in the `settings` table.
+- A weapon's rarity follows how much stronger the lift is than on its first day (5, 15, 30 and 50%), not the weight, so a small lift can be legendary.
+- The forecast uses the last four weeks and leaves out streaks. A thing with no pace is not listed rather than given a far date.
+- Miles on the long road are steps over 2,100, from the first day the dashboard kept steps.
+- The figure's idle motion (blink, bob, rain) is slow and ambient, not a response to a press, so it runs longer than 250ms. It is off with reduced motion.
+- The saved picture shows what is on screen, so with amounts hidden the outfit in it is hidden too.

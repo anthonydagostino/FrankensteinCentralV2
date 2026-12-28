@@ -14,7 +14,19 @@ import { useWide } from "./lib/useMedia";
 import { PrivacyProvider } from "./lib/privacy";
 import { KioskFrame } from "./pages/Kiosk";
 import { LoginPage } from "./pages/Login";
-import { BenefitsPage, ChatPage, Dashboard, FitnessPage, GlancePage, ModesPage, SettingsPage, SmartHomePage, TasksPage } from "./pages/lazy";
+import {
+  BenefitsPage,
+  CharacterPage,
+  ChatPage,
+  Dashboard,
+  FitnessPage,
+  GlancePage,
+  ModesPage,
+  SettingsPage,
+  SmartHomePage,
+  TasksPage,
+  WeeklyPage,
+} from "./pages/lazy";
 import { readUiChoice } from "./ui/lib/prefs";
 
 /** The new interface is its own download as well: the classic one, the kiosk and the login page never need it. */
@@ -116,6 +128,8 @@ function Shell() {
         <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
         <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
         <Route path="/tasks" element={<TasksPage readOnly={readOnly} />} />
+        <Route path="/character" element={<CharacterPage />} />
+        <Route path="/week" element={<WeeklyPage readOnly={readOnly} />} />
         <Route path="/smart-home" element={<SmartHomePage readOnly={readOnly} />} />
         <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />
         <Route path="/chat" element={readOnly ? <Navigate to="/" replace /> : <ChatPage />} />

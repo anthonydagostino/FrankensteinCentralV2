@@ -8,6 +8,7 @@ import {
   useBenefitsSummary,
   useBrief,
   useCalendar,
+  useWeekly,
   useContainers,
   useDismissAttention,
   useFinance,
@@ -32,6 +33,8 @@ import { SectionTitle } from "../components/Bits";
 import { Bars, Progress, Trend } from "../components/Charts";
 import { DayLine } from "../components/DayLine";
 import { NeedsYou } from "../components/NeedsYou";
+import { ClassicIsland } from "../components/ClassicIsland";
+import { WeeklyWidget } from "../../widgets/Weekly";
 import { SystemsLine } from "../components/SystemsLine";
 import { Tile } from "../components/Tile";
 import { nextUpSentence } from "../lib/dayline";
@@ -51,6 +54,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const now = useNow(30_000);
   const location = config?.selected_location;
   const calendar = useCalendar(14);
+  const resetDue = useWeekly().data?.data?.due ?? false;
   const weather = useWeather(location);
   const brief = useBrief(location);
   const attention = useAttention(location);
@@ -353,6 +357,12 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
       />
 
       <NeedsYou items={needs} loading={needsLoading} onDismiss={readOnly ? undefined : gotIt} />
+
+      {resetDue && (
+        <ClassicIsland>
+          <WeeklyWidget />
+        </ClassicIsland>
+      )}
 
       <section aria-labelledby="today-title">
         <SectionTitle id="today-title">Today</SectionTitle>

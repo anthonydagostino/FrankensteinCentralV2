@@ -153,6 +153,49 @@ html[data-backdrop="black"] .panel-surface {
   .homelab-flow {
     animation: homelab-flow 1.2s linear infinite;
   }
+  /* the character's small signs of life: slow, never tied to a click */
+  @keyframes blink {
+    0%,
+    96%,
+    100% {
+      transform: scaleY(1);
+    }
+    98% {
+      transform: scaleY(0.1);
+    }
+  }
+  .blink {
+    animation: blink 5s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  .bob {
+    animation: bob 3s ease-in-out infinite;
+  }
+  @keyframes glimmer {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .glimmer {
+    animation: glimmer 2.4s ease-in-out infinite;
+  }
+  @keyframes sky-fall {
+    to {
+      transform: translate(-8px, 40px);
+    }
+  }
+  .sky-rain {
+    animation: sky-fall 0.7s linear infinite;
+  }
+  .sky-snow {
+    animation: sky-fall 5s linear infinite;
+  }
   .rise-in {
     animation: rise-in 240ms ease-out both;
   }
