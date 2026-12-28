@@ -1,4 +1,4 @@
-import { Activity, BadgeDollarSign, Bot, House, LayoutGrid, MonitorPlay, Settings as SettingsIcon, Waypoints, ListTodo } from "lucide-react";
+import { Activity, BadgeDollarSign, Bot, House, LayoutGrid, MonitorPlay, RotateCcw, Settings as SettingsIcon, Swords, Waypoints, ListTodo } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAttention, useContainers, useFinance, useMode, useOura, useTraining, useTrips, useWeather } from "../api/hooks";
 import type { PublicConfig } from "../api/types";
@@ -25,6 +25,8 @@ import { jumpTo, useActiveSection, useSectionShortcuts } from "../lib/useSection
 
 const PAGES = [
   { to: "/tasks", label: "Tasks", icon: ListTodo, full: false },
+  { to: "/week", label: "Sunday reset", icon: RotateCcw, full: false },
+  { to: "/character", label: "Character", icon: Swords, full: false },
   { to: "/benefits", label: "Benefits", icon: BadgeDollarSign, full: false },
   { to: "/fitness", label: "Fitness", icon: Activity, full: false },
   { to: "/smart-home", label: "Smart home", icon: House, full: false },

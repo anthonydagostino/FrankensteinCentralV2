@@ -3,6 +3,8 @@ import { lazy } from "react";
 // Each page is its own download, shared by both interfaces, so the login page and the kiosk never fetch the charts,
 // chat or settings code. Import pages from here, not from their files, or they end up back in the first download.
 export const BenefitsPage = lazy(() => import("./Benefits").then((m) => ({ default: m.BenefitsPage })));
+export const CharacterPage = lazy(() => import("./Character").then((m) => ({ default: m.CharacterPage })));
+export const WeeklyPage = lazy(() => import("./Weekly").then((m) => ({ default: m.WeeklyPage })));
 export const ChatPage = lazy(() => import("./Chat").then((m) => ({ default: m.ChatPage })));
 export const Dashboard = lazy(() => import("./Dashboard").then((m) => ({ default: m.Dashboard })));
 export const GlancePage = lazy(() => import("./Glance").then((m) => ({ default: m.GlancePage })));

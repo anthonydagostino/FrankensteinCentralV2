@@ -1,4 +1,4 @@
-import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay, ListTodo } from "lucide-react";
+import { Activity, Bot, House, LayoutGrid, LogOut, Settings as SettingsIcon, BadgeDollarSign, MonitorPlay, ListTodo, RotateCcw, Swords } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { PrivacyToggle } from "./PrivacyToggle";
@@ -59,6 +59,16 @@ export function Header({ config, readOnly, rail }: { config?: PublicConfig; read
             <NavLink to="/tasks" className={nav}>
               <span className="inline-flex items-center gap-1">
                 <ListTodo size={14} /> Tasks
+              </span>
+            </NavLink>
+            <NavLink to="/week" className={nav}>
+              <span className="inline-flex items-center gap-1">
+                <RotateCcw size={14} /> Sunday reset
+              </span>
+            </NavLink>
+            <NavLink to="/character" className={nav}>
+              <span className="inline-flex items-center gap-1">
+                <Swords size={14} /> Character
               </span>
             </NavLink>
             <NavLink to="/benefits" className={nav}>

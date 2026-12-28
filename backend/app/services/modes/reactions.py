@@ -20,6 +20,7 @@ REACTIONS_KEY = "modes_reactions"
 # every tile the dashboard renders today, in its default order (Today, Money, Body, Life, Home)
 KNOWN_TILES: tuple[str, ...] = (
     "attention",
+    "weekly",
     "brief",
     "tasks",
     "calendar",
@@ -41,6 +42,7 @@ KNOWN_TILES: tuple[str, ...] = (
     "plex",
     "bucket",
     "renewals",
+    "character",
     "containers",
     "vault",
     "health",
@@ -128,7 +130,7 @@ DEFAULTS: dict[Mode, Reaction] = {
     ),
     "VACATION": Reaction(
         tiles=["trip", "budget", "weather there", "weather", "finance"],
-        hidden=["commute", "containers", "vault", "health", "recurring", "restock", "training", "fitness"],
+        hidden=["commute", "containers", "vault", "health", "recurring", "restock", "training", "fitness", "weekly"],
         notification_level="urgent",
         brief_first=["trip", "shortfall", "bills"],
         brief_drop=["commute", "trip_home", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credit", "missing-credit", "cashback"],
@@ -153,6 +155,8 @@ DEFAULTS: dict[Mode, Reaction] = {
             "plex",
             "bucket",
             "renewals",
+            "character",
+            "weekly",
             "tasks",
             "containers",
             "vault",
