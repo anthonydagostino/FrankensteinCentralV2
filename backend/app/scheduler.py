@@ -105,7 +105,9 @@ class Scheduler:
         name = integration.name
         # jitter the first run so sources are not hit in lockstep
         await asyncio.sleep(random.random() * 2)
+        ev = self._wake[name]
         while not self._stopping:
+            ev.clear()  # before the refresh, so a trigger that arrives while it runs asks for another one
             ok = await self.refresh_once(integration)
             entry = self.cache.get(name)
             failures = entry.attempts_failed if entry else 0
@@ -115,7 +117,5 @@ class Scheduler:
                 else min(integration.interval_seconds * (2 ** min(failures, 6)), MAX_BACKOFF)
             )
             delay = base * (0.9 + random.random() * 0.2)  # jitter so sources are not polled in lockstep
-            ev = self._wake[name]
-            ev.clear()
             with contextlib.suppress(asyncio.TimeoutError):
                 await asyncio.wait_for(ev.wait(), timeout=delay)

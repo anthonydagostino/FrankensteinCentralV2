@@ -156,7 +156,10 @@ def _strength(rows: list[calc.SetRow], e1rms: dict[str, list[tuple[date, float]]
                     "e1rm": rounded(e),
                 }
             )
-    first_day: dict[str, date] = {ex: pts[0][0] for ex, pts in e1rms.items()}
+    first_day: dict[str, date] = {}  # from every loaded set, not the e1RM list, which leaves out the high rep ones
+    for r in rows:
+        if r.weight > 0 and r.reps >= 1:
+            first_day[r.exercise] = min(r.day, first_day.get(r.exercise, r.day))
     for exercise, prs in prs_by_exercise.items():
         for r in prs:
             if first_day.get(exercise) == r.day:

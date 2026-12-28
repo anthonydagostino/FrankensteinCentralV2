@@ -50,10 +50,14 @@ MEASURE_TYPES: dict[int, tuple[str, str]] = {
 OUTLIER_PCT = 3.0
 OUTLIER_MIN_LB = 4.0
 OUTLIER_AFTER = 3  # weigh-ins the trend needs before it can call one an outlier
+OUTLIER_SETTLED = 3  # this many in a row that agree with each other are the new weight, not misreads
 NOISE_DAYS = 30
 # attrib 1 is a weigh-in the scale could not attribute to a user for sure; everything else is Anthony's
 AMBIGUOUS_ATTRIB = 1
 REAL_MEASURE = 1  # category 1 is a measurement, 2 is a user objective
+
+
+TRY_AGAIN = (522, 601)  # Withings' own codes for a timeout and for too many requests
 
 
 # ------------------------------------------------------------------------- OAuth
@@ -70,6 +74,8 @@ class WithingsAuth(OAuthClient):
             raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
         reply: dict[str, Any] = resp.json()
         status = int(reply.get("status") or 0)
+        if status in TRY_AGAIN:
+            raise ConnectionError(f"Withings is busy (status {status}); trying again soon")  # says nothing about the tokens: keep them
         if status != 0:
             raise TokenRejected(f"Withings rejected the sign-in (status {status}); reconnect Withings in Settings")
         body = reply.get("body")
@@ -167,6 +173,7 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
     points = [_point(r) for r in rows]
     trend: float | None = None
     seen = 0
+    odd: list[dict[str, Any]] = []  # the outliers since the last weigh-in that fit the trend
     for p in points:
         if p["weight_lb"] is None:
             p["trend_lb"] = rounded(trend)
@@ -174,11 +181,22 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
         if trend is not None and seen >= OUTLIER_AFTER and abs(p["weight_lb"] - trend) > max(trend * OUTLIER_PCT / 100, OUTLIER_MIN_LB):
             p["outlier"] = True
             p["trend_lb"] = rounded(trend)
+            odd.append(p)
+            recent = [float(o["weight_lb"]) for o in odd[-OUTLIER_SETTLED:]]
+            if len(recent) == OUTLIER_SETTLED and max(recent) - min(recent) <= max(trend * OUTLIER_PCT / 100, OUTLIER_MIN_LB):
+                # a real change (weeks without the scale, a first reading that was wrong): start the trend over from here,
+                # or it would call every weigh-in from now on a misread
+                trend = sum(recent) / len(recent)
+                for o in odd[-OUTLIER_SETTLED:]:
+                    o["outlier"], o["trend_lb"] = False, rounded(trend)
+                odd = []
             continue
+        odd = []
         trend = p["weight_lb"] if trend is None else trend + TREND_ALPHA * (p["weight_lb"] - trend)
         seen += 1
         p["trend_lb"] = rounded(trend)
-    latest = points[-1] if points else None
+    weighed = [p for p in points if p["weight_lb"] is not None]  # a heart rate on its own is not a weigh-in
+    latest = weighed[-1] if weighed else None
     by_date = {p["date"]: p for p in points}
     height_m = next((float(r["height"]) for r in reversed(rows) if r.get("height")), None)
     noise_from = (today - timedelta(days=NOISE_DAYS)).isoformat()
@@ -229,7 +247,7 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
         "latest_day": latest["date"] if latest else None,
         "weighed_today": bool(latest and latest["date"] == today.isoformat()),
         "days_since_weigh_in": (today - date.fromisoformat(latest["date"])).days if latest else None,
-        "weigh_ins": len(points),
+        "weigh_ins": len(weighed),
         "avg7_lb": avg7,
         "avg7_prev_lb": avg7_prev,
         "weekly_change_lb": round(avg7 - avg7_prev, 1) if avg7 is not None and avg7_prev is not None else None,

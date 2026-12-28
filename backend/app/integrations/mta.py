@@ -34,7 +34,7 @@ FEED_BASE = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/"
 ALERTS_URL = FEED_BASE + "camsys%2Fsubway-alerts.json"
 # route -> feed slug (the 1 to 7 and the 42 St shuttle share one feed)
 FEED_FOR_ROUTE = {
-    **dict.fromkeys(["1", "2", "3", "4", "5", "6", "7", "GS", "S"], "nyct%2Fgtfs"),
+    **dict.fromkeys(["1", "2", "3", "4", "5", "6", "7", "GS"], "nyct%2Fgtfs"),
     **dict.fromkeys(["A", "C", "E", "H", "FS", "SR"], "nyct%2Fgtfs-ace"),
     **dict.fromkeys(["B", "D", "F", "M", "SF"], "nyct%2Fgtfs-bdfm"),
     "G": "nyct%2Fgtfs-g",
@@ -187,9 +187,17 @@ def platforms(watched: list[dict[str, Any]]) -> list[str]:
     return [f"{st['id']}{d}" for st in watched for d in ("N", "S")]
 
 
+def feed_route(station_id: str, route: str) -> str:
+    """A route as the feeds name it. The station table and the signs call every shuttle S; the feeds keep the three apart,
+    and only the stop says which one it is: 901 and 902 are the 42 St shuttle, the H stops Rockaway, the rest Franklin Av."""
+    if route == "S":
+        return "GS" if station_id.startswith("9") else "H" if station_id.startswith("H") else "FS"
+    return "SI" if route == "SIR" else route
+
+
 def _route_label(route: str) -> str:
     """Feed route ids as the signs show them: GS is the 42 St shuttle (S), FS the Franklin Av shuttle, H the Rockaway shuttle."""
-    return {"GS": "S", "FS": "S", "H": "S", "SR": "S", "SF": "S"}.get(route, route)
+    return {"GS": "S", "FS": "S", "H": "S", "SR": "S", "SF": "S", "SI": "SIR"}.get(route, route)
 
 
 def arrivals_board(updates: list[dict[str, Any]], watched: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
@@ -235,7 +243,7 @@ def _text(block: Any) -> str:
 
 
 def parse_alerts(payload: dict[str, Any], routes: set[str], now: datetime) -> list[dict[str, Any]]:
-    """Active alerts touching any of `routes`, disruptions first, newest first. Planned work is kept but
+    """Active alerts touching any of `routes` (ids as the feeds name them), disruptions first, newest first. Planned work is kept but
     flagged so the UI can tuck it away."""
     now_ts = now.timestamp()
     out = []
@@ -248,7 +256,11 @@ def parse_alerts(payload: dict[str, Any], routes: set[str], now: datetime) -> li
         if not active:
             continue
         hit = sorted(
-            {_route_label(str(ie.get("route_id"))) for ie in alert.get("informed_entity") or [] if isinstance(ie, dict) and ie.get("route_id")} & routes
+            {
+                _route_label(str(ie["route_id"]))
+                for ie in alert.get("informed_entity") or []
+                if isinstance(ie, dict) and ie.get("route_id") and str(ie["route_id"]) in routes
+            }
         )
         if not hit:
             continue
@@ -297,12 +309,12 @@ class MTAIntegration(BaseIntegration):
 
     @staticmethod
     def feeds_for(watched: list[dict[str, Any]]) -> dict[str, list[str]]:
-        """feed slug -> routes, for the stations' daytime routes (unknown letters are skipped, not fatal)."""
+        """feed slug -> routes (feed ids), for the stations' daytime routes (unknown letters are skipped, not fatal)."""
         feeds: dict[str, list[str]] = {}
         for st in watched:
-            for route in st["routes"]:
+            for route in (feed_route(st["id"], r) for r in st["routes"]):
                 slug = FEED_FOR_ROUTE.get(route)
-                if slug:
+                if slug and route not in feeds.get(slug, []):
                     feeds.setdefault(slug, []).append(route)
         return feeds
 
@@ -338,7 +350,7 @@ class MTAIntegration(BaseIntegration):
                 updates.extend(decode_trip_updates(result, platforms(watched)))
             except ValueError as exc:
                 errors.append(f"{'/'.join(feeds[slug])}: {exc}")
-        routes = {_route_label(r) for rs in feeds.values() for r in rs}
+        routes = {r for rs in feeds.values() for r in rs}
         alerts: list[dict[str, Any]] = []
         if isinstance(alerts_result, BaseException):
             errors.append(f"alerts: {alerts_result.__class__.__name__}")

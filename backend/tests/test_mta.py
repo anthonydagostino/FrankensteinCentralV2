@@ -153,7 +153,7 @@ ALERTS = {
 
 
 def test_alerts_filter_to_the_routes_watched_and_rank_disruptions_first():
-    rows = parse_alerts(ALERTS, {"1", "2", "3", "A", "C", "E", "S"}, NOW)
+    rows = parse_alerts(ALERTS, {"1", "2", "3", "A", "C", "E", "GS"}, NOW)
     assert [r["header"][:12] for r in rows] == ["Shuttle and ", "Downtown [2]", "Uptown [C] t"]
     assert rows[0]["routes"] == ["A", "S"] and rows[0]["disruption"] is True
     assert rows[1]["routes"] == ["2"]  # the 5 is not watched

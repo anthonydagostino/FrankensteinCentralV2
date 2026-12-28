@@ -10,7 +10,7 @@ from ..config_loader import CardConfig
 from ..db import Database
 from ..util import compile_pattern, money, money_str
 from .benefits.classify import Classified
-from .finance import owed_amount
+from .finance import is_card_payment, owed_amount
 
 ZERO = Decimal("0.00")
 
@@ -33,7 +33,9 @@ def resolve_card_accounts(cards: list[CardConfig], accounts: list[dict[str, Any]
                     chosen = a
                     break
         out[card.id] = (
-            {"id": chosen["id"], "name": chosen["name"], "type": chosen["type"], "role": chosen.get("role"), "pinned": bool(pinned)} if chosen else None
+            {"id": chosen["id"], "name": chosen["name"], "type": chosen["type"], "role": chosen.get("role"), "pinned": chosen["id"] == pinned}
+            if chosen
+            else None
         )
     return out
 
@@ -58,8 +60,9 @@ def card_metrics(
     month_start = today.replace(day=1)
     last30 = today - timedelta(days=29)
     purchases = [t for t in transactions if t.get("type") == "withdrawal" and str(t.get("source_id")) == aid]
-    # refunds and statement credits onto this card come off its spend, so a charge that was credited back costs nothing
-    refunds = [t for t in transactions if t.get("type") == "deposit" and str(t.get("destination_id")) == aid]
+    # refunds and statement credits onto this card come off its spend, so a charge that was credited back costs nothing.
+    # A payment the bank feed books as a deposit is not one of them: it settles the balance, it does not undo a purchase.
+    refunds = [t for t in transactions if t.get("type") == "deposit" and str(t.get("destination_id")) == aid and not is_card_payment(t, {aid})]
     this_month = [t for t in purchases if month_start <= date.fromisoformat(t["date"][:10]) <= today]
     recent = [t for t in purchases if last30 <= date.fromisoformat(t["date"][:10]) <= today]
     back_month = sum((money(t["amount"]) for t in refunds if month_start <= date.fromisoformat(t["date"][:10]) <= today), ZERO)

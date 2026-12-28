@@ -76,8 +76,8 @@ def validate_entry(key: str, entry: dict[str, Any]) -> dict[str, Any]:
     """One map entry: primary and secondary are muscle names and never overlap; name defaults to the key."""
     if not key or not isinstance(entry, dict):
         raise ValueError("bad entry")
-    primary = [str(m) for m in entry.get("primary") or []]
-    secondary = [str(m) for m in entry.get("secondary") or []]
+    primary = list(dict.fromkeys(str(m) for m in entry.get("primary") or []))  # twice would count its sets twice
+    secondary = list(dict.fromkeys(str(m) for m in entry.get("secondary") or []))
     for m in primary + secondary:
         if m not in MUSCLES:
             raise ValueError(f"unknown muscle {m!r}")

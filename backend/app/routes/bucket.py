@@ -50,10 +50,10 @@ async def patch_item(item_id: int, body: PatchBody, request: Request, state: App
         raise HTTPException(status_code=403, detail="Kiosk sessions can check items off but not rename them")
     try:
         item = state.bucket.get(item_id)
+        if body.title is not None:  # first: a title that is refused must not leave the item half changed
+            item = state.bucket.rename(item_id, body.title)
         if body.done is not None:
             item = state.bucket.set_done(item_id, body.done)
-        if body.title is not None:
-            item = state.bucket.rename(item_id, body.title)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="No such item") from exc
     except ValueError as exc:

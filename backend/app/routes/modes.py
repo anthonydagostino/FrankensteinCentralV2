@@ -97,7 +97,7 @@ async def get_reactions(state: AppState = Depends(get_state)) -> dict[str, Any]:
 async def put_reactions(body: dict[str, Any], state: AppState = Depends(get_state)) -> dict[str, Any]:
     """Merge one or more mode rows over the stored table. Unknown modes or fields are a 400."""
     try:
-        table = validate_table(body)
+        table = validate_table(body, state.modes.reactions())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     state.modes.save_reactions(table)

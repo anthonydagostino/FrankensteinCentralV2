@@ -16,7 +16,7 @@ import httpx
 from ..config_loader import DashboardConfig
 from ..settings import Settings
 from ..util import iso, money_or_none, shown_years, today_local, utcnow
-from .base import BaseIntegration, Degraded, attempt, bearer_headers, error_text, load_fixture, make_client, request, shift_date, together
+from .base import BaseIntegration, Degraded, attempt, bearer_headers, describe_error, error_text, load_fixture, make_client, request, shift_date, together
 
 log = logging.getLogger("frankenstein.firefly")
 
@@ -87,7 +87,7 @@ def normalize_accounts(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "currency": a.get("currency_code") or "USD",
                 "balance": _money_str(a.get("current_balance")),
                 "balance_date": (a.get("current_balance_date") or "")[:10] or None,
-                "credit_limit": _money_str(a.get("virtual_balance")) if a.get("virtual_balance") not in (None, "", "0", "0.0", "0.00", "0.000000") else None,
+                "credit_limit": _money_str(a.get("virtual_balance")) if money_or_none(a.get("virtual_balance")) else None,
                 "include_net_worth": a.get("include_net_worth", True),
                 "notes": a.get("notes") or "",
             }
@@ -351,11 +351,12 @@ class FireflyIntegration(BaseIntegration):
             async def limits_for(bid: str) -> list[dict[str, Any]]:
                 try:
                     return (await ff.get(f"/budgets/{bid}/limits", **month)).get("data") or []
-                except Exception:
+                except Exception as exc:
+                    errors.setdefault("budgets", f"limits: {describe_error(exc, 'Firefly')}")  # or a budget reads as $0 without a word
                     return []
 
             async def budgets() -> list[dict[str, Any]]:
-                raw = await ff.paged("/budgets")
+                raw = await ff.paged("/budgets", **month)  # Firefly fills in what was spent only when it is given the dates
                 ids = [str(b.get("id")) for b in raw]
                 return normalize_budgets(raw, dict(zip(ids, await together(limits_for(bid) for bid in ids), strict=True)))
 
@@ -368,7 +369,8 @@ class FireflyIntegration(BaseIntegration):
             async def events_for(pid: str) -> list[dict[str, Any]]:
                 try:
                     return await ff.paged(f"/piggy-banks/{pid}/events")
-                except Exception:
+                except Exception as exc:
+                    errors.setdefault("piggy_banks", f"events: {describe_error(exc, 'Firefly')}")
                     return []
 
             async def piggy_banks() -> list[dict[str, Any]]:
@@ -516,11 +518,13 @@ async def create_piggy_bank(settings: Settings, name: str, account_id: str, targ
     if target_date:
         body["target_date"] = target_date
     async with firefly_client(settings) as ff:
-        resp = await ff.send("POST", "/piggy-banks", body)
+        # one try: a create that timed out may still have gone through, and a second one would make a second goal
+        resp = await ff.send("POST", "/piggy-banks", body, retries=0)
     try:
-        return str((resp.json().get("data") or {}).get("id"))
-    except ValueError:
+        new_id = (resp.json().get("data") or {}).get("id")
+    except (ValueError, AttributeError):
         return None
+    return str(new_id) if new_id is not None else None
 
 
 # --------------------------------------------------------------------------

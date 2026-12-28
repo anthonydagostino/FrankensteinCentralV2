@@ -56,7 +56,7 @@ async def add_visit(body: VisitBody, state: AppState = Depends(get_state)) -> di
 @router.patch("/{visit_id}", dependencies=[Depends(require_write)])
 async def update_visit(visit_id: int, body: VisitBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     try:
-        visit = state.trips.update(visit_id, body.model_dump())
+        visit = state.trips.update(visit_id, body.model_dump(exclude_unset=True))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="No such visit") from exc
     except ValueError as exc:

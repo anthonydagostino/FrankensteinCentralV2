@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -64,8 +65,11 @@ async def plex_image(path: str, w: int = Query(300, ge=16, le=2000), h: int = Qu
         return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
     url = f"{base}/photo/:/transcode"
     params: dict[str, str | int] = {"width": w, "height": h, "minSize": 1, "upscale": 1, "url": path}
-    async with make_client(headers=integration.headers()) as client:
-        resp = await client.get(url, params=params)
+    try:
+        async with make_client(headers=integration.headers()) as client:
+            resp = await client.get(url, params=params)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Plex image unavailable") from exc
     if resp.status_code != 200:
         raise HTTPException(status_code=502, detail="Plex image unavailable")
     return Response(content=resp.content, media_type=resp.headers.get("content-type", "image/jpeg"), headers={"Cache-Control": "public, max-age=86400"})
@@ -93,7 +97,10 @@ async def restart(cid: str, state: AppState = Depends(get_state)) -> dict[str, A
     integration = state.integrations.get("docker")
     if integration is not None and integration.is_mocked():
         return {"ok": True, "mocked": True}
-    status = await restart_container(state.settings, cid)
+    try:
+        status = await restart_container(state.settings, cid)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"The docker socket proxy did not answer ({exc.__class__.__name__})") from exc
     if status >= 400:
         raise HTTPException(status_code=502, detail=f"Docker returned HTTP {status}. Check POST=1 and ALLOW_RESTARTS=1 on the socket proxy.")
     state.scheduler.trigger("docker")
@@ -127,7 +134,7 @@ async def attention_dismiss(body: DismissBody, state: AppState = Depends(get_sta
         raise HTTPException(404, "that item is not on the strip") from None
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from None
-    return {"ok": True, "dismissed": len(state.dismissed_attention())}
+    return {"ok": True, "dismissed": state.attention_view(body.location)["dismissed"]}
 
 
 @router.post("/attention/restore", dependencies=[Depends(require_write)])

@@ -221,7 +221,8 @@ class BenefitsEngine:
                 evidence = sorted(by_benefit.get(b.id, []), key=lambda c: (c.date, c.journal_id))
                 if b.period == "multi_year":
                     multi = multi_year_result(b, evidence, today)
-                    captured += Decimal(multi["used"])
+                    if (multi["last_used"] or "").startswith(str(year)):  # a credit from an earlier year counted that year
+                        captured += Decimal(multi["used"])
                     benefits_out.append(self._benefit_out(b, multi, [], evidence))
                     continue
                 periods = periods_in_year(b.period, year, b.active_from, b.active_until)

@@ -167,6 +167,9 @@ async def finance_save_paycheck(body: dict[str, Any], state: AppState = Depends(
     for line in plan.lines:
         if not line.name.strip() or len(line.name) > 60:
             raise HTTPException(400, "every line needs a name (up to 60 characters)")
+    names = [line.name.strip().casefold() for line in plan.lines]
+    if len(names) != len(set(names)):  # a set-aside's pot is kept under the name, so two lines would share one pot
+        raise HTTPException(400, "two lines have the same name; give each its own")
     for t in [*plan.savings, *plan.quarterly]:
         if not t.name.strip() or len(t.name) > 60:
             raise HTTPException(400, "every transfer needs a name (up to 60 characters)")

@@ -87,8 +87,11 @@ class HomeAssistantIntegration(BaseIntegration):
             resp = await request(client, "GET", "/api/states", service=SERVICE)
             resp.raise_for_status()
             # rooms need an administrator's token; without one the devices still show, just not grouped
-            rooms = await request(client, "POST", "/api/template", service=SERVICE, retries=0, raise_on_auth=False, json={"template": ROOMS_TEMPLATE})
-        areas = parse_rooms(rooms.text) if rooms.status_code == 200 else {}
+            try:
+                rooms = await request(client, "POST", "/api/template", service=SERVICE, retries=0, raise_on_auth=False, json={"template": ROOMS_TEMPLATE})
+                areas = parse_rooms(rooms.text) if rooms.status_code == 200 else {}
+            except ConnectionError:
+                areas = {}
         home = build_home(resp.json(), areas, self.home)
         there = self.settings.camera_socket.is_socket()
         for camera in home["cameras"]:

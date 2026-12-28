@@ -24,6 +24,7 @@ _attempts: dict[str, deque[float]] = defaultdict(deque)
 RATE_LIMIT = 5
 RATE_WINDOW = 60.0
 KIOSK_MAX_AGE = 365 * 86400
+BCRYPT_MAX_BYTES = 72
 
 
 def _serializer(settings: Settings) -> URLSafeTimedSerializer:
@@ -48,6 +49,8 @@ def verify_password(password: str, settings: Settings | None = None) -> bool:
         # No hash configured: accept any non-empty password so first boot is usable.
         # main.py logs a loud warning about this at startup.
         return bool(password)
+    if len(password.encode("utf-8")) > BCRYPT_MAX_BYTES:
+        return False  # bcrypt refuses to hash more, so no stored hash can belong to it
     try:
         return bcrypt.checkpw(password.encode("utf-8"), stored.encode("utf-8"))
     except ValueError:
@@ -128,7 +131,8 @@ def kiosk_token_valid(token: str | None) -> bool:
     settings = get_settings()
     if not token or not settings.kiosk_token:
         return False
-    return hmac.compare_digest(token, settings.kiosk_token)
+    # as bytes: compare_digest raises on text outside ASCII, and the token comes from the URL
+    return hmac.compare_digest(token.encode("utf-8", "surrogatepass"), settings.kiosk_token.encode("utf-8"))
 
 
 def auth_mode(request: Request) -> str | None:

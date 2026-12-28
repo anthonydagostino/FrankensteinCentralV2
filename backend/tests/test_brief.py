@@ -113,6 +113,7 @@ def finance(bills: list[dict] | None = None, left: str | None = "566.26", checki
         "pace": "behind",
         "freshness": {"stale": stale_hours is not None, "hours_since": stale_hours or 0.5},
         "accounts": {"assets": assets, "credit_cards": [], "liabilities": []},
+        "cash": {"checking": {"id": "1", "name": "Checking", "balance": checking} if checking is not None else None},
     }
 
 
@@ -262,15 +263,15 @@ def test_cancelled_and_late_trains():
     t = transit(MORNING.replace(hour=7, minute=40), MORNING.replace(hour=7, minute=58), delay=4, track="2")
     t["outbound"][1]["state"] = "cancelled"
     result = brief(cache_with(calendar=calendar(event("Standup", standup, location="Office")), transit=t))
-    # the 7:58 would have been the pick; it is cancelled, so take the 7:40 and hear why
+    # the 7:58 would have been the pick; it is canceled, so take the 7:40 and hear why
     assert find(result, "commute")["title"] == "Take the 7:40 AM from Union"
-    assert find(result, "commute")["detail"] == "Standup at 9 AM, track 2. Running 4 min late. The 7:58 AM is cancelled. 40 min from now."
+    assert find(result, "commute")["detail"] == "Standup at 9 AM, track 2. Running 4 min late. The 7:58 AM is canceled. 40 min from now."
     assert find(result, "commute")["tone"] == "warn"
-    # every train that makes it is cancelled: the leave-by time, with the cancellation named
+    # every train that makes it is canceled: the leave-by time, with the cancellation named
     only = transit(MORNING.replace(hour=7, minute=50))
     only["outbound"][0]["state"] = "cancelled"
     gone = find(brief(cache_with(calendar=calendar(event("Standup", standup, location="Office")), transit=only)), "commute")
-    assert gone["title"] == "Leave by 8 AM for Standup" and gone["detail"] == "Standup at 9 AM at Office. The 7:50 AM is cancelled. 60 min from now."
+    assert gone["title"] == "Leave by 8 AM for Standup" and gone["detail"] == "Standup at 9 AM at Office. The 7:50 AM is canceled. 60 min from now."
     assert gone["tone"] == "warn" and gone["sources"] == ["calendar", "transit"]
 
 
@@ -286,7 +287,7 @@ def test_the_trip_home_is_a_note_in_the_afternoon_of_a_day_you_went_in():
     went_in = cache_with(calendar=calendar(event("Standup", MORNING.replace(hour=9, minute=30), location="Office")), transit=t)
     note_ = find(brief(went_in, now=afternoon), "trip_home")
     assert note_["kind"] == "note" and note_["title"] == "Home from New York Penn: 4:52 PM on track 7, then 5:40 PM on track 7"
-    assert note_["detail"] == "The 5:14 PM is cancelled. The 5:40 PM is running 6 min late. Change at Newark Penn Station."
+    assert note_["detail"] == "The 5:14 PM is canceled. The 5:40 PM is running 6 min late. Change at Newark Penn Station."
     assert note_["tone"] == "warn" and note_["sources"] == ["transit"]
     # not in the morning, not on a day with no in-person event, unless the mode says you are at the office
     assert find(brief(went_in), "trip_home") is None

@@ -9,6 +9,8 @@ table and reported under `missing`, so the layout skips them safely and the list
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -171,7 +173,8 @@ DEFAULTS: dict[Mode, Reaction] = {
     ),
 }
 
-URGENT_WORDS = ("bill", "due", "backup", "security", "down", "breach", "locked")
+# whole words: "down" is not "Downtown"
+URGENT_WORDS = re.compile(r"\b(bills?|due|overdue|backups?|security|down|breach(es|ed)?|locked)\b", re.IGNORECASE)
 URGENT_SOURCES = ("vault",)
 
 
@@ -199,8 +202,8 @@ def load_reactions(raw: str | None) -> dict[Mode, Reaction]:
     return table
 
 
-def validate_table(data: dict[str, Any]) -> dict[str, Reaction]:
-    """Validate a partial table from the API; unknown modes or fields raise ValueError."""
+def validate_table(data: dict[str, Any], base: Mapping[Mode, Reaction] = DEFAULTS) -> dict[str, Reaction]:
+    """Validate a partial table from the API, each row merged over the one in `base`; unknown modes or fields raise ValueError."""
     out: dict[str, Reaction] = {}
     for mode, body in data.items():
         if mode not in MODES:
@@ -208,7 +211,7 @@ def validate_table(data: dict[str, Any]) -> dict[str, Reaction]:
         if not isinstance(body, dict):
             raise ValueError(f"{mode}: expected an object")
         try:
-            out[mode] = Reaction.model_validate({**DEFAULTS[mode].model_dump(), **body})
+            out[mode] = Reaction.model_validate({**base[mode].model_dump(), **body})
         except ValidationError as exc:
             raise ValueError(f"{mode}: {exc.errors()[0].get('msg', 'invalid')}") from exc
     return out
@@ -240,8 +243,7 @@ def is_urgent(item: dict[str, Any]) -> bool:
         return True
     if item.get("source") in URGENT_SOURCES:
         return True
-    title = str(item.get("title") or "").lower()
-    return any(w in title for w in URGENT_WORDS)
+    return bool(URGENT_WORDS.search(str(item.get("title") or "")))
 
 
 def filter_attention(items: list[dict[str, Any]], level: str) -> list[dict[str, Any]]:

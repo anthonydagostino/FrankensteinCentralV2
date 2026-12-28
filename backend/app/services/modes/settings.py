@@ -8,7 +8,7 @@ from datetime import date, datetime, time
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 SETTINGS_KEY = "modes_settings"
 CLOCK_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
@@ -26,6 +26,15 @@ class Zones(BaseModel):
     home: str = "home"
     office: str = "office"
     weekend: str = "union"
+
+    @field_validator("home", "office", "weekend")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        """As the phone's events are compared: "Home" saved here must match the "home" that arrives."""
+        name = value.strip().lower()
+        if not name:
+            raise ValueError("a zone needs a name")
+        return name
 
 
 class Tags(BaseModel):
@@ -66,8 +75,10 @@ class ModeSettings(BaseModel):
 
     @field_validator("timezone", "travel_timezone")
     @classmethod
-    def _zone(cls, value: str | None) -> str | None:
+    def _zone(cls, value: str | None, info: ValidationInfo) -> str | None:
         if value is None or value == "":
+            if info.field_name == "timezone":  # stored as null it would fail the next load and take every setting with it
+                raise ValueError("the home time zone cannot be empty")
             return None
         try:
             ZoneInfo(value)

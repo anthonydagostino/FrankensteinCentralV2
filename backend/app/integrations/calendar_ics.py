@@ -6,8 +6,9 @@ import asyncio
 import hashlib
 import logging
 import re
+from contextlib import suppress
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from typing import Any
 
 import httpx
@@ -143,7 +144,8 @@ def build_output(all_events: list[dict[str, Any]], now: datetime, lookahead_days
                 "start": iso(e["start"]),
                 "end": iso(e["end"]),
                 "all_day": e["all_day"],
-                "multi_day": (e["all_day"] and (e["end"] - e["start"]) > timedelta(days=1)) or (not e["all_day"] and e["end"].date() != e["start"].date()),
+                "multi_day": (e["all_day"] and (e["end"] - e["start"]) > timedelta(days=1))
+                or (not e["all_day"] and (e["end"] - timedelta(microseconds=1)).date() != e["start"].date()),
                 "calendar": e["calendar"],
                 "color": e["color"],
                 "location": e["location"],
@@ -163,7 +165,7 @@ def build_output(all_events: list[dict[str, Any]], now: datetime, lookahead_days
     upcoming = next((e for e in unique if not e["all_day"] and e["start"] > local_now), None)
     chosen = current or upcoming
     if chosen is not None:
-        minutes = int((chosen["start"] - local_now).total_seconds() // 60)
+        minutes = int((chosen["start"].astimezone(UTC) - now.astimezone(UTC)).total_seconds() // 60)
         next_event = {
             "title": chosen["title"],
             "start": iso(chosen["start"]),
@@ -258,6 +260,9 @@ class CalendarIntegration(BaseIntegration):
                 events.extend(expand_feed(self._query(name, result), name, color, start, end))
             except Exception as exc:
                 errors.append(f"{name}: {describe_error(exc, 'calendar feed')}")
+                if known := self._parsed.get(name):  # the last good copy of this calendar stands in, like the others' would
+                    with suppress(Exception):
+                        events.extend(expand_feed(known.query, name, color, start, end))
         return events, errors
 
     async def fetch(self) -> dict[str, Any]:

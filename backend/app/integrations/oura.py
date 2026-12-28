@@ -56,6 +56,15 @@ def pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
+def oauth_error(resp: httpx.Response) -> str:
+    """The `error` code of an OAuth error reply (RFC 6749), or an empty string."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return ""
+    return str(body.get("error") or "") if isinstance(body, dict) else ""
+
+
 class OuraAuth(OAuthClient):
     name = "oura"
     label = "Oura"
@@ -72,6 +81,9 @@ class OuraAuth(OAuthClient):
     async def token_request(self, form: dict[str, str]) -> dict[str, Any]:
         resp = await post_form(TOKEN_URL, form)
         if resp.status_code in (400, 401, 403):
+            # a refused client id or secret is a mistake in .env: the stored sign-in is fine and must not be thrown away
+            if oauth_error(resp) in ("invalid_client", "unauthorized_client"):
+                raise PermissionError("Oura refused the client id or secret; check OURA_CLIENT_ID and OURA_CLIENT_SECRET in .env")
             raise TokenRejected("Oura rejected the sign-in; reconnect Oura in Settings")
         if resp.status_code >= 400:
             raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)

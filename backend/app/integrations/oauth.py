@@ -75,13 +75,14 @@ class OAuthClient:
         pair = self.db.get_json(self.tokens_key, dict)
         return pair if pair and pair.get("access_token") and pair.get("refresh_token") else None
 
-    def save_tokens(self, body: dict[str, Any]) -> dict[str, Any]:
+    def save_tokens(self, body: dict[str, Any], connected_at: str | None = None) -> dict[str, Any]:
+        """Store a pair. A refresh passes the date of the sign-in it renews, so "connected since" stays true."""
         expires_in = int(body.get("expires_in") or 0)
         pair = {
             "access_token": str(body["access_token"]),
             "refresh_token": str(body["refresh_token"]),
             "expires_at": iso(utcnow() + timedelta(seconds=expires_in)) if expires_in else None,
-            "connected_at": iso(utcnow()),
+            "connected_at": connected_at or iso(utcnow()),
         }
         if body.get("userid") is not None:
             pair["user_id"] = str(body["userid"])
@@ -149,9 +150,19 @@ class OAuthClient:
             body = await self._grant("refresh_token", refresh_token=pair["refresh_token"])
         except TokenRejected:
             # the refresh token was used or revoked: the pair is dead and Anthony must connect again
-            self.clear()
+            if self._is_stored(pair):
+                self.clear()
             raise
-        return str(self.save_tokens(body)["access_token"])
+        if not self._is_stored(pair):
+            # Settings disconnected or reconnected while this refresh was on its way: that choice stands
+            newer = self.tokens()
+            if newer is None:
+                raise NotConnected
+            return str(newer["access_token"])
+        return str(self.save_tokens(body, connected_at=pair.get("connected_at"))["access_token"])
+
+    def _is_stored(self, pair: dict[str, Any]) -> bool:
+        return bool((self.tokens() or {}).get("refresh_token") == pair["refresh_token"])
 
     async def _grant(self, grant_type: str, **fields: str) -> dict[str, Any]:
         client_id, client_secret = self._credentials()

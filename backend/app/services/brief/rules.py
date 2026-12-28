@@ -13,6 +13,8 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from ..cashback import DEADLINE_WARN_DAYS, and_list
+from ..plans import PACK_WINDOW_DAYS
 from ..tasks import reminder
 from .world import MORNING_END_HOUR, RAIN_POP, Event, World
 
@@ -62,6 +64,15 @@ def deg(value: float) -> str:
 
 def plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def in_days(n: int) -> str:
+    return "today" if n <= 0 else "tomorrow" if n == 1 else f"in {n} days"
+
+
+def sentence(text: str) -> str:
+    """The first letter up and the rest as it is: `capitalize` would turn HRV into hrv."""
+    return text[:1].upper() + text[1:]
 
 
 # ------------------------------------------------------------------------- what to wear
@@ -181,9 +192,6 @@ def rule_outdoor_event(w: World) -> dict[str, Any] | None:
 
 
 # ------------------------------------------------------------------------- going places
-PACK_WINDOW_DAYS = 2
-
-
 def rule_planned_trip(w: World) -> dict[str, Any] | None:
     """A planned trip: packing in the two days before it (with the forecast there), and a daily note while away."""
     t = w.trip
@@ -193,7 +201,7 @@ def rule_planned_trip(w: World) -> dict[str, Any] | None:
     if t.status == "upcoming":
         if t.days_until > PACK_WINDOW_DAYS:
             return None
-        when = {0: "today", 1: "tomorrow"}.get(t.days_until, f"in {t.days_until} days")
+        when = in_days(t.days_until)
         leg = f" {t.depart}." if t.depart else ""
         detail = f"{t.name} {when}, {plural(t.nights, 'night')}.{leg}" + (f" {weather}." if weather else "")
         if t.unpacked > 0:
@@ -244,7 +252,7 @@ def rule_commute(w: World) -> dict[str, Any] | None:
     minutes_until = int((must_leave - w.now).total_seconds() // 60)
     disrupted = w.subway.routes if w.subway else []
     train = w.transit.latest_before(w.now, must_leave) if w.transit else None
-    # a cancelled train that would have been the pick (later than the one chosen) is the thing to know
+    # a canceled train that would have been the pick (later than the one chosen) is the thing to know
     cancelled = [d for d in (w.transit.cancelled_before(w.now, must_leave) if w.transit else []) if train is None or d.departs > train.departs]
     if train is not None:
         sources.append("transit")
@@ -259,7 +267,7 @@ def rule_commute(w: World) -> dict[str, Any] | None:
         title = f"Leave by {clock(must_leave, w.tz)} for {ev.title}"
         detail = f"{ev.title} at {clock(ev.start, w.tz)}{' at ' + ev.location if ev.location else ''}"
     if cancelled:
-        detail += f". The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} cancelled"
+        detail += f". The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} canceled"
     if minutes_until <= LAST_TRAIN_NOTE_MIN:
         detail += f". {minutes_until} min from now"
     if disrupted:
@@ -270,7 +278,7 @@ def rule_commute(w: World) -> dict[str, Any] | None:
 
 
 def rule_trip_home(w: World) -> dict[str, Any] | None:
-    """In the afternoon of a day you went in: the next trains home, and the one that is cancelled or late."""
+    """In the afternoon of a day you went in: the next trains home, and the one that is canceled or late."""
     t = w.transit
     if t is None or not t.inbound or w.evening or w.now_local.hour < MORNING_END_HOUR:
         return None
@@ -284,7 +292,7 @@ def rule_trip_home(w: World) -> dict[str, Any] | None:
     title = f"Home from {t.destination}: " + (", then ".join(parts) if parts else "no train in the next while")
     bits = []
     if cancelled:
-        bits.append(f"The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} cancelled")
+        bits.append(f"The {' and '.join(clock(d.departs, w.tz) for d in cancelled)} {'is' if len(cancelled) == 1 else 'are'} canceled")
     late = [d for d in nxt if d.delay_min]
     if late:
         bits.append(f"The {clock(late[0].departs, w.tz)} is running {late[0].delay_min} min late")
@@ -340,7 +348,7 @@ def free_window(w: World) -> str | None:
         return f"The morning is clear until {clock(first_start, w.tz)}."
     if last_end <= w.now_local:
         return "The rest of the day is clear."
-    if last_end.hour < 20:
+    if last_end < w.local(20):  # as an instant: something that ends at 1 AM is not "free after 1 AM"
         return f"Free after {clock(last_end, w.tz)}."
     return None
 
@@ -363,7 +371,7 @@ def rule_training(w: World) -> dict[str, Any] | None:
     streak = f" Keeps the {t.streak_days} day streak." if t.streak_at_risk and t.streak_days else ""
     sources = ["lockin"] + (["calendar"] if window else []) + (["oura"] if t.verdict != "unknown" else [])
     if t.verdict == "rest":
-        return note("training", "moon", "info", "Rest day", (", ".join(t.factors[:3]) or t.reason).capitalize() + ".", "oura", "lockin")
+        return note("training", "moon", "info", "Rest day", sentence(", ".join(t.factors[:3]) or t.reason.rstrip(".")) + ".", "oura", "lockin")
     session = t.session or "your session"
     gym_bag = " Pack the gym bag." if window and window.startswith("Free after") and w.day.first_in_person(w.now) else ""
     hint = {
@@ -373,7 +381,7 @@ def rule_training(w: World) -> dict[str, Any] | None:
     }.get(w.workout_hint, "")
     rest_of_day = f"{window or ''}{streak}{gym_bag}{hint}".strip()
     if t.verdict == "light":
-        return action("training", "dumbbell", "info", f"Go light: {session}", f"{', '.join(t.factors[:2]).capitalize()}. {rest_of_day}".strip(), *sources)
+        return action("training", "dumbbell", "info", f"Go light: {session}", f"{sentence(', '.join(t.factors[:2]))}. {rest_of_day}".strip(), *sources)
     if t.verdict == "unknown":
         return action("training", "dumbbell", "info", f"Next up: {session}", rest_of_day or None, *sources)
     return action("training", "dumbbell", "warn" if t.streak_at_risk else "good", f"Lift: {session}", rest_of_day or None, *sources)
@@ -381,12 +389,6 @@ def rule_training(w: World) -> dict[str, Any] | None:
 
 # ------------------------------------------------------------------------- Discover 5%
 CASHBACK_NEW_QUARTER_DAYS = 7  # say which card to use for the first week of a quarter, then only when money goes elsewhere
-CASHBACK_DEADLINE_WARN_DAYS = 14
-
-
-def cashback_list(names: list[str]) -> str:
-    low = [n if n in ("Amazon", "Target") else n[0].lower() + n[1:] for n in names]
-    return low[0] if len(low) == 1 else ", ".join(low[:-1]) + " and " + low[-1]
 
 
 def rule_cashback(w: World) -> dict[str, Any] | None:
@@ -396,14 +398,14 @@ def rule_cashback(w: World) -> dict[str, Any] | None:
     if c is None:
         return None
     if c.activate_label and c.activate_days is not None:
-        soon = c.activate_days <= CASHBACK_DEADLINE_WARN_DAYS
+        soon = c.activate_days <= DEADLINE_WARN_DAYS
         when = "today" if c.activate_days <= 0 else f"by {datetime.fromisoformat(c.activate_deadline or '').strftime('%b %-d')}"
         return action(
             "cashback",
             "percent",
             "warn" if soon else "info",
             f"Activate Discover 5% for {c.activate_label}",
-            f"{cashback_list(c.activate_categories).capitalize()}; takes a minute at discover.com, {when}.",
+            f"{sentence(and_list(c.activate_categories))}; takes a minute at discover.com, {when}.",
             "cashback",
         )
     if not c.categories or (c.day_of_quarter > CASHBACK_NEW_QUARTER_DAYS and c.elsewhere <= 0):
@@ -413,7 +415,7 @@ def rule_cashback(w: World) -> dict[str, Any] | None:
         detail += f" {money(c.elsewhere)} in those categories went on other cards."
     if not c.activated:
         detail += " Not marked as activated here."
-    return note("cashback", "percent", "info", f"Use Discover for {cashback_list(c.categories)}", detail, "cashback")
+    return note("cashback", "percent", "info", f"Use Discover for {and_list(c.categories)}", detail, "cashback")
 
 
 def rule_weigh(w: World) -> dict[str, Any] | None:
@@ -435,7 +437,7 @@ def rule_bedtime(w: World) -> dict[str, Any] | None:
     bed = first.start - timedelta(minutes=commute + GET_READY_MIN + SLEEP_TARGET_MIN)
     bed_local = bed.astimezone(w.tz)
     bed_minutes = (bed_local - w.now_local.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds() / 60
-    if bed_minutes > BEDTIME_WORTH_SAYING:
+    if bed_minutes > BEDTIME_WORTH_SAYING or bed <= w.now:  # already past: nothing left to do about it
         return None
     leave = f", out the door by {clock(first.start - timedelta(minutes=commute), w.tz)}" if commute else ""
     return action(
@@ -489,7 +491,7 @@ def rule_money_shortfall(w: World) -> dict[str, Any] | None:
         "arrow-right-left",
         "bad",
         f"Move {money(gap)} to checking",
-        f"{money(total)} in bills due this week ({biggest.name} {money(biggest.amount)} in {plural(biggest.days, 'day')}) against {money(m.checking)} in checking.",
+        f"{money(total)} in bills due this week ({biggest.name} {money(biggest.amount)} {in_days(biggest.days)}) against {money(m.checking)} in checking.",
         "finance",
     )
 
@@ -547,7 +549,7 @@ def rule_credits(w: World) -> dict[str, Any] | None:
         "badge-dollar-sign",
         "warn",
         f"Use the ${c.remaining} {c.name} credit",
-        f"{c.card}, expires in {plural(c.days_left, 'day')}{more}.",
+        f"{c.card}, expires {in_days(c.days_left)}{more}.",
         "benefits",
     )
 

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from ..cache import Cache
 from ..util import local_tz as _local_tz
+from ..util import parse_iso
 from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
 from .fitness.settings import FitnessSettings
@@ -29,15 +30,17 @@ CADENCE_NOUN = {
 }
 
 
-def item_id(source: str, title: str) -> str:
-    """A stable name for one chip: the same source and title mean the same thing, however often it is rebuilt."""
-    return hashlib.sha256(f"{source}|{title}".encode()).hexdigest()[:12]
+def item_id(source: str, title: str, occasion: str = "") -> str:
+    """A stable name for one chip: the same source, title and occasion mean the same thing, however often it is rebuilt."""
+    return hashlib.sha256(f"{source}|{occasion}|{title}".encode()).hexdigest()[:12]
 
 
-def _item(severity: str, icon: str, title: str, detail: str | None, link: str | None, source: str, ts: str | None = None) -> dict[str, Any]:
+def _item(severity: str, icon: str, title: str, detail: str | None, link: str | None, source: str, ts: str | None = None, occasion: str = "") -> dict[str, Any]:
+    """One chip. `occasion` is the day, week or deadline it is about, for a title that comes round again word for word:
+    a "got it" to today's umbrella must not hide next month's."""
     # a critical item is something broken; it cannot be waved away, only fixed
     return {
-        "id": item_id(source, title),
+        "id": item_id(source, title, occasion),
         "severity": severity,
         "icon": icon,
         "title": title,
@@ -66,19 +69,23 @@ def build_attention(
     trip: dict[str, Any] | None = None,
     tasks: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
+    """Every item, critical first. Each rule reads only cached data so the strip never calls out. The strip shows
+    MAX_ITEMS of them, cut by the caller once the hidden ones are out."""
     items: list[dict[str, Any]] = []
+    local = now.astimezone(_local_tz())
+    today = local.date().isoformat()
+    week = "{}-W{:02d}".format(*local.isocalendar()[:2])
 
     # Tasks that are late or due today, as one chip. A "got it" lasts for the day and for these tasks: the next day, or
     # one more task coming due, brings the reminder back.
     due = reminder(tasks or [])
     if due:
         chip = _item("warning", "list-todo", due["title"], due["detail"], "/tasks", "tasks", None)
-        chip["id"] = item_id("tasks", f"{now.astimezone(_local_tz()).date()}|{due['ids']}")
+        chip["id"] = item_id("tasks", f"{today}|{due['ids']}")
         items.append(chip)
 
     # A planned trip leaving within two days with things still to pack
-    if trip and trip.get("status") == "upcoming" and int(trip.get("days_until") or 99) <= PACK_WINDOW_DAYS:
+    if trip and trip.get("status") == "upcoming" and trip.get("days_until") is not None and int(trip["days_until"]) <= PACK_WINDOW_DAYS:
         packing = trip.get("packing") or {}
         left = int(packing.get("total") or 0) - int(packing.get("packed") or 0)
         if left > 0:
@@ -114,10 +121,12 @@ def build_attention(
                 )
             elif sev == "Moderate":
                 items.append(
-                    _item("warning", "cloud-alert", alert.get("event") or "Weather alert", alert.get("headline"), None, "weather", alert.get("effective"))
+                    _item(
+                        "warning", "cloud-alert", alert.get("event") or "Weather alert", alert.get("headline"), None, "weather", alert.get("effective"), today
+                    )
                 )
         if "umbrella" in (loc.get("badges") or []):
-            items.append(_item("info", "umbrella", "Umbrella today", "Rain likely in the next 12 hours", None, "weather"))
+            items.append(_item("info", "umbrella", "Umbrella today", "Rain likely in the next 12 hours", None, "weather", occasion=today))
 
     # Vaultwarden
     vault_entry = cache.get("vault")
@@ -128,7 +137,15 @@ def build_attention(
         backup = vault.get("backup") or {}
         if backup.get("available") and backup.get("age_hours") is not None and backup["age_hours"] > 48:
             items.append(
-                _item("warning", "database-backup", "Vaultwarden backup is old", f"Newest backup is {backup['age_hours']:.0f} hours old", None, "vault")
+                _item(
+                    "warning",
+                    "database-backup",
+                    "Vaultwarden backup is old",
+                    f"Newest backup is {backup['age_hours']:.0f} hours old",
+                    None,
+                    "vault",
+                    occasion=week,
+                )
             )
 
     # Containers
@@ -155,6 +172,7 @@ def build_attention(
                         c.get("status"),
                         c.get("url") or docker.get("portainer_url"),
                         "containers",
+                        occasion=week,
                     )
                 )
 
@@ -172,9 +190,21 @@ def build_attention(
             n = len(entries)
             short = label.replace("Amex ", "")
             title = f"{short}: {n} credit{'s' if n > 1 else ''} expire{'' if n > 1 else 's'} {when}, ${total:.2f} left"
-            items.append(_item("warning", "badge-dollar-sign", title, ", ".join(parts), "/benefits", "benefits"))
+            items.append(
+                _item(
+                    "warning", "badge-dollar-sign", title, ", ".join(parts), "/benefits", "benefits", occasion=(local.date() + timedelta(days=days)).isoformat()
+                )
+            )
         items.extend(
-            _item("warning", "circle-help", f"{m['card_label'].replace('Amex ', '')}: missing {m['name']} credit", m["message"], "/benefits", "benefits")
+            _item(
+                "warning",
+                "circle-help",
+                f"{m['card_label'].replace('Amex ', '')}: missing {m['name']} credit",
+                m["message"],
+                "/benefits",
+                "benefits",
+                occasion=m["message"],
+            )
             for m in benefits.get("missing_credits") or []
         )
 
@@ -190,6 +220,7 @@ def build_attention(
                     f"Newest bank transaction is {fresh.get('hours_since', 0):.0f} hours old, check the SimpleFIN import",
                     finance_summary.get("links", {}).get("home"),
                     "finance",
+                    occasion=week,
                 )
             )
 
@@ -209,6 +240,7 @@ def build_attention(
                     f"Next up: {(lockin.get('next_session') or {}).get('name', '')}",
                     link,
                     "lockin",
+                    occasion=week,
                 )
             )
         elif risk == "lost" and (lockin.get("streak_weeks") or 0) > 0:
@@ -220,6 +252,7 @@ def build_attention(
                     f"{lockin.get('sessions_this_week')} of {lockin.get('streak_min_sessions')} sessions, {lockin.get('days_left_in_week')} days left",
                     link,
                     "lockin",
+                    occasion=week,
                 )
             )
         day_streak = lockin.get("day_streak") or {}
@@ -232,14 +265,14 @@ def build_attention(
                     f"Yesterday was a rest day. Next up: {(lockin.get('next_session') or {}).get('name', '')}",
                     link,
                     "lockin",
+                    occasion=today,
                 )
             )
-        local_hour = now.astimezone(_local_tz()).hour
         weighed = lockin.get("weighed_today") or (cache.data("withings") or {}).get("weighed_today")
-        if not weighed and 10 <= local_hour < 22:
-            items.append(_item("info", "scale", "Log your weight", "No weigh-in yet today", link, "lockin"))
+        if not weighed and 10 <= local.hour < 22:
+            items.append(_item("info", "scale", "Log your weight", "No weigh-in yet today", link, "lockin", occasion=today))
         if (lockin.get("phase") or {}).get("deload"):
-            items.append(_item("info", "dumbbell", "Deload week", "Half the sets, stop 4 reps short of failure", link, "lockin"))
+            items.append(_item("info", "dumbbell", "Deload week", "Half the sets, stop 4 reps short of failure", link, "lockin", occasion=week))
 
     # Recurring charges: a price increase is the one thing worth interrupting for
     if recurring:
@@ -262,26 +295,52 @@ def build_attention(
     if trouble:
         routes = sorted({r for a in trouble for r in a.get("routes") or []})
         items.append(
-            _item("warning", "train-track", f"Subway delays on the {', '.join(routes)}", trouble[0].get("header"), None, "subway", trouble[0].get("updated_at"))
+            _item(
+                "warning",
+                "train-track",
+                f"Subway delays on the {', '.join(routes)}",
+                trouble[0].get("header"),
+                None,
+                "subway",
+                trouble[0].get("updated_at"),
+                occasion=today,
+            )
         )
 
     # Calendar
     cal = cache.data("calendar") or {}
     nxt = cal.get("next_event")
-    if nxt and not nxt.get("in_progress") and nxt.get("minutes_until", 999) <= 30:
+    # the calendar is read every few minutes; the countdown is worked out here, so it is never those minutes behind
+    starts, ends = parse_iso((nxt or {}).get("start")), parse_iso((nxt or {}).get("end"))
+    minutes_until = max(0, int((starts - now).total_seconds() // 60)) if starts else 999
+    in_progress = bool(starts and ends and starts <= now < ends)
+    over = bool(ends and ends <= now)
+    if nxt and not over and not in_progress and minutes_until <= 30:
         items.append(
             _item(
                 "info",
                 "calendar-clock",
-                f"{nxt['title']} in {nxt['minutes_until']} min",
+                f"{nxt['title']} in {minutes_until} min",
                 nxt.get("location"),
                 nxt.get("join_url"),
                 "calendar",
                 nxt.get("start"),
+                occasion=str(nxt.get("start")),
             )
         )
-    elif nxt and nxt.get("in_progress"):
-        items.append(_item("info", "calendar-check", f"Now: {nxt['title']}", nxt.get("location"), nxt.get("join_url"), "calendar", nxt.get("start")))
+    elif nxt and in_progress:
+        items.append(
+            _item(
+                "info",
+                "calendar-check",
+                f"Now: {nxt['title']}",
+                nxt.get("location"),
+                nxt.get("join_url"),
+                "calendar",
+                nxt.get("start"),
+                occasion=str(nxt.get("start")),
+            )
+        )
 
     # Oura: a low readiness is worth knowing before the day starts; a ring that did not sync or is nearly flat too
     oura_entry = cache.get("oura")
@@ -289,32 +348,39 @@ def build_attention(
     if oura_entry and oura_entry.status not in ("disabled",) and oura:
         verdict = training_verdict(oura, cache.data("lockin"))
         if verdict["verdict"] == "rest" and not verdict["trained_today"]:
-            items.append(_item("info", "moon", "Rest day: " + ", ".join(verdict["factors"][:3]), "Oura says under-recovered", None, "oura", None))
+            items.append(_item("info", "moon", "Rest day: " + ", ".join(verdict["factors"][:3]), "Oura says under-recovered", None, "oura", occasion=today))
         health = health_signals(oura)
         if health["status"] == "alert":
             items.append(
                 _item(
-                    "warning", "thermometer", "Body under strain: " + ", ".join(s["label"] for s in health["signals"][:2]), health["advice"], None, "oura", None
+                    "warning",
+                    "thermometer",
+                    "Body under strain: " + ", ".join(s["label"] for s in health["signals"][:2]),
+                    health["advice"],
+                    None,
+                    "oura",
+                    occasion=today,
                 )
             )
         battery = oura.get("battery") or {}
         if battery.get("level") is not None and int(battery["level"]) <= 20 and not battery.get("charging"):
-            items.append(_item("warning", "battery-low", f"Ring battery {battery['level']}%", "Charge the Oura ring", None, "oura", None))
-        local_hour = now.astimezone(_local_tz()).hour
-        if not oura.get("synced_today") and local_hour >= 10:
-            items.append(_item("info", "refresh-cw", "Oura has no sleep for last night yet", "Open the Oura app to sync the ring", None, "oura", None))
+            items.append(_item("warning", "battery-low", f"Ring battery {battery['level']}%", "Charge the Oura ring", None, "oura", occasion=today))
+        if not oura.get("synced_today") and local.hour >= 10:
+            items.append(
+                _item("info", "refresh-cw", "Oura has no sleep for last night yet", "Open the Oura app to sync the ring", None, "oura", occasion=today)
+            )
 
     # Withings scale: the warnings its readings raise (a missed week of weigh-ins, a pace off the plan, a water or
     # visceral fat flag); the info-grade ones stay on the card
     scale_entry = cache.get("withings")
     scale = cache.data("withings") or {}
     if scale_entry and scale_entry.status not in ("disabled",) and scale.get("has_data"):
-        readings = scale_insights(scale, cache.data("lockin"), fitness_settings or FitnessSettings(), now.astimezone(_local_tz()).date())
+        readings = scale_insights(scale, cache.data("lockin"), fitness_settings or FitnessSettings(), local.date())
         for sig in readings["signals"]:
             if sig["severity"] == "bad":
                 items.append(_item("critical", "scale", sig["title"], sig["detail"], None, "withings", None))
             elif sig["severity"] == "warn":
-                items.append(_item("warning", "scale", sig["title"], sig["detail"], None, "withings", None))
+                items.append(_item("warning", "scale", sig["title"], sig["detail"], None, "withings", occasion=week))
 
     # The apartment: water, smoke or gas is the one thing that cannot wait, and a stuck vacuum wants a hand
     home = cache.data("smarthome") or {}
@@ -324,10 +390,12 @@ def build_attention(
         if h.get("on")
     )
     items.extend(
-        _item("warning", "triangle-alert", f"{v['name']} is stuck", v.get("error"), "/smart-home", "smarthome", v.get("changed"))
+        _item(
+            "warning", "triangle-alert", f"{v['name']} is stuck", v.get("error"), "/smart-home", "smarthome", v.get("changed"), occasion=str(v.get("changed"))
+        )
         for v in home.get("vacuums") or []
         if v.get("state") == "error"
     )
 
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
-    return items[:MAX_ITEMS]
+    return items

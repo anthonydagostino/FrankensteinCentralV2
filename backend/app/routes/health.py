@@ -57,11 +57,19 @@ async def status(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return {"integrations": rows, "mock_mode": state.settings.mock_mode}
 
 
+ALLOWED_KEYS = {"privacy_blur", "weather_location", "kiosk_privacy_blur", "backdrop"}
+
+
+def shown_settings(state: AppState) -> dict[str, str]:
+    """The rows this route may set, and only those: the settings table also holds OAuth tokens and other server side state."""
+    return {k: v for k, v in state.db.all_settings().items() if k in ALLOWED_KEYS or k.startswith("card_account:")}
+
+
 @router.get("/settings", dependencies=[Depends(require_read)])
 async def get_settings_view(state: AppState = Depends(get_state)) -> dict[str, Any]:
     accounts = (state.firefly_data() or {}).get("accounts") or []
     return {
-        "values": state.db.all_settings(),
+        "values": shown_settings(state),
         "card_accounts": state.card_accounts(),
         "accounts": [{"id": a["id"], "name": a["name"], "type": a["type"], "role": a.get("role")} for a in accounts],
         "catalog_last_verified": state.catalog.last_verified.isoformat(),
@@ -70,9 +78,6 @@ async def get_settings_view(state: AppState = Depends(get_state)) -> dict[str, A
 
 class SettingsBody(BaseModel):
     values: dict[str, str | None]
-
-
-ALLOWED_KEYS = {"privacy_blur", "weather_location", "kiosk_privacy_blur", "backdrop"}
 
 
 @router.post("/settings", dependencies=[Depends(require_write)])
@@ -88,4 +93,4 @@ async def set_settings(body: SettingsBody, state: AppState = Depends(get_state))
         else:
             state.db.set_setting(key, str(value))
     state.invalidate_benefits()
-    return {"ok": True, "values": state.db.all_settings()}
+    return {"ok": True, "values": shown_settings(state)}

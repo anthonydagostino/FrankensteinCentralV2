@@ -30,6 +30,7 @@ class Entry:
     attempts_failed: int = 0
     hint: list[str] = field(default_factory=list)
     source: str | None = None  # "mock" or "live"
+    registered: bool = False  # configured by an integration of this run, not only restored from SQLite
 
 
 def make_envelope(
@@ -106,6 +107,15 @@ class Cache:
         except Exception as exc:  # never let persistence break a refresh
             log.warning("could not persist cache for %s: %s", entry.module, exc)
 
+    def forget_unregistered(self) -> None:
+        """Drop restored rows of modules this version no longer has: nothing refreshes them, so they would sit on the
+        status page as stale for good. Called once every integration is registered."""
+        for module in [m for m, e in self._entries.items() if not e.registered]:
+            del self._entries[module]
+            if self.db is not None:
+                self.db.execute("DELETE FROM cache WHERE key = ?", (module,))
+            log.info("forgot cached module %s: this version does not have it", module)
+
     # ---- writes
     def _entry(self, module: str) -> Entry:
         if module not in self._entries:
@@ -115,6 +125,7 @@ class Cache:
     def configure(self, module: str, interval: int, configured: bool, hint: list[str] | None = None, source: str | None = None) -> None:
         """Register a module with its refresh interval, configured flag, setup hint, and data source (mock or live)."""
         e = self._entry(module)
+        e.registered = True
         e.interval = interval
         e.configured = configured
         e.hint = hint or []

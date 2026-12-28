@@ -202,12 +202,15 @@ class NJTransitIntegration(BaseIntegration):
         if self._stations is None:
             body = await self._call(client, "getStationList", today)
             rows = body if isinstance(body, list) else (body.get("STATIONS") or body.get("ITEMS") or []) if isinstance(body, dict) else []
-            self._stations = {}
+            found: dict[str, dict[str, str]] = {}
             for row in rows:
                 name = (row.get("STATIONNAME") or "").strip()
                 code = (row.get("STATION_2CHAR") or "").strip().upper()
                 if name and code:
-                    self._stations[name.lower()] = {"code": code, "name": name}
+                    found[name.lower()] = {"code": code, "name": name}
+            if not found:  # an error reply; remembered, it would say "no such station" until a restart
+                raise ConnectionError("NJ Transit sent no station list; trying again soon")
+            self._stations = found
         key = wanted.strip().lower()
         if len(key) == 2 and key.upper() in {s["code"] for s in self._stations.values()}:
             return next(s for s in self._stations.values() if s["code"] == key.upper())

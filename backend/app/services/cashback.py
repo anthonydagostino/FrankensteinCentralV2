@@ -46,7 +46,7 @@ MATCHERS: dict[str, tuple[tuple[str, ...], str]] = {
     "Select streaming services": (("Streaming",), r"NETFLIX|HULU|DISNEY ?PLUS|SPOTIFY|PEACOCK|PARAMOUNT|APPLE TV|YOUTUBE PREMIUM|SLING|HBO|MAX\.COM"),
     "Restaurants": (("Dining", "Restaurants"), r"GRUBHUB|DOORDASH|UBER EATS|RESTAURANT|PIZZA|TACO|BURRITO|STARBUCKS|DUNKIN|CHIPOTLE|DINER|GRILL|CAFE"),
     "Home improvement stores": (("Home improvement",), r"HOME DEPOT|LOWE'?S|ACE HARDWARE|MENARDS"),
-    "Gas stations and EV charging": (("Gas", "Fuel"), r"WAWA|SHELL|EXXON|MOBIL|SUNOCO|\bBP\b|QUIKCHEK|QUICKCHEK|CITGO|GULF|SUPERCHARGER|CHARGEPOINT|EVGO"),
+    "Gas stations and EV charging": (("Gas", "Fuel"), r"WAWA|SHELL|EXXON|\bMOBIL\b|SUNOCO|\bBP\b|QUIKCHEK|QUICKCHEK|CITGO|GULF|SUPERCHARGER|CHARGEPOINT|EVGO"),
     "Public transit": (("Transit", "Transport", "Transportation"), r"NJ ?TRANSIT|NJT|\bMTA\b|OMNY|AMTRAK|\bPATH\b|SEPTA"),
     "Flights": (("Flights", "Airfare"), r"UNITED|DELTA|AMERICAN AIR|JETBLUE|SOUTHWEST|SPIRIT AIR|ALASKA AIR|FRONTIER"),
     "Drugstores": (("Pharmacy", "Drugstore"), r"\bCVS\b|WALGREENS|RITE AID|DUANE READE"),

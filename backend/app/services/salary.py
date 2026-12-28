@@ -55,6 +55,8 @@ def _money(value: Any, name: str) -> str:
         amount = Decimal(str(value).replace(",", "").replace("$", "").strip())
     except InvalidOperation as exc:
         raise ValueError(f"{name} must be a number") from exc
+    if not amount.is_finite():
+        raise ValueError(f"{name} must be a number")
     if amount < 0 or amount > Decimal("100000000"):
         raise ValueError(f"{name} must be between 0 and 100,000,000")
     return str(amount.quantize(Decimal("1")))
@@ -150,8 +152,9 @@ class Salary:
         return self.get(int(cur.lastrowid or 0))
 
     def update(self, entry_id: int, body: dict[str, Any]) -> dict[str, Any]:
+        """Change the fields given; None empties one (an age or a note can be taken out again)."""
         current = self.get(entry_id)
-        e = clean_entry({**current, **{k: v for k, v in body.items() if v is not None}})
+        e = clean_entry({**current, **body})
         assignments = ", ".join(f"{c} = ?" for c in COLUMNS)
         self.db.execute(f"UPDATE salary_entries SET {assignments} WHERE id = ?", (*(e[c] for c in COLUMNS), entry_id))  # noqa: S608 - our own names
         return self.get(entry_id)

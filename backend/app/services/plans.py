@@ -21,7 +21,7 @@ from ..integrations.weather import _shift_forecast_dates, parse_forecast
 from ..settings import Settings
 from ..util import iso, local_tz, today_local, utcnow
 from .modes.engine import CalendarMode, Mode
-from .trips import _day, _text
+from .trips import _day, _lines, _text
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ def clean_trip(body: dict[str, Any]) -> dict[str, Any]:
         "kind": kind,
         "depart": _text(body.get("depart"), "depart", 120),
         "back": _text(body.get("back"), "back", 120),
-        "notes": _text(body.get("notes"), "notes", 2000),
+        "notes": _lines(body.get("notes"), "notes", 2000),
     }
 
 
@@ -178,8 +178,9 @@ class Plans:
         return self.get(trip_id)
 
     def update(self, trip_id: int, body: dict[str, Any]) -> dict[str, Any]:
+        """Change the fields given; None empties one."""
         current = self.get(trip_id)
-        t = clean_trip({**current, **{k: v for k, v in body.items() if v is not None}})
+        t = clean_trip({**current, **body})
         assignments = ", ".join(f"{c} = ?" for c in COLUMNS)
         self.db.execute(f"UPDATE planned_trips SET {assignments} WHERE id = ?", (*(t[c] for c in COLUMNS), trip_id))  # noqa: S608 - our own names
         self._weather_cache.pop(trip_id, None)

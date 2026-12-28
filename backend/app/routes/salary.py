@@ -47,7 +47,7 @@ async def add(body: EntryBody, state: AppState = Depends(get_state)) -> dict[str
 @router.patch("/{entry_id}", dependencies=[Depends(require_write)])
 async def update(entry_id: int, body: EntryBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     try:
-        entry = state.salary.update(entry_id, body.model_dump())
+        entry = state.salary.update(entry_id, body.model_dump(exclude_unset=True))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="No such entry") from exc
     except ValueError as exc:

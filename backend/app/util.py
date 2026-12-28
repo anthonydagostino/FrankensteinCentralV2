@@ -69,10 +69,13 @@ def parse_iso(value: str | None) -> datetime | None:
 
 
 def money(value: Any) -> Decimal:
-    """Parse any numeric looking input into a Decimal with two places."""
+    """Parse any numeric looking input into a Decimal with two places. NaN and infinity are not amounts: they raise
+    InvalidOperation like any other malformed input, instead of blowing up at the first comparison."""
     if value is None or value == "":
         return Decimal("0.00")
     d = value if isinstance(value, Decimal) else Decimal(str(value))
+    if not d.is_finite():
+        raise InvalidOperation(f"not an amount: {d}")
     return d.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
 

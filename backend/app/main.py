@@ -92,6 +92,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
     for integration in integrations:
         state.integrations[integration.name] = integration
         state.scheduler.register(integration)
+    cache.forget_unregistered()
     state.scheduler.on_success("firefly", state.invalidate_benefits)
     state.scheduler.on_success("firefly", state.record_balances)
     state.scheduler.on_success("calendar", state.modes.on_calendar_sync)
@@ -137,6 +138,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await state.scheduler.stop()
+        await state.stop_background()
         state.db.close()
 
 
@@ -236,6 +238,8 @@ def mount_static(application: FastAPI) -> None:
     @application.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str, request: Request) -> Response:
         if full_path.startswith("api/"):
+            return JSONResponse({"detail": "Not found"}, status_code=404)
+        if "\x00" in full_path:  # no file has one in its name, and resolving it raises
             return JSONResponse({"detail": "Not found"}, status_code=404)
         candidate = (static_dir / full_path).resolve()
         if full_path and candidate.is_relative_to(static_dir) and candidate.is_file():

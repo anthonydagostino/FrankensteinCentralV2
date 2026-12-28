@@ -55,10 +55,12 @@ async def newest(frames: AsyncIterator[bytes]) -> AsyncGenerator[bytes]:
         latest.put_nowait(item)
 
     async def read() -> None:
-        with suppress(httpx.HTTPError, ConnectionError):
-            async for frame in frames:
-                put(frame)
-        put(None)
+        try:
+            with suppress(httpx.HTTPError, ConnectionError):
+                async for frame in frames:
+                    put(frame)
+        finally:
+            put(None)  # whatever ended it, the viewer must not wait for a frame that will not come
 
     reader = asyncio.create_task(read())
     try:

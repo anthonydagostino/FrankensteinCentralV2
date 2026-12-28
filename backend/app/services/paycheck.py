@@ -153,9 +153,13 @@ def build_paycheck(cfg: PaycheckConfig, finance_cfg: Any, data: dict[str, Any], 
     checking_id = checking["id"] if checking else None
     pay_rx = compile_pattern(cfg.match)
 
-    # the checks: expected this month from the cadence and the first pay date; landed from the deposits
+    # the checks: expected this month from the cadence and the first pay date; landed from the deposits. The quarterly
+    # deposit is not a check even when it matches the paycheck pattern as well (the year's card reads it the same way).
     expected = pay_dates(cfg, start, end)
-    deposits = sorted((t for t in rows if is_paycheck(t, pay_rx, checking_id)), key=lambda t: str(t.get("date")))
+    lump_rx = compile_pattern(cfg.quarterly_match) if cfg.quarterly_match.strip() else None
+    deposits = sorted(
+        (t for t in rows if is_paycheck(t, pay_rx, checking_id) and not (lump_rx and is_paycheck(t, lump_rx, checking_id))), key=lambda t: str(t.get("date"))
+    )
     landed = [t for t in deposits if _in(t, start, end)]
     earlier = [t for t in deposits if (d := day_of(t)) is not None and d < start]
     known = landed or earlier

@@ -78,6 +78,14 @@ def _text(value: Any, field: str, limit: int = MAX_TEXT, required: bool = False)
     return text
 
 
+def _lines(value: Any, field: str, limit: int) -> str:
+    """Like _text, for a field typed in a box with several lines: the line breaks stay."""
+    text = "\n".join(" ".join(line.split()) for line in str(value or "").splitlines()).strip()
+    if len(text) > limit:
+        raise ValueError(f"{field} must be {limit} characters or fewer")
+    return text
+
+
 def _day(value: Any, field: str) -> str | None:
     if value in (None, ""):
         return None
@@ -109,7 +117,7 @@ def clean_visit(body: dict[str, Any]) -> dict[str, Any]:
         "started": started,
         "ended": ended,
         "companions": _text(body.get("companions"), "companions", 200),
-        "notes": _text(body.get("notes"), "notes", MAX_NOTES),
+        "notes": _lines(body.get("notes"), "notes", MAX_NOTES),
     }
 
 
@@ -150,8 +158,9 @@ class Trips:
         return self.get(int(cur.lastrowid or 0))
 
     def update(self, visit_id: int, body: dict[str, Any]) -> dict[str, Any]:
+        """Change the fields given; None empties one."""
         current = self.get(visit_id)
-        v = clean_visit({**current, **{k: val for k, val in body.items() if val is not None}})
+        v = clean_visit({**current, **body})
         assignments = ", ".join(f"{c} = ?" for c in COLUMNS)
         self.db.execute(f"UPDATE visits SET {assignments} WHERE id = ?", (*(v[c] for c in COLUMNS), visit_id))  # noqa: S608 - our own names
         return self.get(visit_id)

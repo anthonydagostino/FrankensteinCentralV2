@@ -8,6 +8,7 @@ from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -186,6 +187,16 @@ class DashboardConfig(StrictModel):
     ui: UiConfig = UiConfig()
     trips: list[PlannedTripConfig] = []
     paycheck: PaycheckConfig = PaycheckConfig()
+
+    @field_validator("timezone")
+    @classmethod
+    def _timezone_exists(cls, value: str) -> str:
+        """A typo here would otherwise show every time in New York without a word."""
+        try:
+            ZoneInfo(value)
+        except (ValueError, OSError, ZoneInfoNotFoundError) as exc:
+            raise ValueError(f"timezone: {value!r} is not a time zone name") from exc
+        return value
 
     @model_validator(mode="after")
     def _trip_keys_unique(self) -> DashboardConfig:

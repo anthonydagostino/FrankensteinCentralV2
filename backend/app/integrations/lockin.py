@@ -95,7 +95,7 @@ def build_training(
             "days": int(streak.get("days") or 0),
             "last_trained": streak.get("lastTrainedDate"),
             "at_risk": bool(streak.get("atRisk")),
-            "rest_days_allowed": int(streak.get("restDaysAllowed") or 1),
+            "rest_days_allowed": int(streak["restDaysAllowed"]) if streak.get("restDaysAllowed") is not None else 1,
         }
         if streak
         else None

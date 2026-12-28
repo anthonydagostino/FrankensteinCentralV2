@@ -214,6 +214,7 @@ class Settings(BaseSettings):
             self.oura_client_secret,
             self.withings_client_secret,
             self.ntfy_token,
+            self.ntfy_topic,  # whoever knows an open topic can read what is pushed to it
             self.homeassistant_token,
             self.gcal_ics_primary,
             self.gcal_ics_second,

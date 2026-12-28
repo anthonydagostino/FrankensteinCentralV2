@@ -62,7 +62,7 @@ async def add_plan(body: TripBody, state: AppState = Depends(get_state)) -> dict
 @router.patch("/{trip_id}", dependencies=[Depends(require_write)])
 async def update_plan(trip_id: int, body: TripBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     try:
-        trip = state.plans.update(trip_id, body.model_dump())
+        trip = state.plans.update(trip_id, body.model_dump(exclude_unset=True))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="No such trip") from exc
     except ValueError as exc:

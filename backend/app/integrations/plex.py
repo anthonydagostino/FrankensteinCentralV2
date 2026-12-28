@@ -21,7 +21,7 @@ import httpx
 from ..config_loader import DashboardConfig
 from ..settings import Settings
 from ..util import iso, utcnow
-from .base import BaseIntegration, Degraded, TokenRejected, attempt, fresh, load_fixture, make_client, request, together
+from .base import BaseIntegration, Degraded, TokenRejected, attempt, describe_error, fresh, load_fixture, make_client, request, together
 
 log = logging.getLogger("frankenstein.plex")
 
@@ -271,7 +271,16 @@ class PlexIntegration(BaseIntegration):
         now = utcnow()
         if self._resolved and (now - self._resolved[0]).total_seconds() < DISCOVERY_TTL:
             return self._resolved[1], self._resolved[2]
-        base, token, meta = await self._discover(client)
+        try:
+            base, token, meta = await self._discover(client)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            if self._resolved is None:
+                raise
+            # the look for a better address is hourly housekeeping; the one in use may well still work (fetch drops it if not)
+            log.warning("Plex rediscovery failed (%s); keeping the known server", describe_error(exc, "plex.tv"))
+            return self._resolved[1], self._resolved[2]
         self._resolved = (now, base, token, meta)
         return base, token
 
@@ -308,12 +317,13 @@ class PlexIntegration(BaseIntegration):
             counted: list[dict[str, Any]] = await together(count(sec) for sec in sections)
             return counted
 
+        before = self._rails[1] if self._rails else {}  # an expired list still beats an empty one when its rail fails
         newest = {"X-Plex-Container-Start": "0", "X-Plex-Container-Size": "12"}
         recent, deck, libs = await together(
             [
-                attempt("recently added", rail("/library/recentlyAdded", headers=newest), errors, [], "Plex"),
-                attempt("on deck", rail("/library/onDeck"), errors, [], "Plex"),
-                attempt("libraries", libraries(), errors, [], "Plex"),
+                attempt("recently added", rail("/library/recentlyAdded", headers=newest), errors, before.get("recently_added", []), "Plex"),
+                attempt("on deck", rail("/library/onDeck"), errors, before.get("on_deck", []), "Plex"),
+                attempt("libraries", libraries(), errors, before.get("libraries", []), "Plex"),
             ]
         )
         failed = [f"{label}: {errors[label]}" for label in ("recently added", "on deck", "libraries") if label in errors]

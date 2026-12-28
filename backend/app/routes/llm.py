@@ -96,7 +96,8 @@ async def status(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         data["models"] = await installed_models(settings)
     except (httpx.HTTPError, ValueError) as exc:
         return envelope("error", True, data, describe(exc) if isinstance(exc, httpx.HTTPError) else "Ollama sent an unreadable model list")
-    if data["models"] and settings.ollama_model not in data["models"]:
+    wanted = settings.ollama_model if ":" in settings.ollama_model else f"{settings.ollama_model}:latest"  # as Ollama reads it
+    if data["models"] and wanted not in data["models"]:
         return envelope("degraded", True, data, f"{settings.ollama_model} is not installed in Ollama; pick another model")
     return envelope("ok", True, data)
 

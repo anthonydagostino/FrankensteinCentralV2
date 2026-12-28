@@ -123,5 +123,5 @@ async def test_run_sync_records_success_and_failure(client, monkeypatch):
     assert json.loads(state.db.get_setting(SYNC_LAST_KEY))["ok"] is True
     respx.post("http://importer:8080/autoimport").mock(side_effect=httpx.ConnectError("down"))
     record = await state.run_sync()
-    assert record["ok"] is False and record["error"].startswith("ConnectError")
+    assert record["ok"] is False and record["error"] == "importer unreachable"
     assert state.sync_status()["last"]["ok"] is False

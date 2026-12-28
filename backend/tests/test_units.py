@@ -214,7 +214,7 @@ def test_attention_rules():
     }
     finance = {"freshness": {"stale": True, "hours_since": 72}, "links": {}}
     items = build_attention(cache, benefits, finance, datetime.now(UTC))
-    assert len(items) == 6
+    assert len(items) == 8  # all of them: the strip itself is cut to six by AppState.attention
     assert items[0]["severity"] == "critical"
     titles = [i["title"] for i in items]
     assert any("Tornado" in t for t in titles) and any("Vaultwarden is down" in t for t in titles) and any("pihole" in t for t in titles)

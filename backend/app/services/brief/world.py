@@ -312,7 +312,7 @@ class TransitFacts:
         return max(options, key=lambda d: d.departs) if options else None
 
     def cancelled_before(self, now: datetime, deadline: datetime) -> list[Departure]:
-        """Trains that would have made it but are cancelled: the ones worth a warning."""
+        """Trains that would have made it but are canceled: the ones worth a warning."""
         return [d for d in self.outbound if d.cancelled and now <= d.departs <= deadline]
 
     def next_home(self, now: datetime, count: int = 2) -> list[Departure]:
@@ -384,7 +384,7 @@ class MoneyFacts:
     bills_due: list[Bill]  # unpaid, due within the week, soonest first
     left_to_spend: Decimal | None
     pace: str | None
-    checking: Decimal | None  # the balance of the default (checking) account, if Firefly has one
+    checking: Decimal | None  # the balance of the checking account, if Firefly has one
     stale_hours: float | None
     expiring: list[Credit]  # soonest first
     missing: list[dict[str, Any]]
@@ -403,7 +403,7 @@ class CashbackFacts:
     activate_deadline: str | None
     activate_days: int | None
     label: str
-    categories: list[str]
+    categories: list[str]  # empty when the calendar does not have this quarter yet
     day_of_quarter: int
     spent: Decimal
     cap: Decimal
@@ -416,7 +416,7 @@ def cashback_facts(cashback: dict[str, Any] | None, today: str) -> CashbackFacts
         return None
     pending = needs_activation(cashback)
     q = cashback.get("quarter") or {}
-    if not q.get("known"):
+    if not q.get("known") and pending is None:
         return None
     start = date.fromisoformat(q["start"])
     return CashbackFacts(
@@ -501,9 +501,8 @@ def money_facts(finance: dict[str, Any] | None, benefits: dict[str, Any] | None)
         if not b.get("paid") and b.get("days") is not None and 0 <= int(b["days"]) <= BILL_WINDOW_DAYS
     ]
     bills.sort(key=lambda b: b.days)
-    assets = (finance.get("accounts") or {}).get("assets") or []
-    checking_rows = [a for a in assets if a.get("role") == "defaultAsset"] or [a for a in assets if "checking" in str(a.get("name", "")).lower()]
-    checking = sum((money_or_none(a.get("balance")) or Decimal(0) for a in checking_rows), Decimal(0)) if checking_rows else None
+    # the account the cash position settled on (finance.checking_match), so the brief and the Money page agree
+    checking = money_or_none(((finance.get("cash") or {}).get("checking") or {}).get("balance"))
     fresh = finance.get("freshness") or {}
     expiring = [
         Credit(str(e.get("card_label") or "").replace("Amex ", ""), str(e.get("name") or "credit"), str(e.get("remaining") or "0"), int(e["days_left"]))

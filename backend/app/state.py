@@ -17,10 +17,12 @@ from .auth import password_configured
 from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig, PaycheckConfig
 from .db import Database
+from .integrations.base import describe_error
 from .integrations.firefly import create_piggy_bank, set_recurrence_active, trigger_importer
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
+from .logsetup import redact_text
 from .scheduler import Scheduler
-from .services.attention import build_attention, without_dismissed
+from .services.attention import MAX_ITEMS, build_attention, without_dismissed
 from .services.benefits.engine import BenefitsEngine, strip_internal
 from .services.brief import brief_as_text, build_brief
 from .services.bucket import BucketList
@@ -95,6 +97,11 @@ async def daily_at(name: str, clock: str, enabled: Callable[[], bool], run: Call
             await run()
 
 
+def failure_text(exc: Exception, service: str) -> str:
+    """What went wrong, kept in the settings table and shown in the browser, so any secret in the message is taken out."""
+    return redact_text(describe_error(exc, service))[:200]
+
+
 MEMO_SLOTS = 16  # benefits per year plus finance, recurring, cards: cleared wholesale if a client asks for many years
 
 log = logging.getLogger("frankenstein.state")
@@ -164,7 +171,7 @@ class AppState:
             result = await trigger_importer(self.settings)
             record.update(ok=bool(result["ok"]), status_code=result["status_code"], mode=result["mode"], error=None)
         except Exception as exc:
-            record.update(ok=False, status_code=None, mode=None, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            record.update(ok=False, status_code=None, mode=None, error=failure_text(exc, "importer"))
             log.warning("bank import (%s) failed: %s", reason, record["error"])
         self.db.set_setting(SYNC_LAST_KEY, json.dumps(record))
         if record["ok"]:
@@ -203,7 +210,7 @@ class AppState:
                     self.db.set_setting(INTEREST_APY_KEY, str(apy))
                 record.update(await post_month(self.settings, year, month, apy, source), ok=True, error=None)
         except Exception as exc:
-            record.update(ok=False, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            record.update(ok=False, error=failure_text(exc, "interest request"))
             log.warning("interest for %04d-%02d (%s) failed: %s", year, month, reason, record["error"])
         self.db.set_setting(INTEREST_LAST_KEY, json.dumps(record))
         if record.get("posted"):
@@ -235,7 +242,7 @@ class AppState:
             return
         now = local_now()
         prev = (now.year - 1, 12) if now.month == 1 else (now.year, now.month - 1)
-        await self.run_interest(*prev, reason="catch up")
+        await self.interest_until_done(*prev, reason="catch up")  # Firefly may still be starting next to us after a reboot
         if now >= self.interest_due(now.year, now.month):
             await self.interest_until_done(now.year, now.month, reason="catch up")
         while True:
@@ -252,10 +259,22 @@ class AppState:
         return {"configured": self.interest_configured(), "account": account, "last": self.db.get_json(INTEREST_LAST_KEY, dict)}
 
     def spawn(self, coro: Coroutine[Any, Any, Any]) -> None:
-        """Run a coroutine in the background without losing the task reference."""
+        """Run a coroutine in the background without losing the task reference; a crash is logged, not swallowed."""
         task = asyncio.create_task(coro)
         self.background_tasks.add(task)
-        task.add_done_callback(self.background_tasks.discard)
+        task.add_done_callback(self._background_done)
+
+    def _background_done(self, task: asyncio.Task[Any]) -> None:
+        self.background_tasks.discard(task)
+        if not task.cancelled() and (exc := task.exception()) is not None:
+            log.error("background task %s stopped", getattr(task.get_coro(), "__qualname__", task.get_name()), exc_info=exc)
+
+    async def stop_background(self) -> None:
+        """Cancel every background loop and wait for them, so none touches the database after it is closed."""
+        tasks = list(self.background_tasks)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     def derived_envelope(self, module: str, builder: Callable[[], Any], source: str = "firefly") -> dict[str, Any]:
         """Envelope for a view computed from a cached module: same status and freshness as its source,
@@ -654,21 +673,27 @@ class AppState:
             log.warning("%s view failed: %s", label, exc)
             return None
 
-    def attention(self, location: str | None = None) -> list[dict[str, Any]]:
-        """Items for the attention strip, built only from cached data so it never calls out. What the user has
-        said "got it" to is left out here, so the brief, the push and every view agree."""
+    def _attention_items(self, location: str | None) -> list[dict[str, Any]]:
+        """Everything the strip could say in this mode, "got it" or not, built only from cached data so it never calls out."""
         benefits = self._safe("benefits", self.benefits_public)
         finance = self._safe("finance", self.finance_summary)
         recurring = self._safe("recurring", self.recurring)
         cashback = self._safe("cashback", self.cashback)
         trip = self._safe("plans", self.plans.next_trip)
         tasks = self._safe("tasks", self.tasks.open)
+        location = location or self.db.get_setting("weather_location")  # the morning push has no browser to say which one
         items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks)
-        items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 
+    def attention(self, location: str | None = None) -> list[dict[str, Any]]:
+        """The strip: at most MAX_ITEMS, counted after the hidden ones are out so that a "got it" makes room for the next."""
+        return without_dismissed(self._attention_items(location), self.dismissed_attention())[:MAX_ITEMS]
+
     def attention_view(self, location: str | None = None) -> dict[str, Any]:
-        return {"items": self.attention(location), "dismissed": len(self.dismissed_attention())}
+        """The strip and how many items a "got it" is holding back right now."""
+        items = self._attention_items(location)
+        shown = without_dismissed(items, self.dismissed_attention())
+        return {"items": shown[:MAX_ITEMS], "dismissed": len(items) - len(shown)}
 
     # ---- "got it": chips the user has waved away
     def dismissed_attention(self) -> dict[str, dict[str, Any]]:
@@ -699,6 +724,7 @@ class AppState:
         benefits = self._safe("benefits", self.benefits_public)
         finance = self._safe("finance", self.finance_summary)
         now = utcnow()
+        location = location or self.db.get_setting("weather_location")
         return build_brief(
             self.cache,
             finance,
@@ -740,7 +766,7 @@ class AppState:
             )
             record.update(ok=True, error=None, headline=brief["headline"])
         except Exception as exc:
-            record.update(ok=False, error=f"{exc.__class__.__name__}: {exc}"[:200])
+            record.update(ok=False, error=failure_text(exc, "ntfy"))
             log.warning("brief push (%s) failed: %s", reason, record["error"])
         self.db.set_setting(BRIEF_LAST_KEY, json.dumps(record))
         return record

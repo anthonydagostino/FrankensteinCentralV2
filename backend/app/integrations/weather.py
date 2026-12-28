@@ -105,7 +105,10 @@ def parse_forecast(raw: dict[str, Any], now: datetime, units: str = "imperial") 
             break
 
     daily: list[dict[str, Any]] = []
+    today = now.astimezone(tz).date().isoformat()
     for idx, d in enumerate(daily_raw.get("time", []) or []):
+        if d < today:  # a forecast read before midnight is still used after it
+            continue
         dl, di = describe((daily_raw.get("weather_code") or [None])[idx], True)
         daily.append(
             {
@@ -208,10 +211,7 @@ class WeatherIntegration(BaseIntegration):
         cached = self._forecast_cache.get(loc.name)
         if not cached or not fresh(cached[0], now, FORECAST_FALLBACK_TTL):
             return {}
-        forecast = parse_forecast(cached[1], now, units)
-        today = now.astimezone(local_tz()).date().isoformat()
-        forecast["daily"] = [d for d in forecast["daily"] if d["date"] >= today]  # the outage may span midnight
-        return forecast
+        return parse_forecast(cached[1], now, units)
 
     async def _aqi(self, client: httpx.AsyncClient, loc: Location, now: datetime) -> int | None:
         cached = self._aqi_cache.get(loc.name)
@@ -225,7 +225,8 @@ class WeatherIntegration(BaseIntegration):
             value = resp.json().get("current", {}).get("us_aqi")
             aqi = int(value) if value is not None else None
         except Exception:
-            aqi = None
+            # not remembered, so the next refresh asks again; the last reading stands in while it is recent
+            return cached[1] if cached and fresh(cached[0], now, FORECAST_FALLBACK_TTL) else None
         self._aqi_cache[loc.name] = (now, aqi)
         return aqi
 

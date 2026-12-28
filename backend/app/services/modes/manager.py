@@ -156,7 +156,10 @@ class ModeManager:
             raise ValueError("event is older than the retention window")
         self.purge_locations(now)
         last = self.last_location()
-        if last and last["zone"] == name and last["event"] == event:
+        last_at = parse_iso(last["at"]) if last else None
+        recent = last_at is not None and abs(when - last_at) < timedelta(hours=settings.location_expiry_hours)
+        # only a recent one: the phone can miss a "leave", and next Friday's arrival is news even so
+        if last and recent and last["zone"] == name and last["event"] == event:
             return {"accepted": False, "reason": "duplicate", "zone": name, "event": event, "at": iso(when)}
         self.db.execute("INSERT INTO location_events(zone, event, at, received_at) VALUES(?,?,?,?)", (name, event, iso(when), iso(now)))
         gap = timedelta(minutes=settings.location_min_gap_minutes)

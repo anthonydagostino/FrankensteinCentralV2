@@ -252,6 +252,9 @@ def recent_transactions(transactions: list[dict[str, Any]], links: dict[str, Any
     return out
 
 
+OWN_ID_PREFIX = "fc-"  # external ids this dashboard gives the rows it posts itself (interest), which say nothing about the feed
+
+
 def freshness(data: dict[str, Any], accounts: list[dict[str, Any]], now: datetime, stale_after_hours: int) -> dict[str, Any]:
     """Newest transaction per bank fed account (external_id present, or any card account)."""
     newest: dict[str, str] = {}
@@ -260,7 +263,8 @@ def freshness(data: dict[str, Any], accounts: list[dict[str, Any]], now: datetim
     for t in data.get("transactions") or []:
         for key in ("source_id", "destination_id"):
             aid = t.get(key)
-            if aid in name_by_id and (t.get("external_id") or aid in card_ids) and t["date"] > newest.get(aid, ""):
+            fed = t.get("external_id") and not str(t["external_id"]).startswith(OWN_ID_PREFIX)
+            if aid in name_by_id and (fed or aid in card_ids) and t["date"] > newest.get(aid, ""):
                 newest[aid] = t["date"]
     per_account = [{"account_id": aid, "account": name_by_id[aid], "newest": d} for aid, d in newest.items()]
     per_account.sort(key=lambda r: r["newest"], reverse=True)

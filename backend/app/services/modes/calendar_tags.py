@@ -94,7 +94,7 @@ def looks_like_trip(event: dict[str, Any]) -> Mode | None:
     span = _span(event)
     if span is None:
         return None
-    nights = (span[1] - span[0]).days if event.get("all_day") else 0
+    nights = (span[1].date() - span[0].date()).days if event.get("all_day") else 0  # dates: a clock change makes a day 23 hours
     if not (any(w in title for w in TRIP_WORDS) or (event.get("all_day") and nights >= 2 and event.get("location"))):
         return None
     return "WORK_TRAVEL" if any(w in text for w in WORK_WORDS) else "VACATION"
@@ -111,7 +111,8 @@ def trip_suggestions(events: list[dict[str, Any]], settings: ModeSettings, now: 
         span = _span(event)
         if mode is None or span is None or span[1] <= now:
             continue
-        end_local = span[1].astimezone(settings.tz())
+        # an all-day event is a pair of dates in the feed's own zone; only a timed one is moved to the travel zone
+        end_local = span[1] if event.get("all_day") else span[1].astimezone(settings.tz())
         # an all-day end is the exclusive next day; the override should run through the last real day
         through: date = (
             (end_local.date() - timedelta(days=1)) if event.get("all_day") and end_local.time().hour == 0 and end_local.time().minute == 0 else end_local.date()
@@ -135,13 +136,13 @@ def trip_suggestions(events: list[dict[str, Any]], settings: ModeSettings, now: 
 def from_cache(cache: Cache, settings: ModeSettings) -> tuple[list[CalendarMode], bool]:
     """The engine's calendar input from the calendar module's last good payload, with a stale flag.
 
-    Stale means the last fetch failed or the payload is older than the module's own staleness rule; a
+    Stale means the last fetch failed (for one feed or for all of them) or the payload is older than the module's own staleness rule; a
     calendar that was never fetched, or is not configured, gives no events and is not called stale.
     """
     entry = cache.get("calendar")
     if entry is None or entry.data is None:
         return [], False
-    stale = cache.is_stale("calendar") or (entry.status == "error" and entry.fetched_at is not None)
+    stale = cache.is_stale("calendar") or (entry.status in ("error", "degraded") and entry.fetched_at is not None)
     return tagged_events(unique_events(entry.data), settings), stale
 
 

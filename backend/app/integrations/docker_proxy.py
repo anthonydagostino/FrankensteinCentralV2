@@ -74,7 +74,10 @@ def build_container(item: dict[str, Any], inspect: dict[str, Any] | None, previo
         exit_code = st.get("ExitCode")
         state = state or st.get("Status") or ""
         health_status = (st.get("Health") or {}).get("Status")
-        health = health_status.lower() if health_status else parse_health(status)
+        # the list was read just now, the inspection up to INSPECT_TTL ago: what the list says goes first
+        health = parse_health(status)
+        if health == "none" and health_status:
+            health = health_status.lower()
     else:
         health = parse_health(status)
     state = state or "unknown"

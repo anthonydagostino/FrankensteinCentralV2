@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from decimal import Decimal, InvalidOperation
+from decimal import InvalidOperation
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -15,7 +15,7 @@ from ..integrations.firefly import add_tags_to_group
 from ..services.benefits.classify import suggest_pattern
 from ..services.benefits.periods import cap_for, key_start, period_for
 from ..state import AppState
-from ..util import iso, today_local, utcnow
+from ..util import iso, money, today_local, utcnow
 
 log = logging.getLogger("frankenstein.routes.benefits")
 router = APIRouter(prefix="/api/benefits", tags=["benefits"], dependencies=[Depends(require_read)])
@@ -91,11 +91,16 @@ async def manual_usage(body: ManualBody, state: AppState = Depends(get_state)) -
         state.db.execute("DELETE FROM benefit_manual_usage WHERE benefit_id = ? AND period_key = ?", (body.benefit_id, body.period_key))
         state.invalidate_benefits()
         return {"ok": True, "removed": True}
+    if benefit.period == "multi_year":
+        raise HTTPException(status_code=400, detail="This benefit is tracked by its credit, not by period")
+    period = period_for(benefit.period, key_start(body.period_key))
+    if period.key != body.period_key:  # a key of another kind would be stored and never counted
+        raise HTTPException(status_code=400, detail=f"{body.period_key} is not one of this benefit's periods (they look like {period.key})")
     if body.amount in (None, ""):
-        amount = cap_for(benefit, period_for(benefit.period, key_start(body.period_key)))
+        amount = cap_for(benefit, period)
     else:
         try:
-            amount = Decimal(str(body.amount)).quantize(Decimal("0.01"))
+            amount = money(body.amount)
         except InvalidOperation as exc:
             raise HTTPException(status_code=400, detail="amount must be a number") from exc
         if amount < 0:
