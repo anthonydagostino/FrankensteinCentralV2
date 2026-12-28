@@ -52,6 +52,30 @@ def test_seed_once_and_the_statuses(tmp_path):
     assert s["counts"] == {"overdue": 1, "urgent": 0, "soon": 1, "unsure": 1}
 
 
+def test_untouched_seeds_follow_the_config_and_edited_ones_keep_their_values(tmp_path):
+    db = Database(tmp_path / "r.db")
+    r = Renewals(db)
+    first = [
+        RenewalConfig(key="passport", name="Passport", due=date(2031, 6, 1), every_months=120, unsure=True),
+        RenewalConfig(key="lease", name="Lease ends", due=date(2027, 8, 31), every_months=12),
+        RenewalConfig(key="fee", name="Card fee", due=date(2027, 2, 1), every_months=12),
+    ]
+    r.seed_config(first)
+    by_key = {i["key"]: i for i in r.all(TODAY)}
+    r.update(by_key["lease"]["id"], {"due": "2027-10-15"}, today=TODAY)  # Anthony set the real date
+    r.renew(by_key["fee"]["id"], TODAY)  # and renewed the fee early
+    second = [
+        RenewalConfig(key="passport", name="Passport", due=date(2031, 6, 1), every_months=120, note="Inside the cover"),  # now a real default
+        RenewalConfig(key="lease", name="Lease ends", due=date(2027, 7, 1), every_months=12),
+        RenewalConfig(key="fee", name="Card fee", due=date(2027, 2, 1), every_months=12),
+    ]
+    assert r.seed_config(second) == 0, "nothing new is added"
+    by_key = {i["key"]: i for i in r.all(TODAY)}
+    assert not by_key["passport"]["unsure"] and by_key["passport"]["note"] == "Inside the cover", "the untouched row followed the config"
+    assert by_key["lease"]["due"] == "2027-10-15", "the edited row kept Anthony's date"
+    assert by_key["fee"]["due"] == "2028-02-01", "the renewed row kept its roll"
+
+
 def test_renewed_rolls_forward_and_finishes_a_one_off(tmp_path):
     r = Renewals(Database(tmp_path / "r.db"))
     fee = r.add({"name": "Card fee", "due": "2025-02-14", "every_months": 12}, today=TODAY)

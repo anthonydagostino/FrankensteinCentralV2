@@ -86,13 +86,21 @@ class Renewals:
         self.db = db
 
     def seed_config(self, entries: list[Any]) -> int:
-        """Insert each config entry the first time its key is seen; never twice, never after a delete."""
+        """Insert each config entry the first time its key is seen; never twice, never after a delete. A seeded row
+        nobody has touched (never edited, never renewed) follows the config when it changes, so a default fixed in
+        the yaml lands on the box; a row Anthony edited or renewed keeps his values."""
         done = set(self.db.get_json(CONFIG_KEYS, list) or [])
         added = 0
         for e in entries:
+            body = {"name": e.name, "due": e.due.isoformat(), "every_months": e.every_months, "note": e.note, "url": e.url, "unsure": e.unsure}
             if e.key in done:
+                row = self.db.fetchone("SELECT id, edited, renewed_at FROM renewals WHERE key = ?", (e.key,))
+                if row is not None and not int(row["edited"]) and row["renewed_at"] is None:
+                    fields = clean(body)
+                    sets = ", ".join(f"{k} = ?" for k in fields)
+                    self.db.execute(f"UPDATE renewals SET {sets} WHERE id = ?", (*fields.values(), int(row["id"])))  # noqa: S608 - column names come from clean()
                 continue
-            self.add({"name": e.name, "due": e.due.isoformat(), "every_months": e.every_months, "note": e.note, "url": e.url, "unsure": e.unsure}, key=e.key)
+            self.add(body, key=e.key)
             done.add(e.key)
             added += 1
         self.db.set_setting(CONFIG_KEYS, json.dumps(sorted(done)))
@@ -166,6 +174,7 @@ class Renewals:
         if "due" in fields and "unsure" not in fields:
             fields["unsure"] = 0  # a date set by hand is the real one
         if fields:
+            fields["edited"] = 1  # from here on the row is Anthony's, and the config no longer touches it
             sets = ", ".join(f"{k} = ?" for k in fields)
             self.db.execute(f"UPDATE renewals SET {sets} WHERE id = ?", (*fields.values(), item_id))  # noqa: S608 - column names come from clean()
         return self.get(item_id, today)
