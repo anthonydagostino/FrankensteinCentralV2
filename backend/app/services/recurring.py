@@ -138,6 +138,11 @@ def detect(transactions: list[dict[str, Any]], today: date, ignored: set[str] | 
         increased = (not variable) and amounts[-1] > previous and (amounts[-1] - previous) >= previous * PRICE_INCREASE_MIN
         common_desc = Counter(r["description"] for r in rows).most_common(1)[0][0]
         annualized = amounts[-1] * Decimal(PER_YEAR[name])
+        # the price history: one entry per change, oldest first, so the audit can say when the creep started
+        history: list[dict[str, str]] = []
+        for d, a in zip(dates, amounts, strict=True):
+            if not history or money(history[-1]["amount"]) != a:
+                history.append({"date": d.isoformat(), "amount": money_str(a)})
         items.append(
             {
                 "key": key,
@@ -159,6 +164,8 @@ def detect(transactions: list[dict[str, Any]], today: date, ignored: set[str] | 
                 "days_until_next": (next_expected - today).days,
                 "monthly_cost": money_str(annualized / Decimal(12)),
                 "annual_cost": money_str(annualized),
+                "total_paid": money_str(sum(amounts, ZERO)),
+                "price_history": history[-8:],
                 "status": "lapsed" if lapsed else "active",
                 "new": is_new,
                 "price_increase": increased,

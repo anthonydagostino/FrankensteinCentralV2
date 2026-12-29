@@ -44,6 +44,7 @@ const SOURCE_HUE: Record<string, Hue> = {
   recurring: { box: "border-pink-500/40 bg-pink-500/10", icon: "text-pink-300", disc: "bg-pink-500/20 text-pink-200" },
   restock: { box: "border-rose-500/40 bg-rose-500/10", icon: "text-rose-300", disc: "bg-rose-500/20 text-rose-200" },
   renewals: { box: "border-amber-500/40 bg-amber-500/10", icon: "text-amber-300", disc: "bg-amber-500/20 text-amber-200" },
+  subscriptions: { box: "border-fuchsia-500/40 bg-fuchsia-500/10", icon: "text-fuchsia-300", disc: "bg-fuchsia-500/20 text-fuchsia-200" },
   benefits: { box: "border-indigo-500/40 bg-indigo-500/10", icon: "text-indigo-300", disc: "bg-indigo-500/20 text-indigo-200" },
   vault: { box: "border-violet-500/40 bg-violet-500/10", icon: "text-violet-300", disc: "bg-violet-500/20 text-violet-200" },
   containers: { box: "border-zinc-500/40 bg-zinc-500/10", icon: "text-zinc-300", disc: "bg-zinc-500/20 text-zinc-200" },
