@@ -1,10 +1,10 @@
-"""The city: every block in New York starts dark, and a block walked end to end lights up for good.
+"""The city: every block in Manhattan starts dark, and a block walked end to end lights up for good.
 
 The phone sends its position while it moves (OwnTracks or Overland). Each position is matched to the street it is on
 and then thrown away: what is kept is a list of lit blocks, each with the day it lit up. There is no trail, no time of
 day and no coordinate in the database or the log. The last position and the half walked blocks live in memory only.
 
-The map (app/data/nyc.json.gz, built by scripts/build-city-map.py) is in whole meters from its southwest corner. A
+The map (app/data/manhattan.json.gz, built by scripts/build-city-map.py) is in whole meters from its southwest corner. A
 block is a street between two corners; the two sides of a divided avenue are one block with two lines.
 """
 
@@ -27,7 +27,7 @@ from ..settings import Settings
 from ..util import iso, local_tz, parse_iso, utcnow
 from .phone_token import PhoneToken
 
-MAP_FILE = Path(__file__).resolve().parent.parent / "data" / "nyc.json.gz"
+MAP_FILE = Path(__file__).resolve().parent.parent / "data" / "manhattan.json.gz"
 TOKEN_KEY = "city_track_token"  # noqa: S105 - a settings key, not a secret
 SEEDED_KEY = "city_demo_seeded"
 
@@ -64,8 +64,7 @@ class CityMap:
         data = json.loads(gzip.decompress(self.packed))
         self.west, self.south = data["origin"]
         self.kx, self.ky = data["meters_per_degree"]
-        self.boroughs: list[str] = data["boroughs"]
-        self.hoods: list[tuple[str, int]] = [(n, b) for n, b in data["hoods"]]
+        self.hoods: list[str] = data["hoods"]
         joined = data["keys"]
         self.keys = [joined[i : i + 8] for i in range(0, len(joined), 8)]
         self.index = {k: i for i, k in enumerate(self.keys)}
@@ -239,7 +238,7 @@ class City:
         for (lat, lon), radius, ago in (
             ((40.7359, -73.9911), 900, 50),
             ((40.7265, -73.9815), 700, 21),
-            ((40.7170, -73.9570), 650, 6),
+            ((40.8248, -73.9475), 650, 6),
             ((40.7812, -73.9665), 500, 0),
         ):
             x0, y0 = city.place(lat, lon)
@@ -306,7 +305,6 @@ class City:
             "lit_total": sum(by_hood.values()),
             "lit_week": sum(len(v) for day, v in lit.items() if day >= week),
             "lit": lit,
-            "boroughs": city.boroughs,
-            "hoods": [{"name": n, "borough": b, "lit": by_hood[i], "blocks": city.totals[i]} for i, (n, b) in enumerate(city.hoods)],
+            "hoods": [{"name": n, "lit": by_hood[i], "blocks": city.totals[i]} for i, n in enumerate(city.hoods)],
             "tracker": {"token_set": rec is not None, "since": (rec or {}).get("since"), "last_heard": iso(self.last_heard) if self.last_heard else None},
         }

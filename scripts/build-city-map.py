@@ -3,14 +3,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["pyarrow", "shapely", "numpy"]
 # ///
-"""Builds backend/app/data/nyc.json.gz, the street map behind "The city": every walkable block in the five boroughs.
+"""Builds backend/app/data/manhattan.json.gz, the street map behind "The city": every walkable block in Manhattan.
 
     uv run scripts/build-city-map.py [--release 2026-12-16.0] [--cache DIR]
 
 Streets are from Overture Maps (OpenStreetMap contributors, ODbL); the shoreline and the neighborhoods are the city's
 2020 Neighborhood Tabulation Areas (NYC Open Data). A block is a street between two corners, and belongs to the
-neighborhood its middle is in, or the nearest one for a street along a park. Blocks in airports, cemeteries and on
-Rikers Island are left out: nobody can walk them. Blocks keep their key (a hash of where they are) across rebuilds, so
+neighborhood its middle is in, or the nearest one for a street along a park. Blocks in cemeteries are left out, and
+so are the islands nobody lives on (Governors, Randall's, Ellis, Liberty). Blocks keep their key (a hash of where they are) across rebuilds, so
 what was walked stays lit.
 """
 
@@ -40,7 +40,7 @@ from shapely.geometry import LineString, shape
 
 W, S, E, N = -74.27, 40.49, -73.69, 40.92
 KX, KY = 111_320 * math.cos(math.radians(40.7)), 110_950  # meters per degree here
-BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "The Bronx", "Staten Island"]
+BOROUGH = "Manhattan"
 WALKED = {
     "residential",
     "living_street",
@@ -53,7 +53,7 @@ WALKED = {
 }
 AREAS = "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500"
 CLOSED = {"5", "7", "8"}  # Rikers Island, cemeteries, airports
-OUT = Path(__file__).resolve().parent.parent / "backend/app/data/nyc.json.gz"
+OUT = Path(__file__).resolve().parent.parent / "backend/app/data/manhattan.json.gz"
 
 
 def fetch(
@@ -228,27 +228,29 @@ def main() -> None:
     if not path.exists():
         with urllib.request.urlopen(AREAS, timeout=60) as reply:
             path.write_bytes(reply.read())
-    shapes, closed, ground = [], [], []
+    shapes, closed, ground, beyond = [], [], [], []
     for f in json.loads(path.read_text())["features"]:
         p, area = f["properties"], meters(shape(f["geometry"]))
+        if p["boroname"] != BOROUGH:
+            beyond.append(area)
+            continue
         ground.append(area)
         if p["ntatype"] == "0":
-            shapes.append(
-                (
-                    p["ntaname"],
-                    BOROUGHS.index(
-                        {"Bronx": "The Bronx"}.get(p["boroname"], p["boroname"])
-                    ),
-                    area,
-                )
-            )
+            shapes.append((p["ntaname"], area))
         elif p["ntatype"] in CLOSED:
             closed.append(area)
+    # the islands people live on: Manhattan and Roosevelt, not Governors, Randall's, Ellis or Liberty
+    homes = shapely.union_all([g for _, g in shapes])
+    ground = [
+        poly
+        for poly in shapely.union_all(ground).buffer(15).buffer(-15).geoms
+        if poly.intersection(homes).area > 50_000
+    ]
     mids = [line.interpolate(0.5, normalized=True) for _, line in lines]
-    # in the city: in one of its areas, or on a pier or a border street right beside one
+    # in Manhattan: in one of its areas, or on a pier or a border street right beside one
     keep = np.zeros(len(lines), bool)
     keep[STRtree(mids).query(ground, predicate="dwithin", distance=30)[1]] = True
-    keep[STRtree(mids).query(closed, predicate="contains")[1]] = False
+    keep[STRtree(mids).query([*closed, *beyond], predicate="contains")[1]] = False
     lines = [x for x, k in zip(lines, keep, strict=True) if k]
     group = pair_up(lines)
     members = defaultdict(list)
@@ -258,7 +260,7 @@ def main() -> None:
     centers = [lines[m[0]][1].interpolate(0.5, normalized=True) for m in order]
     tree = STRtree([g for *_, g in shapes])
     mine = [int(tree.nearest(c)) for c in centers]
-    used = sorted(set(mine), key=lambda h: (shapes[h][1], shapes[h][0]))
+    used = sorted(set(mine), key=lambda h: shapes[h][0])
     renumber = {h: i for i, h in enumerate(used)}
 
     names: dict[str, int] = {}
@@ -281,7 +283,7 @@ def main() -> None:
             shapes_out.append(flat)
         blocks.append([names.setdefault(name, len(names)), renumber[h], *shapes_out])
     land = []
-    for poly in shapely.union_all(ground).buffer(15).buffer(-15).simplify(10).geoms:
+    for poly in (g.simplify(10) for g in ground):
         if poly.area > 20_000:
             pts = [(round(x), round(y)) for x, y in poly.exterior.coords]
             land.append(
@@ -298,8 +300,7 @@ def main() -> None:
         "source": f"Overture Maps {a.release}, OpenStreetMap contributors (ODbL), NYC Open Data",
         "origin": [W, S],
         "meters_per_degree": [round(KX, 3), KY],
-        "boroughs": BOROUGHS,
-        "hoods": [[shapes[h][0], shapes[h][1]] for h in used],
+        "hoods": [shapes[h][0] for h in used],
         "names": list(names),
         "keys": "".join(keys),
         "blocks": blocks,

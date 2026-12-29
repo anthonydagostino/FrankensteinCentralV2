@@ -391,3 +391,8 @@ One line per choice the spec left open, in the order they were made.
 - The castle in the clouds moved from level 35 to 75 to make room for what comes before it.
 - Net worth gets no predicted date. Four weeks of a bank balance say nothing about 2045.
 - The ride, the outfit and the fortune trial are hidden with the amounts, since each gives the balance away.
+
+## The city is Manhattan (2.59.0)
+- Anthony asked for Manhattan only. The map file is built for it (6,993 blocks, 32 neighborhoods) rather than filtered on the page, so it is a tenth of the size and the percentages are of Manhattan. The borough picker is gone.
+- Roosevelt Island is in, since people live there. Governors, Randall's, Ellis and Liberty are out: they would weigh on the share of a neighborhood across the water. Marble Hill is out too: the city counts it with a Bronx neighborhood.
+- A block keeps its key, so what was lit in Manhattan stays lit. Blocks lit elsewhere stay in the table and are not counted; they come back if the map ever grows.

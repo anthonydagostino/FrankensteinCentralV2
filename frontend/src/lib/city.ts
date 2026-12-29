@@ -2,7 +2,7 @@ import type { CityData } from "../api/types";
 
 /** The street map as the server builds it (scripts/build-city-map.py): whole meters from the southwest corner, y up. */
 export interface StreetFile {
-  hoods: [name: string, borough: number][];
+  hoods: string[];
   names: string[];
   /** street name, neighborhood, then its lines: the first point, then the step to each next one */
   blocks: (number | number[])[][];

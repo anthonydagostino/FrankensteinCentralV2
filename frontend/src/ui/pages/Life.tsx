@@ -87,7 +87,7 @@ export function LifePage({ config, readOnly }: { config?: PublicConfig; readOnly
             <span className="min-w-0">
               <span className="block text-body font-semibold text-txt">The city</span>
               <span className="block text-small text-txt2">
-                {share(city.data.data.lit_total, city.data.data.blocks)} of New York lit, {city.data.data.lit_week} new{" "}
+                {share(city.data.data.lit_total, city.data.data.blocks)} of Manhattan lit, {city.data.data.lit_week} new{" "}
                 {city.data.data.lit_week === 1 ? "block" : "blocks"} this week
               </span>
             </span>
