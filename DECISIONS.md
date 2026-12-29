@@ -396,3 +396,16 @@ One line per choice the spec left open, in the order they were made.
 - Anthony asked for Manhattan only. The map file is built for it (6,993 blocks, 32 neighborhoods) rather than filtered on the page, so it is a tenth of the size and the percentages are of Manhattan. The borough picker is gone.
 - Roosevelt Island is in, since people live there. Governors, Randall's, Ellis and Liberty are out: they would weigh on the share of a neighborhood across the water. Marble Hill is out too: the city counts it with a Bronx neighborhood.
 - A block keeps its key, so what was lit in Manhattan stays lit. Blocks lit elsewhere stay in the table and are not counted; they come back if the map ever grows.
+
+## The saga, seasons and letters (2.60.0)
+- They fill the space between a day's quest and the twenty year climb: a chapter takes weeks to months, a season three months, a letter years.
+- A chapter counts only what happens after it began, and it starts the first day the page is seen. Otherwise years of old workouts would finish half the book on day one.
+- Chapters have no deadline and never fail. The seasons already carry the clock.
+- A finished chapter is kept in `settings` (`character_campaign`) with its day and is never taken back, even if a source later drops the workouts that finished it.
+- Later chapters and books keep their titles to themselves. The current one shows everything it asks.
+- Seasons are calendar quarters worked out from the ledger, so nothing is stored. The cup pays no XP, since XP is what wins it. Chapters pay 300 XP, and that does not count toward quests or bounties.
+- Before the seventh day of a season its pace is left out: a few days say nothing about three months.
+- The text of a sealed letter never leaves the server, not even its length. Letters are stored as plain text in the database, so someone with the server's files can read them, and the page only promises what it can keep: that no screen shows them early.
+- A letter keeps the look, clothes and level of the day it was written, so it opens next to that person.
+- Letters need the full session even to read, unlike the rest of the sheet, so the wall monitor shows none of it.
+- A sealed letter can be burned (after a second press) but not read or edited.

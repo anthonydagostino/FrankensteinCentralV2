@@ -239,6 +239,15 @@ export function Hand({ item, x }: { item: Item; x: number }) {
             <path className="glimmer" d="M-4 -74 l-8 13 h6 l-3 11 11 -14 h-6 l3 -10 Z" fill="#8be9ff" strokeWidth="0" />
           </g>
         );
+      case "tome":
+        return (
+          <g {...o}>
+            <path d="M-17 -16 H15 V22 H-17 Z" fill="#6b2f4a" />
+            <path d="M-13 18 H15 V25 H-13 Q-17 25 -17 21.500 Q-17 18 -13 18 Z" fill="#f1ead8" />
+            <path d="M-12 -16 V18" stroke="#3d1828" />
+            <path d="M3 -9 l-6 10 h5 l-3 8 9 -11 h-5 l3 -7 Z" fill={GOLD} strokeWidth="0" />
+          </g>
+        );
       default:
         return null;
     }
@@ -320,6 +329,16 @@ export function Back({ item, sh = 34 }: { item: Item; sh?: number }) {
               />
             </g>
           ))}
+        </g>
+      );
+    case "banner":
+      return (
+        <g {...o}>
+          <rect x="146" y="-20" width="5" height="190" rx="2" fill="#7a5234" />
+          <circle cx="148.500" cy="-22" r="5" fill={GOLD} />
+          <path d="M151 -14 H192 V62 L171.500 50 L151 62 Z" fill="#7b4bd1" />
+          <path d="M156 -9 H187 M171.500 -4 V40" stroke={GOLD} strokeWidth="2" />
+          <path d="M171.500 4 l5 9 9 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 9 -1 Z" fill={GOLD} strokeWidth="0" />
         </g>
       );
     default:

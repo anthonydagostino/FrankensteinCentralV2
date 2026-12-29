@@ -1,4 +1,4 @@
-import { Award, Compass, MapPin, Skull, Sparkles, Star, TrendingUp, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, Compass, MapPin, Skull, Sparkles, Star, TrendingUp, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { BossFight, CharacterData } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
@@ -7,6 +7,8 @@ import { ProgressBar } from "../../components/Bars";
 import { formatDateOnly } from "../../lib/format";
 import { fightWords, num } from "../../lib/progress";
 import { Panel } from "../smarthome/Panel";
+import { Letters } from "./Letters";
+import { Campaign, TrophyRoom } from "./Saga";
 
 const NOTHING = {};
 
@@ -108,6 +110,7 @@ const KIND: Record<string, { icon: LucideIcon; text: string }> = {
   place: { icon: MapPin, text: "text-orange-300" },
   bucket: { icon: Star, text: "text-orange-300" },
   boss: { icon: Skull, text: "text-red-300" },
+  chapter: { icon: BookOpen, text: "text-violet-300" },
   badge: { icon: Award, text: "text-amber-300" },
   level: { icon: TrendingUp, text: "text-emerald-300" },
 };
@@ -199,19 +202,22 @@ function Bestiary({ data }: { data: CharacterData }) {
   );
 }
 
-export function StoryTab({ data }: { data: CharacterData }) {
+export function StoryTab({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
   return (
     <div className="space-y-4">
+      <Campaign data={data} />
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-4">
-          <TimeMachine data={data} />
+          {!readOnly && <Letters data={data} />}
           <LongRoad data={data} />
         </div>
         <div className="min-w-0 space-y-4">
           <Chronicle data={data} />
+          <TimeMachine data={data} />
           <Past fights={data.past} />
         </div>
       </div>
+      <TrophyRoom data={data} />
       <Bestiary data={data} />
     </div>
   );

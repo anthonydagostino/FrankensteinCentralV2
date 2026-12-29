@@ -13,12 +13,13 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from ..util import iso, today_local, utcnow
-from . import adventure, loot, weekly, xp
+from . import adventure, loot, saga, weekly, xp
 from .avatar import body, build, measure, outfit, ride
 from .cash import card_ids, resolve_cash_accounts
 from .character import BADGES, LEVEL_STEP, STAT_STEP, TIERS, beaten, bestiary, build_character, calendar, fight, level_of, level_ups
-from .climb import build_climb
+from .climb import FORMS, LEVEL_GOAL, build_climb
 from .fitness.calc import SetRow, dated_sets
+from .letters import Letters
 from .paycheck import build_paycheck, month_bounds
 
 if TYPE_CHECKING:
@@ -31,6 +32,8 @@ FIGHTS_KEY = "character_fights"
 QUESTS_KEY = "character_quests"
 EASY_MODES = ("SICK", "VACATION")  # the only quest is to rest
 GEAR_KEY = "character_gear"
+CAMPAIGN_KEY = "character_campaign"
+MOCK_CHAPTERS = (75, 45)  # sample data: this many days ago the first chapters ended
 MONTHS_KEY = "character_months"  # the last body fat, size and net worth of every month: their sources forget
 WEEKLY_LAST_KEY = "weekly_last"
 VOW_DAYS = 21  # a kept decision is recounted for this long, for charges and nights that arrive late
@@ -43,6 +46,7 @@ class Progress:
         self.state = state
         self.ledger = xp.Ledger(state.db)
         self.health = xp.HealthDays(state.db)
+        self.letter_box = Letters(state.db)
 
     # ---- reading the sources
     def _source(self, module: str) -> tuple[dict[str, Any] | None, bool]:
@@ -185,7 +189,7 @@ class Progress:
         first = min(weeks).isoformat()
         self.ledger.settle("quest", adventure.quest_events(picks, days, f.today), lambda e: e.key.split(":")[1] in picks)
         self.ledger.settle("bounty", adventure.bounty_events(weeks, days, f.today), lambda e: e.key.split(":")[1] >= first)
-        f.events = [e for e in f.events if e.kind not in adventure.EARNED] + self.ledger.rows("quest") + self.ledger.rows("bounty")
+        f.events = [e for e in f.events if e.kind not in adventure.QUEST_KINDS] + self.ledger.rows("quest") + self.ledger.rows("bounty")
 
     def wear(self, slot: str, item: str | None) -> None:
         """Put something on, or leave the slot empty (None). Only what has been earned."""
@@ -338,6 +342,39 @@ class Progress:
             )
         return out
 
+    def _campaign(self, f: weekly.Facts) -> dict[str, Any]:
+        """The chapters so far. It starts the first day it is seen, so the past does not finish half of it at once."""
+        mock, db = self.state.settings.mock_mode, self.state.db
+        begin = f.today.isoformat()
+        sample: dict[str, Any] = {"since": begin, "done": [(f.today - timedelta(days=n)).isoformat() for n in MOCK_CHAPTERS]}
+        stored = sample if mock else db.get_json(CAMPAIGN_KEY, dict) or {}
+        since, before = stored.get("since") or begin, stored.get("done") or []
+        deeds = [e for e in f.events if e.kind != "chapter"]
+        done = saga.finish_days(deeds, since, before)
+        paid = saga.chapter_events(done)
+        if not mock:
+            if not stored or done != before:
+                db.set_setting(CAMPAIGN_KEY, json.dumps({"since": since, "done": done}))
+            self.ledger.settle("chapter", paid, xp.never)
+        f.events = deeds + paid
+        return saga.campaign(deeds, since, done)
+
+    # ---- letters to a later self
+    def letters(self) -> dict[str, Any]:
+        sheet = self.character()
+        level, form = sheet["level"]["level"], sheet["climb"]["form"]
+        return {"letters": self.letter_box.all(today_local(), level, form), "level": level, "form": form, "last_level": LEVEL_GOAL, "last_form": len(FORMS)}
+
+    def write_letter(self, text: str, kind: str, target: str) -> None:
+        sheet = self.character()
+        level, form = sheet["level"]["level"], sheet["climb"]["form"]
+        then = {"level": level, "form": form, "form_name": FORMS[form - 1], "look": sheet["look"], "worn": sheet["gear"]["worn"]}
+        self.letter_box.write(text, kind, target, today_local(), level, form, (LEVEL_GOAL, len(FORMS)), then)
+
+    def open_letter(self, ident: int) -> None:
+        sheet = self.character()
+        self.letter_box.open(ident, today_local(), sheet["level"]["level"], sheet["climb"]["form"])
+
     def character(self) -> dict[str, Any]:
         today = today_local()
         f = self._facts(today)
@@ -350,6 +387,8 @@ class Progress:
         if won:
             self.ledger.settle("boss", won, xp.never)
             f.events = [e for e in f.events if e.kind != "boss"] + won
+        story = self._campaign(f)
+        year = saga.seasons(f.events, today)
         covered, budget = self._budget(today)
         boss = fight(f.events, today, budget, today, beaten(past, today)) | {"budget_missing": covered and budget is None}
         rows = self._lifts()
@@ -363,11 +402,14 @@ class Progress:
         overdue = sum(1 for t in f.open_tasks if t.get("due_state") == "overdue")
         away = bool(f.trip and f.trip["starts"] <= today.isoformat() <= f.trip["ends"])
         counts = Counter(e.kind for e in f.events)
+        counts["season"] = year["gold"]
         chosen = self.state.db.get_json(GEAR_KEY, dict) or {}
         gear = loot.wardrobe(counts, level, stats, {r["key"]: r["best"] for r in runs}, chosen)
         road = adventure.road(f.health)
         return sheet | {
             "climb": build_climb(f.events, today, level, LEVEL_STEP, stats, look, road, f.health, adventure.STEPS_PER_MILE),
+            "campaign": story,
+            "seasons": year,
             "bestiary": bestiary(today, boss, past),
             "calendar": calendar(f.events, today),
             "forecast": loot.forecast(f.events, today, level, gear["items"], LEVEL_STEP, STAT_STEP),

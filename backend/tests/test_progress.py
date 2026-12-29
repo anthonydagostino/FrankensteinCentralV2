@@ -11,7 +11,7 @@ import pytest
 
 from app.config_loader import PlanLine
 from app.db import Database
-from app.services import adventure, loot, weekly, xp
+from app.services import adventure, loot, saga, weekly, xp
 from app.services import progress as progress_mod
 from app.services.avatar import OUTFITS, body, build, measure, outfit, ride
 from app.services.character import BOSS_HP, beaten, bestiary, build_character, fight, level_of
@@ -277,6 +277,65 @@ def test_the_bestiary_keeps_the_latest_meeting():
     assert [b["status"] for b in book[:3]] == ["lost", "fighting", None] and book[11]["wins"] == 1
 
 
+# ---- the saga
+def test_a_chapter_counts_only_what_came_after_it_began():
+    first = dict(saga.CHAPTERS[0][4])
+    early = [ev(k, MONDAY - timedelta(days=1), i) for k, n in first.items() for i in range(n)]
+    assert saga.finish_days(early, MONDAY.isoformat(), []) == []
+    now = [ev(k, MONDAY + timedelta(days=i)) for k, n in first.items() for i in range(n)]
+    done = saga.finish_days(early + now, MONDAY.isoformat(), [])
+    assert done == [(MONDAY + timedelta(days=max(first.values()) - 1)).isoformat()]
+    # what finished the first chapter does not also count for the second
+    story = saga.campaign(early + now, MONDAY.isoformat(), done)
+    assert story["now"]["number"] == 2 and all(g["have"] == 0 for g in story["now"]["goals"])
+    # and a finished chapter is kept when its deeds are gone
+    assert saga.finish_days([], MONDAY.isoformat(), done) == done
+
+
+def test_every_chapter_can_be_counted_and_the_last_one_ends_the_story():
+    assert len(saga.CHAPTERS) == len(saga.BOOKS) * saga.A_BOOK and len({c[3] for c in saga.CHAPTERS}) == len(saga.CHAPTERS)
+    assert {k for c in saga.CHAPTERS for k, _ in c[4]} <= set(saga.GOAL_WORDS) & set(xp.XP)
+    over = saga.campaign([], MONDAY.isoformat(), [MONDAY.isoformat()] * len(saga.CHAPTERS))
+    assert over["now"] is None and over["book"] == len(saga.BOOKS)
+
+
+def test_seasons_are_quarters_and_keep_their_cup():
+    got = saga.seasons([*many("session", 60, date(2026, 10, 1)), *many("session", 40, date(2027, 1, 1))], date(2027, 2, 14))
+    assert [(s["name"], s["cup_name"]) for s in got["past"]] == [("Fall 2026", "Bronze")]
+    now = got["now"]
+    assert (now["name"], now["end"], now["xp"], now["cup"], now["next"], now["pace"]) == ("Winter 2027", "2027-03-31", 2000, 0, "Bronze", "Bronze")
+    assert saga.seasons([], date(2027, 1, 2))["now"]["pace"] is None
+
+
+def test_a_letter_stays_sealed_until_its_day(client, monkeypatch):
+    url = "/api/character/letters"
+    box = client.get(url).json()["data"]
+    today = progress_mod.today_local()
+    for bad in (
+        ("date", today.isoformat()),
+        ("date", "soon"),
+        ("level", str(box["level"])),
+        ("level", "151"),
+        ("form", "-3"),
+        ("form", "\u00b2"),
+        ("mood", "1"),
+    ):
+        assert client.post(url, json={"text": "Hello", "kind": bad[0], "target": bad[1]}).status_code == 400, bad
+    assert client.post(url, json={"text": "  ", "kind": "form", "target": "10"}).status_code == 400
+    assert client.post(url, json={"text": "Did we do it?", "kind": "date", "target": (today + timedelta(days=30)).isoformat()}).status_code == 200
+    reply = client.get(url)
+    (letter,) = reply.json()["data"]["letters"]
+    assert letter["state"] == "sealed" and "Did we do it?" not in reply.text
+    assert client.post(f"{url}/{letter['id']}/open").status_code == 400
+    monkeypatch.setattr(progress_mod, "today_local", lambda: today + timedelta(days=30))
+    reply = client.get(url)
+    assert reply.json()["data"]["letters"][0]["state"] == "ready" and "Did we do it?" not in reply.text
+    assert client.post(f"{url}/{letter['id']}/open").status_code == 200
+    (letter,) = client.get(url).json()["data"]["letters"]
+    assert letter["text"] == "Did we do it?" and letter["then"]["level"] == box["level"] and letter["then"]["look"]["body"]
+    assert client.delete(f"{url}/{letter['id']}").status_code == 200 and client.delete(f"{url}/{letter['id']}").status_code == 404
+
+
 # ---- the week
 def facts(**over) -> weekly.Facts:
     return weekly.Facts(**{"today": SUNDAY, "events": [], "health": [], **over})
@@ -397,6 +456,7 @@ def test_the_kiosk_reads_but_does_not_decide(tmp_path_factory):
     kiosk.get(f"/kiosk?token={os.environ['KIOSK_TOKEN']}", follow_redirects=False)
     week = kiosk.get("/api/weekly").json()["data"]["next_week"]
     assert kiosk.get("/api/character").status_code == 200
+    assert kiosk.get("/api/character/letters").status_code in (401, 403)
     assert kiosk.put(f"/api/weekly/{week}/decision", json={"kind": "sleep", "target": "5"}).status_code in (401, 403)
 
 
@@ -423,6 +483,8 @@ def test_a_real_month_is_judged_once_and_a_kept_decision_pays(tmp_path_factory, 
     assert [f["status"] for f in sheet["past"]] == ["won"]
     keys = {r["key"] for r in state.db.fetchall("SELECT key FROM xp_log")}
     assert {"boss:2027-02", "vow:2027-02-22"} <= keys
+    # the campaign starts the day it is first seen: February's workouts do not finish chapters
+    assert state.db.get_json(progress_mod.CAMPAIGN_KEY, dict) == {"since": "2027-03-02", "done": []}
     # the month's net worth is kept for the time machine; the sample scale is not, and a bank outage does not wipe it
     kept = state.db.get_json(progress_mod.MONTHS_KEY, dict)
     assert set(kept) == {"2027-03"} and set(kept["2027-03"]) == {"net_worth"}

@@ -1074,7 +1074,68 @@ export interface Road {
   since: string;
   stops: { miles: number; name: string; line: string; reached: boolean }[];
 }
+export interface Season {
+  key: string;
+  season: string;
+  name: string;
+  theme: string;
+  start: string;
+  end: string;
+  xp: number;
+  /** 0 for none, then 1 for Bronze up to 5 for Mythic. */
+  cup: number;
+  cup_name: string | null;
+  deeds: string[];
+}
+export interface Campaign {
+  total: number;
+  book: number;
+  books: string[];
+  /** Chapters in a book. */
+  a_book: number;
+  xp: number;
+  now: {
+    number: number;
+    title: string;
+    opening: string;
+    relic: string;
+    since: string;
+    goals: { kind: string; words: string; have: number; need: number; done: boolean }[];
+  } | null;
+  past: { number: number; title: string; opening: string; ending: string; relic: string; day: string }[];
+}
+export type SealKind = "date" | "level" | "form";
+export interface Letter {
+  id: number;
+  kind: SealKind;
+  target: string;
+  written: string;
+  state: "sealed" | "ready" | "open";
+  opened: string | null;
+  /** Only once it has been opened; the server keeps it until then. */
+  text: string | null;
+  then: { level: number; form: number; form_name: string; look: CharacterLook; worn: Worn } | null;
+}
+export interface LettersData {
+  letters: Letter[];
+  level: number;
+  form: number;
+  last_level: number;
+  last_form: number;
+}
 export interface CharacterData {
+  campaign: Campaign;
+  seasons: {
+    now: Season & {
+      days_left: number;
+      next: string | null;
+      next_xp: number | null;
+      pace: string | null;
+      cups: { name: string; xp: number; won: boolean }[];
+    };
+    past: Season[];
+    gold: number;
+  };
   climb: Climb;
   bestiary: { month: string; month_name: string; name: string; line: string; weak_to: string; status: BossFight["status"] | null; wins: number }[];
   /** XP a day for half a year, from a Monday to today. */

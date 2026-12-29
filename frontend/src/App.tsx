@@ -129,7 +129,7 @@ function Shell() {
         <Route path="/fitness" element={<Navigate to="/fitness/weight" replace />} />
         <Route path="/fitness/:view" element={<FitnessPage readOnly={readOnly} />} />
         <Route path="/tasks" element={<TasksPage readOnly={readOnly} />} />
-        <Route path="/character" element={<CharacterPage />} />
+        <Route path="/character" element={<CharacterPage readOnly={readOnly} />} />
         <Route path="/week" element={<WeeklyPage readOnly={readOnly} />} />
         <Route path="/smart-home" element={<SmartHomePage readOnly={readOnly} />} />
         <Route path="/modes" element={<ModesPage readOnly={readOnly} />} />

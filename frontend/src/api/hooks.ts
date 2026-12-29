@@ -53,6 +53,8 @@ import type {
   SalaryInput,
   SettingsData,
   CharacterData,
+  LettersData,
+  SealKind,
   GearSlot,
   DecisionInput,
   WeeklyData,
@@ -209,6 +211,10 @@ export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MI
 export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
 export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const useCharacter = () => useEnvelope<CharacterData>(["character"], "/api/character", 5 * MIN);
+export const useLetters = (enabled = true) => useEnvelope<LettersData>(["letters"], "/api/character/letters", 15 * MIN, enabled);
+export const useWriteLetter = () => useSend<{ text: string; kind: SealKind; target: string }>("POST", "/api/character/letters", [["letters"]]);
+export const useOpenLetter = () => useSend<number>("POST", (id) => `/api/character/letters/${id}/open`, [["letters"]]);
+export const useBurnLetter = () => useSend<number>("DELETE", (id) => `/api/character/letters/${id}`, [["letters"]]);
 export const useWeekly = () => useEnvelope<WeeklyData>(["weekly"], "/api/weekly", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);

@@ -178,6 +178,16 @@ CREATE TABLE IF NOT EXISTS week_decisions (
   kept INTEGER,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS letters (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL,
+  written_day TEXT NOT NULL,
+  then_json TEXT NOT NULL,
+  opened_day TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS location_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   zone TEXT NOT NULL,

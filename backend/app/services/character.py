@@ -58,6 +58,7 @@ BADGES: tuple[tuple[str, str, str, tuple[int, ...]], ...] = (
     ("vow", "Kept my word", "weekly decisions kept", (4, 12, 26, 52, 104, 208, 400, 700)),
     ("quest_all", "Perfectionist", "days with every quest done", (3, 15, 50, 150, 365, 750, 1500, 2500)),
     ("bounty", "Bounty hunter", "bounties collected", (3, 15, 50, 100, 250, 500, 1000, 2000)),
+    ("chapter", "Storyteller", "chapters finished", (2, 4, 8, 12, 16, 20, 22, 24)),
     ("boss", "Boss slayer", "bosses beaten", (1, 3, 6, 12, 24, 48, 75, 100)),
 )
 TIERS = ("Bronze", "Silver", "Gold", "Diamond", "Master", "Grandmaster", "Mythic", "Immortal")
