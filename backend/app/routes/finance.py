@@ -269,6 +269,30 @@ async def finance_recurring_ignore(body: IgnoreBody, state: AppState = Depends(g
     return {"ok": True, "ignored": sorted(keys)}
 
 
+@router.get("/finance/subscriptions")
+async def finance_subscriptions(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """The subscription audit: yearly cost, price creep and the keep or cancel decision for each recurring charge."""
+    return state.derived_envelope("subscriptions", state.subscriptions)
+
+
+class DecisionBody(BaseModel):
+    key: str
+    decision: str | None = None  # keep, cancel, or None to clear
+    by: str | None = None
+    note: str | None = None
+
+
+@router.post("/finance/subscriptions/decide", dependencies=[Depends(require_write)])
+async def finance_subscriptions_decide(body: DecisionBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    if not body.key or len(body.key) > 120:
+        raise HTTPException(status_code=400, detail="key is required")
+    try:
+        decisions = state.set_subscription_decision(body.key, body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "decision": decisions.get(body.key)}
+
+
 @router.get("/finance/restock")
 async def finance_restock(state: AppState = Depends(get_state)) -> dict[str, Any]:
     """What runs out and when: purchases that come around on a rhythm, with the next due date for each."""

@@ -409,3 +409,9 @@ One line per choice the spec left open, in the order they were made.
 - A letter keeps the look, clothes and level of the day it was written, so it opens next to that person.
 - Letters need the full session even to read, unlike the rest of the sheet, so the wall monitor shows none of it.
 - A sealed letter can be burned (after a second press) but not read or edited.
+
+## Subscription audit and price creep (2.61.0)
+- The audit (`services/subscriptions.py`) is a reading of the recurring detector, not a second detector: a subscription is a recurring charge that is active, not ignored, does not vary in amount (a utility does) and does not match `subscriptions.exclude_match` in the yaml (rent, utilities, phone, insurance, loans). The recurring card still shows everything.
+- Creep is the current amount against the first amount seen, times the charges in a year, with the day the current price began; the detector now carries a price history (one entry per change, the last eight) and the total paid. The recurring card's own "price increase" chip stays as the short-term signal (latest against the earlier median).
+- Decisions live in the settings table: keep, or cancel by a day with a note. A cancel day within seven days is a warning chip; a charge after the cancel day says so. Keep says nothing. There is no usage signal: the dashboard knows what was paid, not what was used, and the audit says so rather than guess from Plex.
+- One card for both interfaces, in the money section after the restock card; hidden with the money tiles in the away and sick modes.

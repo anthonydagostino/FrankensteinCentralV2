@@ -119,6 +119,7 @@ describe("Sidebar under a life mode", () => {
         "finance",
         "recurring",
         "restock",
+        "subscriptions",
         "cards",
         "benefits",
         "salary",

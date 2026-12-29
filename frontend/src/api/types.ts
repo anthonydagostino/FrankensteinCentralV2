@@ -1579,6 +1579,8 @@ export interface RecurringItem {
   days_until_next: number;
   monthly_cost: string;
   annual_cost: string;
+  total_paid?: string;
+  price_history?: { date: string; amount: string }[];
   status: "active" | "lapsed";
   new: boolean;
   price_increase: boolean;
@@ -1609,6 +1611,48 @@ export interface RestockItem {
 export interface RestockData {
   items: RestockItem[];
   totals: { count: number; due_count: number; overdue_count: number; ignored_count: number };
+  today: string;
+}
+export interface SubscriptionItem {
+  key: string;
+  name: string;
+  merchant: string | null;
+  category: string | null;
+  cadence: RecurringItem["cadence"];
+  amount: string;
+  annual_cost: string;
+  monthly_cost: string;
+  total_paid: string | null;
+  first_seen: string;
+  last_seen: string;
+  next_expected: string;
+  occurrences: number;
+  variable: boolean;
+  first_amount: string;
+  /** What the price rise since the first charge costs over a year; "0.00" when the price never rose. */
+  creep_year: string;
+  creep_since: string | null;
+  price_history: { date: string; amount: string }[];
+  decision: "keep" | "cancel" | null;
+  by: string | null;
+  days_to: number | null;
+  note: string | null;
+  /** A charge landed after the cancel day. */
+  charged_after: boolean;
+  url: string | null;
+}
+export interface SubscriptionsData {
+  items: SubscriptionItem[];
+  totals: {
+    count: number;
+    annual_total: string;
+    creep_total: string;
+    creep_count: number;
+    undecided: number;
+    keep: number;
+    cancel: number;
+    cancel_saves: string;
+  };
   today: string;
 }
 export interface RecurringData {
