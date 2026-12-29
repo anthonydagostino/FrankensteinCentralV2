@@ -2,6 +2,7 @@
 no position is ever stored, and only the owner's session can see any of it."""
 
 import base64
+import gzip
 import json
 import math
 import random
@@ -208,9 +209,10 @@ def test_only_the_token_can_post_and_only_the_owner_can_look(client):
     client.delete("/api/city/token")
     assert client.post("/api/city/track", json={}, headers=ok).status_code == 401
     client.cookies.clear()
-    assert [client.get(p).status_code for p in ("/api/city", "/api/city/map")] == [401, 401]
+    assert [client.get(p).status_code for p in ("/api/city", "/api/city/map", "/api/city/places")] == [401] * 3
     client.get("/kiosk?token=test-kiosk-token", follow_redirects=False)
     assert client.get("/api/city").status_code in (401, 403)
+    assert client.get("/api/city/places").status_code in (401, 403)
 
 
 def test_the_page_counts_and_a_block_lit_by_hand(client, city):
@@ -233,3 +235,14 @@ def test_live_mode_starts_dark_and_a_new_map_keeps_what_was_walked(city):
     live.set_lit(5, True)
     db.execute("INSERT INTO city_blocks(key, day) VALUES('gone0000', '2027-01-01')")  # a block the map no longer has
     assert live.summary()["lit_total"] == 1 and json.dumps(live.summary())
+
+
+def test_the_places_sit_on_the_island_and_say_what_they_are(city):
+    data = json.loads(gzip.decompress(city.places))
+    assert len(data["places"]) > 10_000
+    assert all(0 <= g < len(data["groups"]) and 0 <= k < len(data["kinds"]) and name for _, _, g, k, name in data["places"])
+    xs, ys = [x for x, _ in city.middles], [y for _, y in city.middles]
+    assert all(min(xs) - 500 < x < max(xs) + 500 and min(ys) - 500 < y < max(ys) + 500 for x, y, *_ in data["places"] + data["pins"])
+    office = next(p for p in data["pins"] if p[3] == "620 6th Avenue")
+    near = [name for x, y, _, _, name in data["places"] if math.dist((x, y), office[:2]) < 40]
+    assert "Marshalls" in near  # in the same building

@@ -421,3 +421,10 @@ One line per choice the spec left open, in the order they were made.
 - Today's kWh comes two ways: a daily meter (one with `last_reset`, as the utility meter helper makes) says it directly; a lifetime meter (`total_increasing`) is read against the first reading seen today, kept per day in `energy_readings` on every refresh. A meter that went backwards was reset and counts what it shows since. The dashboard never asks Home Assistant for history, so the week's bars fill in as days pass.
 - Nobody home means a mode that puts the owner elsewhere (office, work travel, vacation, weekend away) or the phone's last zone event was leaving home or arriving somewhere else. Lights on then are a warning in the attention strip and on the tile; switches are named in the detail but do not raise it (a fan or a fridge plug is meant to stay on).
 - A cost shows only when `energy.rate_per_kwh` is set; there is no default rate.
+
+## Street names and places on the city map (2.63.0)
+- Restaurants are the ones the city's health department inspected in the last two years, not everything Overture calls food: that list is three times as long and full of places that closed. Overture gives the better spelled name and the exact spot when the two agree. A place that has not had its first inspection shows only when Overture knows it too.
+- Shops, gyms, hotels and sights come from Overture where Meta or the chain itself is the source, at 90% confidence or more. The other feeds still listed RadioShack and Payless. Some closed or odd entries are left; nothing free is cleaner.
+- Places are a snapshot in the image, not a live lookup, so nothing about where Anthony looks leaves the server. The cost is that they age until the script runs again.
+- 36 landmarks and the pins are written by hand in the script. Pins show at every zoom.
+- Names appear by zoom: landmarks and avenues first, then side streets, then places. A name that does not fit is left out, best known places first; close in, a place without room for its name keeps its dot.

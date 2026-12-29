@@ -3,7 +3,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["pyarrow", "shapely", "numpy"]
 # ///
-"""Builds backend/app/data/manhattan.json.gz, the street map behind "The city": every walkable block in Manhattan.
+"""Builds backend/app/data/manhattan.json.gz, the street map behind "The city": every walkable block in Manhattan,
+and manhattan-places.json.gz, the restaurants, shops and sights on it.
 
     uv run scripts/build-city-map.py [--release 2026-12-16.0] [--cache DIR]
 
@@ -12,17 +13,25 @@ Streets are from Overture Maps (OpenStreetMap contributors, ODbL); the shoreline
 neighborhood its middle is in, or the nearest one for a street along a park. Blocks in cemeteries are left out, and
 so are the islands nobody lives on (Governors, Randall's, Ellis, Liberty). Blocks keep their key (a hash of where they are) across rebuilds, so
 what was walked stays lit.
+
+Food and drink is what the health department inspected in the last two years (NYC Open Data), named and placed by the
+matching Overture place where there is one. Shops and sights are Overture places it is at least 90% sure
+of and that come from Meta or from the chain itself: the other feeds still list shops that closed years ago. Labels that
+do not fit are dropped in file order, so the best known come first.
 """
 
 from __future__ import annotations
 
 import argparse
+import difflib
 import gzip
 import hashlib
 import itertools
 import json
 import math
 import os
+import re
+import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -36,7 +45,7 @@ import pyarrow.parquet as pq
 import shapely
 import shapely.ops
 from shapely import STRtree
-from shapely.geometry import LineString, shape
+from shapely.geometry import LineString, Point, shape
 
 W, S, E, N = -74.27, 40.49, -73.69, 40.92
 KX, KY = 111_320 * math.cos(math.radians(40.7)), 110_950  # meters per degree here
@@ -53,7 +62,138 @@ WALKED = {
 }
 AREAS = "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500"
 CLOSED = {"5", "7", "8"}  # Rikers Island, cemeteries, airports
+INSPECTED = (
+    "https://data.cityofnewyork.us/resource/43nn-pn8j.json?"
+    + urllib.parse.urlencode(
+        {
+            "$select": "camis,dba,cuisine_description,latitude,longitude,max(inspection_date) as seen",
+            "$where": "boro='Manhattan'",
+            "$group": "camis,dba,cuisine_description,latitude,longitude",
+            "$limit": 50000,
+        }
+    )
+)
+GROUPS = [
+    "Food",
+    "Coffee and sweets",
+    "Bars",
+    "Shops, gyms, hotels",
+    "Sights and parks",
+]
+SWEET = {
+    "Coffee/Tea",
+    "Bakery Products/Desserts",
+    "Donuts",
+    "Frozen Desserts",
+    "Bagels/Pretzels",
+    "Juice, Smoothies, Fruit Salads",
+}
+CUISINES = {
+    "Coffee/Tea": "Coffee",
+    "Bakery Products/Desserts": "Bakery",
+    "Juice, Smoothies, Fruit Salads": "Juice",
+    "Frozen Desserts": "Ice cream",
+    "Bagels/Pretzels": "Bagels",
+    "Sandwiches/Salads/Mixed Buffet": "Sandwiches",
+    "Soups/Salads/Sandwiches": "Sandwiches",
+    "Other": "Restaurant",
+    "Jewish/Kosher": "Kosher",
+    "Asian/Asian Fusion": "Asian fusion",
+    "New American": "American",
+    "New French": "French",
+}
+BARS = {
+    "bar": "Bar",
+    "lounge": "Lounge",
+    "brewery": "Brewery",
+    "winery": "Wine bar",
+    "alcoholic_beverage_venue": "Bar",
+}
+# category -> its group, what to call it, and its turn for a label
+KINDS = {
+    "museum": (4, "Museum", 0),
+    "stadium_arena": (4, "Arena", 0),
+    "zoo": (4, "Zoo", 0),
+    "park": (4, "Park", 1),
+    "monument": (4, "Monument", 1),
+    "library": (4, "Library", 1),
+    "theatre_venue": (4, "Theater", 1),
+    "movie_theater": (4, "Movies", 1),
+    "music_venue": (4, "Music", 2),
+    "comedy_club": (4, "Comedy club", 2),
+    "public_plaza": (4, "Plaza", 2),
+    "art_gallery": (4, "Gallery", 3),
+    "department_store": (3, "Department store", 1),
+    "hotel": (3, "Hotel", 2),
+    "gym": (3, "Gym", 2),
+    "fitness_studio": (3, "Gym", 3),
+    "shopping_mall": (3, "Mall", 1),
+    "farmers_market": (3, "Farmers market", 2),
+    "market": (3, "Market", 2),
+    "food_and_beverage_store": (3, "Food store", 2),
+    "pharmacy_and_drug_store": (3, "Pharmacy", 2),
+    "books_music_and_video_store": (3, "Books and music", 2),
+    "discount_store": (3, "Discount store", 2),
+    "fashion_and_apparel_store": (3, "Clothes", 3),
+    "electronics_store": (3, "Electronics", 3),
+    "hardware_home_and_garden_store": (3, "Home and hardware", 3),
+    "sporting_goods_store": (3, "Sports store", 3),
+    "toys_and_games_store": (3, "Toys and games", 3),
+    "flowers_and_gifts_store": (3, "Gifts", 3),
+    "second_hand_store": (3, "Second hand", 3),
+    "personal_care_and_beauty_store": (3, "Beauty", 3),
+    "convenience_store": (3, "Convenience store", 3),
+}
+LIVE = {"meta", "DAC", "AllThePlaces", "Uberall"}
+GONE = re.compile(
+    r"radio ?shack|payless|sports authority|bally total|bed bath|modell|toys.?r.?us|lord & taylor|barneys|american apparel|forever 21|rite aid",
+    re.IGNORECASE,
+)
+GREEN = re.compile(
+    r"^(?!\d).*\b(park|garden|playground|square|woods|meadow|lawn|plaza|green|circle)\b$",
+    re.IGNORECASE,
+)
+LANDMARKS = [
+    (-73.9857, 40.7484, "Empire State Building"),
+    (-73.9855, 40.7580, "Times Square"),
+    (-73.9772, 40.7527, "Grand Central"),
+    (-73.9935, 40.7506, "Penn Station"),
+    (-73.9934, 40.7503, "Madison Square Garden"),
+    (-73.9787, 40.7587, "Rockefeller Center"),
+    (-73.9836, 40.7536, "Bryant Park"),
+    (-73.9822, 40.7532, "New York Public Library"),
+    (-73.9762, 40.7585, "St. Patrick's Cathedral"),
+    (-73.9776, 40.7614, "MoMA"),
+    (-73.9754, 40.7516, "Chrysler Building"),
+    (-73.9680, 40.7489, "United Nations"),
+    (-73.9897, 40.7411, "Flatiron Building"),
+    (-73.9878, 40.7422, "Madison Square Park"),
+    (-73.9904, 40.7359, "Union Square"),
+    (-73.9973, 40.7308, "Washington Square Park"),
+    (-73.9817, 40.7265, "Tompkins Square Park"),
+    (-74.0061, 40.7424, "Chelsea Market"),
+    (-74.0049, 40.7480, "The High Line"),
+    (-74.0089, 40.7396, "Whitney Museum"),
+    (-74.0101, 40.7420, "Little Island"),
+    (-74.0022, 40.7538, "The Vessel"),
+    (-74.0134, 40.7127, "One World Trade Center"),
+    (-74.0133, 40.7115, "9/11 Memorial"),
+    (-74.0112, 40.7069, "New York Stock Exchange"),
+    (-74.0060, 40.7128, "City Hall"),
+    (-74.0170, 40.7033, "The Battery"),
+    (-73.9632, 40.7794, "The Met"),
+    (-73.9590, 40.7830, "Guggenheim Museum"),
+    (-73.9740, 40.7813, "Museum of Natural History"),
+    (-73.9836, 40.7725, "Lincoln Center"),
+    (-73.9819, 40.7681, "Columbus Circle"),
+    (-73.9665, 40.7812, "Central Park"),
+    (-73.9626, 40.8075, "Columbia University"),
+    (-73.9501, 40.8100, "Apollo Theater"),
+    (-73.9318, 40.8649, "The Cloisters"),
+]
+PINS = [(-73.9945, 40.7400, "Palantir office", "620 6th Avenue")]  # shown at every zoom
 OUT = Path(__file__).resolve().parent.parent / "backend/app/data/manhattan.json.gz"
+PLACES = OUT.with_name("manhattan-places.json.gz")
 
 
 def fetch(
@@ -91,6 +231,145 @@ def fetch(
         )
         pq.write_table(rows, path)
     return pq.read_table(path, columns=columns).to_pylist()
+
+
+def tidy(name: str) -> str:
+    """JOE'S PIZZA #12 INC -> Joe's Pizza"""
+    name = re.sub(
+        r"\(.*?\)|#\s*\d+|,?\s+(inc|llc|corp|ltd)\b\.?", "", name, flags=re.IGNORECASE
+    )
+    name = " ".join(name.split()).strip(" -,*")
+    if name != name.upper():
+        return name
+    return re.sub(
+        r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*", lambda m: m[0].capitalize(), name.lower()
+    )
+
+
+def plain(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower().replace("&", "and"))
+
+
+def alike(a: str, b: str) -> bool:
+    if min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a)):
+        return True
+    return difflib.SequenceMatcher(None, a, b).ratio() > 0.8
+
+
+def places_of(release: str, cache: Path, ground: list) -> list[tuple]:
+    """(turn, -how well known, x, y, group, kind, name), best first."""
+    columns = [
+        "geometry",
+        "confidence",
+        "names",
+        "brand",
+        "websites",
+        "socials",
+        "phones",
+        "operating_status",
+        "basic_category",
+        "taxonomy",
+        "sources",
+    ]
+    land = shapely.union_all(ground)
+    shapely.prepare(land)
+    food = []
+    found = [
+        (-1, 0, *meters(Point(lon, lat)).coords[0], 4, "Landmark", name)
+        for lon, lat, name in LANDMARKS
+    ]
+    for r in fetch(release, "places", "place", columns, cache):
+        name, kind = (r["names"] or {}).get("primary"), r["basic_category"]
+        if not name or r["operating_status"] in (
+            "permanently_closed",
+            "temporarily_closed",
+        ):
+            continue
+        edible = ((r["taxonomy"] or {}).get("hierarchy") or [""])[0] == "food_and_drink"
+        if not edible and (
+            kind not in KINDS
+            or r["confidence"] < 0.9
+            or GONE.match(name)
+            or (kind == "park" and not GREEN.search(name))
+            or not LIVE & {x["dataset"] for x in r["sources"]}
+        ):
+            continue
+        p = meters(shapely.from_wkb(r["geometry"]))
+        if not land.contains(p):
+            continue
+        known = (
+            sum(len(r[c] or []) for c in ("websites", "socials", "phones"))
+            + (2 if r["brand"] else 0)
+            + r["confidence"]
+        )
+        if edible:
+            food.append((name, plain(name), kind, known, p))
+        else:
+            group, label, turn = KINDS[kind]
+            if group == 4 and any(
+                math.dist((p.x, p.y), f[2:4]) < 250 and alike(plain(name), plain(f[6]))
+                for f in found[: len(LANDMARKS)]
+            ):
+                continue
+            found.append((turn, -known, p.x, p.y, group, label, tidy(name)))
+    path = cache / "inspected.json"
+    if not path.exists():
+        with urllib.request.urlopen(INSPECTED, timeout=90) as reply:
+            path.write_bytes(reply.read())
+    listed = json.loads(path.read_text())
+    newest = max(r["seen"] for r in listed)
+    since = f"{int(newest[:4]) - 2}{newest[4:]}"
+    near = STRtree([f[4] for f in food])
+    for r in listed:
+        if not float(r.get("latitude") or 0):
+            continue
+        p = meters(Point(float(r["longitude"]), float(r["latitude"])))
+        name, cuisine = (
+            tidy(r.get("dba") or ""),
+            r.get("cuisine_description") or "Other",
+        )
+        mine = plain(name)
+        if not mine or not land.dwithin(p, 30):
+            continue
+        match = max(
+            (
+                food[i]
+                for i in near.query(p, predicate="dwithin", distance=90)
+                if alike(mine, food[i][1])
+            ),
+            key=lambda f: (f[3], f[0]),
+            default=None,
+        )
+        if r["seen"] < since and not (r["seen"] < "1901" and match):
+            continue  # 1900 is a new permit, not inspected yet: shown only when Overture knows the place too
+        group, label = (1 if cuisine in SWEET else 0), CUISINES.get(cuisine, cuisine)
+        if match:
+            name, p = tidy(match[0]), match[4]
+            if match[2] in BARS and group == 0:
+                group, label = 2, BARS[match[2]]
+        found.append((2, -(match[3] if match else 0), p.x, p.y, group, label, name))
+    out, taken = [], defaultdict(list)
+    for f in sorted(found):
+        x, y, key = f[2], f[3], plain(f[6])
+        if not 1 < len(f[6]) <= 45 or any(
+            math.dist((x, y), q) < 60 for q in taken[key]
+        ):
+            continue  # the same place twice
+        taken[key].append((x, y))
+        out.append(f)
+    spots: set[tuple[int, int]] = set()
+    spread = []
+    for f in out:  # places in one building share its point: set them side by side
+        x, y, n = f[2], f[3], 0
+        while (round(x / 4), round(y / 4)) in spots:
+            n += 1
+            x, y = (
+                f[2] + 2.5 * math.sqrt(n) * math.cos(n * 2.4),
+                f[3] + 2.5 * math.sqrt(n) * math.sin(n * 2.4),
+            )
+        spots.add((round(x / 4), round(y / 4)))
+        spread.append((*f[:2], round(x), round(y), *f[4:]))
+    return spread
 
 
 def meters(geom):
@@ -296,6 +575,26 @@ def main() -> None:
                     ),
                 ]
             )
+    places = places_of(a.release, a.cache, ground)
+    kinds = sorted({p[5] for p in places})
+    pins = [meters(Point(lon, lat)) for lon, lat, *_ in PINS]
+    raw = json.dumps(
+        {
+            "groups": GROUPS,
+            "kinds": kinds,
+            "places": [[x, y, g, kinds.index(k), n] for _, _, x, y, g, k, n in places],
+            "pins": [
+                [round(p.x), round(p.y), *text]
+                for p, (_, _, *text) in zip(pins, PINS, strict=True)
+            ],
+        },
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode()
+    PLACES.write_bytes(gzip.compress(raw, 9, mtime=0))
+    print(
+        f"{len(places)} places {dict(Counter(GROUPS[p[4]] for p in places))}, {PLACES.stat().st_size / 1e6:.2f} MB compressed"
+    )
     out = {
         "source": f"Overture Maps {a.release}, OpenStreetMap contributors (ODbL), NYC Open Data",
         "origin": [W, S],
