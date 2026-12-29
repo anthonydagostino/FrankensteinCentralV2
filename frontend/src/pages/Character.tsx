@@ -14,13 +14,13 @@ import { TodayTab } from "./character/Today";
 const TABS = { today: "Today", climb: "Climb", gear: "Gear", progress: "Progress", story: "Story" } as const;
 type Tab = keyof typeof TABS;
 
-function Sheet({ data }: { data: CharacterData }) {
+function Sheet({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
   const [params, setParams] = useSearchParams();
   const asked = params.get("tab") as Tab | null;
   const tab: Tab = asked && asked in TABS ? asked : "today";
   return (
     <>
-      <Hero data={data} />
+      <Hero data={data} readOnly={readOnly} />
       <nav className="flex gap-1 overflow-x-auto" aria-label="Character pages">
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
@@ -38,13 +38,13 @@ function Sheet({ data }: { data: CharacterData }) {
       {tab === "climb" && <ClimbTab data={data} />}
       {tab === "gear" && <GearTab data={data} />}
       {tab === "progress" && <ProgressTab data={data} />}
-      {tab === "story" && <StoryTab data={data} />}
+      {tab === "story" && <StoryTab data={data} readOnly={readOnly} />}
     </>
   );
 }
 
 /** Real life as a character: what was done earns XP, and the month is a boss to beat (backend/app/services/xp.py). */
-export function CharacterPage() {
+export function CharacterPage({ readOnly = false }: { readOnly?: boolean }) {
   const q = useCharacter();
   const data = q.data?.data;
   return (
@@ -62,7 +62,7 @@ export function CharacterPage() {
           <p className="mt-1 text-sm text-ink-300">Finish a workout, sleep 7 hours, or check off a task, and your first XP lands here.</p>
         </section>
       ) : (
-        <Sheet data={data} />
+        <Sheet data={data} readOnly={readOnly} />
       )}
     </main>
   );

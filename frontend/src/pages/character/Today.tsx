@@ -6,6 +6,7 @@ import { Money } from "../../components/Money";
 import { formatDateOnly } from "../../lib/format";
 import { STATS, fightWords } from "../../lib/progress";
 import { Panel } from "../smarthome/Panel";
+import { ChapterNow, SeasonNow } from "./Saga";
 
 function QuestRow({ q }: { q: Quest }) {
   const resting = q.key === "rest" && !q.failed && !q.done;
@@ -189,10 +190,12 @@ export function TodayTab({ data }: { data: CharacterData }) {
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
       <div className="min-w-0 space-y-4">
         <Quests data={data} />
+        <ChapterNow data={data} order={2} />
         <Effects data={data} />
       </div>
       <div className="min-w-0 space-y-4">
         <Boss boss={data.boss} />
+        <SeasonNow data={data} order={2} />
         <Recent data={data} />
       </div>
     </div>
