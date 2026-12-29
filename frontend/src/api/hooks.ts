@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  EnergyData,
+  SubscriptionsData,
   MilestonesData,
   Renewal,
   RenewalInput,
@@ -53,6 +55,8 @@ import type {
   SalaryInput,
   SettingsData,
   CharacterData,
+  LettersData,
+  SealKind,
   GearSlot,
   DecisionInput,
   WeeklyData,
@@ -188,6 +192,7 @@ export const usePaidFrom = () => useSend<{ journal_id: number; account_id: strin
 export const useNetWorth = (days = 90) => useEnvelope<NetWorthData>(["networth", days], `/api/finance/networth?days=${days}`, 15 * MIN);
 export const useRecurring = () => useEnvelope<RecurringData>(["recurring"], "/api/finance/recurring", 5 * MIN);
 export const useRestock = () => useEnvelope<RestockData>(["restock"], "/api/finance/restock", 5 * MIN);
+export const useSubscriptions = () => useEnvelope<SubscriptionsData>(["subscriptions"], "/api/finance/subscriptions", 5 * MIN);
 export const useCashback = () => useEnvelope<CashbackData>(["cashback"], "/api/cashback", 15 * MIN);
 export const useActivateCashback = () =>
   useSend<{ quarter: string; activated?: boolean }>("POST", "/api/cashback/activate", [["cashback"], ["attention"], ["brief"]]);
@@ -209,11 +214,16 @@ export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MI
 export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
 export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const useCharacter = () => useEnvelope<CharacterData>(["character"], "/api/character", 5 * MIN);
+export const useLetters = (enabled = true) => useEnvelope<LettersData>(["letters"], "/api/character/letters", 15 * MIN, enabled);
+export const useWriteLetter = () => useSend<{ text: string; kind: SealKind; target: string }>("POST", "/api/character/letters", [["letters"]]);
+export const useOpenLetter = () => useSend<number>("POST", (id) => `/api/character/letters/${id}/open`, [["letters"]]);
+export const useBurnLetter = () => useSend<number>("DELETE", (id) => `/api/character/letters/${id}`, [["letters"]]);
 export const useWeekly = () => useEnvelope<WeeklyData>(["weekly"], "/api/weekly", 5 * MIN);
 export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10 * MIN);
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
   useEnvelope<SmartHomeData>(["smart-home", preview], `/api/smart-home${preview ? "?preview=1" : ""}`, 15_000, enabled);
+export const useEnergy = (enabled = true) => useEnvelope<EnergyData>(["energy"], "/api/smart-home/energy", 15_000, enabled);
 export const useSmartHomeSetup = () => useEnvelope<SmartHomeSetup>(["smart-home-setup"], "/api/smart-home/setup", 5 * MIN);
 /** Press a control. The page flips at once; a device takes a moment to report back, so the truth is read a little later. */
 export function useHomePress(preview: boolean) {
@@ -327,6 +337,12 @@ export const useSaveMuscleEntry = () => useSend<MuscleMapInput, MuscleMap>("PUT"
 export const useRestartContainer = () => useSend<string>("POST", (id) => `/api/containers/${id}/restart`, [["containers"]]);
 export const useRecurringIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/recurring/ignore", [["recurring"], ["attention"]]);
 export const useRestockBought = () => useSend<{ key: string; bought: boolean }>("POST", "/api/finance/restock/bought", [["restock"], ["attention"], ["brief"]]);
+export const useSubscriptionDecide = () =>
+  useSend<{ key: string; decision: "keep" | "cancel" | null; by?: string | null; note?: string | null }>("POST", "/api/finance/subscriptions/decide", [
+    ["subscriptions"],
+    ["attention"],
+    ["brief"],
+  ]);
 export const useRestockIgnore = () => useSend<{ key: string; ignore: boolean }>("POST", "/api/finance/restock/ignore", [["restock"], ["attention"]]);
 /** "Got it": hide one attention chip until it says something new. The brief reads the same list, so it refetches too. */
 export const useDismissAttention = () => useSend<{ id: string; location?: string }>("POST", "/api/attention/dismiss", [["attention"], ["brief"]]);

@@ -1,6 +1,7 @@
-import { Download, MessageCircle, Sparkles } from "lucide-react";
+import { Download, MailOpen, MessageCircle, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useWeather } from "../../api/hooks";
+import { Link } from "react-router-dom";
+import { useLetters, useWeather } from "../../api/hooks";
 import type { CharacterData } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
 import { ProgressBar } from "../../components/Bars";
@@ -28,7 +29,22 @@ function News({ data }: { data: CharacterData }) {
   );
 }
 
-export function Hero({ data }: { data: CharacterData }) {
+/** A letter whose day has come. The only thing here that may have waited for years. */
+function Post() {
+  const ready = useLetters().data?.data?.letters.find((l) => l.state === "ready");
+  if (!ready) return null;
+  return (
+    <Link
+      to="/character?tab=story"
+      className="mb-3 flex min-h-10 items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-sm text-ink-100 hover:border-amber-300"
+    >
+      <MailOpen size={16} className="shrink-0 text-amber-300" aria-hidden />
+      <span>A letter you wrote on {formatDateOnly(ready.written, "MMMM d, yyyy")} can be opened. Read it in Story.</span>
+    </Link>
+  );
+}
+
+export function Hero({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
   const { level, home, climb } = data;
   const { blurred } = usePrivacy();
   const [final, setFinal] = useState(false);
@@ -62,6 +78,7 @@ export function Hero({ data }: { data: CharacterData }) {
       </button>
       <div className="min-w-0 self-center p-5">
         <News data={data} />
+        {!readOnly && <Post />}
         <h1 className="text-2xl font-semibold tracking-tight text-ink-100">{name}</h1>
         <p className="mt-1 text-sm text-ink-300">{data.class.motto}.</p>
         <ProgressBar className="mt-4" value={level.into} max={level.needs} height="h-3" label={`Progress to level ${level.level + 1}`} />

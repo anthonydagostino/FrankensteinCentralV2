@@ -39,10 +39,10 @@ export function missingText(reaction: ModeReaction | undefined): string | null {
 /** The tiles each dashboard section holds, so a section can be hidden when the mode hides all of them. */
 export const SECTION_TILES: Record<SectionKey, string[]> = {
   today: ["attention", "weekly", "brief", "tasks", "calendar", "weather", "subway", "milestones"],
-  money: ["finance", "recurring", "restock", "cards", "benefits", "salary"],
+  money: ["finance", "recurring", "restock", "subscriptions", "cards", "benefits", "salary"],
   body: ["training", "fitness", "oura", "withings"],
   life: ["trip", "globe", "plex", "bucket", "renewals", "character"],
-  home: ["containers", "vault", "health", "homelab", "smarthome"],
+  home: ["containers", "vault", "health", "homelab", "smarthome", "energy"],
 };
 
 /** Whether the mode leaves anything of a section on the page. With no row (mode not loaded yet) every section shows. */

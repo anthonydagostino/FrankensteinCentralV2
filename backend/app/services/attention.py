@@ -11,11 +11,13 @@ from ..cache import Cache
 from ..util import local_tz as _local_tz
 from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
+from .energy import away_chip
 from .fitness.settings import FitnessSettings
 from .plans import PACK_WINDOW_DAYS
 from .renewals import chips as renewal_chips
 from .restock import chip_words, due_items
 from .scale import scale_insights
+from .subscriptions import chips as subscription_chips
 from .tasks import reminder
 
 SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
@@ -69,6 +71,8 @@ def build_attention(
     tasks: list[dict[str, Any]] | None = None,
     restock: dict[str, Any] | None = None,
     renewals: dict[str, Any] | None = None,
+    subscriptions: dict[str, Any] | None = None,
+    away: bool = False,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
@@ -248,6 +252,9 @@ def build_attention(
     # Documents and renewals: the passport, the lease, the insurance. Sixty days out is a note, thirty a warning.
     items.extend(_item(c["severity"], "calendar-clock", c["title"], c["detail"], "/life", "renewals") for c in renewal_chips(renewals))
 
+    # The subscription audit: a cancel day within the week, or a charge that landed after it.
+    items.extend(_item(c["severity"], "scissors", c["title"], c["detail"], "/money", "subscriptions") for c in subscription_chips(subscriptions))
+
     # Restock: something bought on a rhythm is about due, or past it. The chip names the thing and when; the tick is on
     # the card. At most two, the most overdue first, so a shelf of toiletries does not crowd the strip.
     for item in sorted(due_items(restock), key=lambda i: i["days_until"])[:2]:
@@ -354,6 +361,10 @@ def build_attention(
         for v in home.get("vacuums") or []
         if v.get("state") == "error"
     )
+
+    lit = away_chip(home, away)
+    if lit:
+        items.append(_item("warning", "lightbulb", lit["title"], lit["detail"], "/smart-home", "smarthome"))
 
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
     return items[:MAX_ITEMS]

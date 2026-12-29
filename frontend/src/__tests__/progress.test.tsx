@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BossFight, CharacterData, GearItem, StatKey, WeeklyData } from "../api/types";
+import type { BossFight, CharacterData, GearItem, Letter, LettersData, StatKey, WeeklyData } from "../api/types";
 import { STATS, fightWords, sinceSeen } from "../lib/progress";
 import { CharacterPage } from "../pages/Character";
 import { WeeklyPage } from "../pages/Weekly";
@@ -45,7 +45,52 @@ const trial = (key: string, name: string, pct: number, over = {}) => ({
   around: null,
   ...over,
 });
+const season = {
+  key: "2027-01-01",
+  season: "Winter",
+  name: "Winter 2027",
+  theme: "The Long Dark",
+  start: "2027-01-01",
+  end: "2027-03-31",
+  xp: 3400,
+  cup: 1,
+  cup_name: "Bronze",
+  deeds: [],
+};
+const box: LettersData = { letters: [], level: 12, form: 2, last_level: 150, last_form: 10 };
+const letter: Letter = { id: 1, kind: "date", target: "2032-02-19", written: "2027-02-19", state: "sealed", opened: null, text: null, then: null };
 const sheet: CharacterData = {
+  campaign: {
+    total: 24,
+    book: 1,
+    books: ["The Village", "The Road North", "3", "4", "5", "6"],
+    a_book: 4,
+    xp: 300,
+    now: {
+      number: 2,
+      title: "The Pitchfork Accord",
+      opening: "They will not stop.",
+      relic: "A Bent Pitchfork",
+      since: "2027-02-01",
+      goals: [{ kind: "steps", words: "8 days of 8,000 steps", have: 3, need: 8, done: false }],
+    },
+    past: [{ number: 1, title: "It Lives", opening: "A storm.", ending: "The village stopped screaming.", relic: "The First Bolt", day: "2027-01-31" }],
+  },
+  seasons: {
+    now: {
+      ...season,
+      days_left: 40,
+      next: "Silver",
+      next_xp: 6000,
+      pace: "Silver",
+      cups: [
+        { name: "Bronze", xp: 3000, won: true },
+        { name: "Silver", xp: 6000, won: false },
+      ],
+    },
+    past: [],
+    gold: 0,
+  },
   climb: {
     pct: 14.3,
     form: 2,
@@ -139,14 +184,17 @@ const week: WeeklyData = {
 
 let sent: { url: string; method: string; body: unknown }[] = [];
 let served: WeeklyData = week;
+let post: LettersData = box;
 let fail = false;
 beforeEach(() => {
   sent = [];
   served = week;
+  post = box;
   fail = false;
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     if (url.endsWith("/api/character")) return json(envelope("character", sheet));
+    if (url.endsWith("/letters") && !init?.method) return json(envelope("letters", post));
     if (!init?.method || init.method === "GET") return json(envelope("weekly", served));
     sent.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });
     if (init.method === "PUT" && !fail)
@@ -162,6 +210,63 @@ const openWeek = (data = week, readOnly = false) => {
   qc.setQueryData(["weekly"], envelope("weekly", data));
   return renderWithProviders(<WeeklyPage readOnly={readOnly} />, qc, { blurred: true });
 };
+
+describe("the saga", () => {
+  const openStory = (readOnly = false) => {
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["character"], envelope("character", sheet));
+    renderWithProviders(<CharacterPage readOnly={readOnly} />, qc);
+    fireEvent.click(screen.getByRole("button", { name: "Story" }));
+  };
+  it("opens a finished chapter in place and keeps later books to itself", () => {
+    openStory();
+    expect(screen.queryByText("The village stopped screaming.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /It Lives/ }));
+    expect(screen.getByText("The village stopped screaming.")).toBeTruthy();
+    expect(screen.getByText("The Pitchfork Accord, being written")).toBeTruthy();
+    expect(screen.queryByText(/The Road North/)).toBeNull();
+  });
+  it("seals a letter five years out", async () => {
+    openStory();
+    fireEvent.click(await screen.findByRole("button", { name: "Write a letter" }));
+    expect((screen.getByRole("button", { name: "Seal it" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Dear future me"), { target: { value: "Hi" } });
+    fireEvent.click(screen.getByRole("button", { name: "5 years" }));
+    post = { ...box, letters: [letter] };
+    fireEvent.click(screen.getByRole("button", { name: "Seal it" }));
+    expect(await screen.findByText("Opens February 19, 2032")).toBeTruthy();
+    expect(sent[0]).toMatchObject({ url: "/api/character/letters", body: { text: "Hi", kind: "date", target: "2032-02-19" } });
+  });
+  it("breaks a seal, shows who wrote it, and asks before burning", async () => {
+    post = { ...box, letters: [{ ...letter, state: "ready" }] };
+    openStory();
+    fireEvent.click(await screen.findByRole("button", { name: "Break the seal" }));
+    await waitFor(() => expect(sent[0]?.url).toBe("/api/character/letters/1/open"));
+    post = {
+      ...box,
+      letters: [
+        {
+          ...letter,
+          state: "open",
+          opened: "2032-02-19",
+          text: "Hello from 2027",
+          then: { level: 3, form: 1, form_name: "Spare Parts", look: sheet.look, worn: sheet.gear.worn },
+        },
+      ],
+    };
+    fireEvent.click(await screen.findByRole("button", { name: "Break the seal" }));
+    expect(await screen.findByText("Hello from 2027")).toBeTruthy();
+    expect(screen.getByText("From level 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Burn this letter" }));
+    expect(sent.some((s) => s.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Burn it for good" }));
+    await waitFor(() => expect(sent.some((s) => s.method === "DELETE")).toBe(true));
+  });
+  it("keeps the letter box off the wall", () => {
+    openStory(true);
+    expect(screen.queryByText("Letters to your future self")).toBeNull();
+  });
+});
 
 describe("the character sheet", () => {
   it("shows the climb, and keeps the fortune to itself while amounts are hidden", () => {

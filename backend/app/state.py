@@ -28,6 +28,7 @@ from .services.cards import card_metrics, resolve_card_accounts
 from .services.cash import card_ids
 from .services.cashback import build as build_cashback
 from .services.city import City
+from .services.energy import build_energy, is_away, readings_rows
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
@@ -45,11 +46,13 @@ from .services.recurring import detect as detect_recurring
 from .services.renewals import Renewals
 from .services.restock import detect as detect_restock
 from .services.salary import Salary
+from .services.subscriptions import audit as audit_subscriptions
+from .services.subscriptions import clean_decision
 from .services.tasks import Tasks
 from .services.trips import Trips
 from .services.year import build_year
 from .settings import Settings
-from .util import iso, local_now, local_tz, money, today_local, utcnow
+from .util import compile_pattern, iso, local_now, local_tz, money, today_local, utcnow
 from .version import VERSION
 
 SYNC_LAST_KEY = "firefly_sync_last"
@@ -59,6 +62,7 @@ BRIEF_LAST_KEY = "brief_last"
 INTEREST_LAST_KEY = "interest_last"
 DISMISSED_KEY = "attention_dismissed"
 MILESTONES_SEEN_KEY = "milestones_seen"
+SUBSCRIPTION_DECISIONS_KEY = "subscription_decisions"
 RESTOCK_IGNORE_KEY = "restock_ignore"
 RESTOCK_BOUGHT_KEY = "restock_bought"
 CASHBACK_KEY = "cashback_activated"  # {"2027Q1": iso timestamp}
@@ -525,6 +529,31 @@ class AppState:
         )
         return result
 
+    # ---- energy
+    def away_now(self) -> bool:
+        """Nobody home, by the mode and the phone's last zone event."""
+        decision = self.modes.current or self.modes.evaluate("read")
+        return is_away(decision.mode, self.modes.last_location(), self.modes.settings().zones.home)
+
+    def record_energy(self) -> None:
+        """Today's first and latest reading of every lifetime meter, on every smart home refresh."""
+        rows = readings_rows(self.cache.data("smarthome"), today_local())
+        if rows:
+            self.db.executemany(
+                "INSERT INTO energy_readings (day, entity, first, latest) VALUES (?, ?, ?, ?) ON CONFLICT(day, entity) DO UPDATE SET latest = excluded.latest",
+                rows,
+            )
+
+    def energy(self) -> dict[str, Any] | None:
+        today = today_local()
+        rows = [
+            dict(r)
+            for r in self.db.fetchall("SELECT day, entity, first, latest FROM energy_readings WHERE day >= ?", ((today - timedelta(days=7)).isoformat(),))
+        ]
+        ha = self.integrations.get("smarthome")
+        rate = ha.home.energy.rate_per_kwh if ha is not None else None
+        return build_energy(self.cache.data("smarthome"), rows, today, rate, bool(self._safe("away", self.away_now)))
+
     # ---- net worth over time
     def record_balances(self) -> None:
         """One balance row per account for today, replaced on every Firefly refresh so the day ends with its last reading."""
@@ -640,6 +669,34 @@ class AppState:
         restock: dict[str, Any] = self._memoized("restock", self._firefly_key(), build)
         return restock
 
+    # ---- the subscription audit: keep or cancel, and the price creep
+    def subscription_decisions(self) -> dict[str, dict[str, Any]]:
+        raw = self.db.get_json(SUBSCRIPTION_DECISIONS_KEY, dict) or {}
+        return {str(k): v for k, v in raw.items() if isinstance(v, dict)}
+
+    def set_subscription_decision(self, key: str, body: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Keep, cancel by a day, or clear (decision None). Raises ValueError with words for the form."""
+        decisions = self.subscription_decisions()
+        cleaned = clean_decision(body)
+        if cleaned is None:
+            decisions.pop(key, None)
+        else:
+            decisions[key] = {**cleaned, "at": today_local().isoformat()}
+        self.db.set_setting(SUBSCRIPTION_DECISIONS_KEY, json.dumps(decisions))
+        return decisions
+
+    def subscriptions(self) -> dict[str, Any] | None:
+        recurring = self.recurring()
+        if recurring is None:
+            return None
+        decisions = self.subscription_decisions()
+        result: dict[str, Any] = self._memoized(
+            "subscriptions",
+            (*self._firefly_key(), json.dumps(decisions, sort_keys=True)),
+            lambda: audit_subscriptions(recurring, decisions, today_local(), compile_pattern(self.config.subscriptions.exclude_match)),
+        )
+        return result
+
     def recurring(self) -> dict[str, Any] | None:
         """Recurring charge detector output, memoized on the Firefly key (the ignore list bumps the key)."""
         data = self.firefly_data()
@@ -729,7 +786,11 @@ class AppState:
         tasks = self._safe("tasks", self.tasks.open)
         restock = self._safe("restock", self.restock)
         renewals = self._safe("renewals", lambda: self.renewals.summary(today_local()))
-        items = build_attention(self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock, renewals)
+        subscriptions = self._safe("subscriptions", self.subscriptions)
+        away = bool(self._safe("away", self.away_now))
+        items = build_attention(
+            self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock, renewals, subscriptions, away
+        )
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])
 

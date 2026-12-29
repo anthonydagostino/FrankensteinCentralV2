@@ -365,7 +365,7 @@ flowchart TB
 | [Kiosk](../frontend/src/pages/Kiosk.tsx) | `/kiosk` | Glance for the wall monitor, view only |
 | [Benefits](../frontend/src/pages/Benefits.tsx) | `/benefits` | Every card credit, with proof |
 | [Fitness](../frontend/src/pages/Fitness.tsx) | `/fitness` | Weight, volume, records and stalls |
-| [Character](../frontend/src/pages/Character.tsx) | `/character` | Quests and the month's boss, gear, progress and the story so far (tabs in `pages/character/`, engine in `services/adventure.py`, `loot.py`, `avatar.py`, `climb.py`) |
+| [Character](../frontend/src/pages/Character.tsx) | `/character` | Quests and the month's boss, gear, progress and the story so far (tabs in `pages/character/`, engine in `services/adventure.py`, `loot.py`, `avatar.py`, `climb.py`, `saga.py`, `letters.py`) |
 | [Sunday reset](../frontend/src/pages/Weekly.tsx) | `/week` | The week in a minute, then one decision |
 | [Smart home](../frontend/src/pages/SmartHome.tsx) | `/smart-home` | Lights, thermostat, vacuum and camera through Home Assistant |
 | [Modes](../frontend/src/pages/Modes.tsx) | `/modes` | Life mode rules, history and a simulator |

@@ -397,7 +397,32 @@ One line per choice the spec left open, in the order they were made.
 - Roosevelt Island is in, since people live there. Governors, Randall's, Ellis and Liberty are out: they would weigh on the share of a neighborhood across the water. Marble Hill is out too: the city counts it with a Bronx neighborhood.
 - A block keeps its key, so what was lit in Manhattan stays lit. Blocks lit elsewhere stay in the table and are not counted; they come back if the map ever grows.
 
-## Street names and places on the city map (2.60.0)
+## The saga, seasons and letters (2.60.0)
+- They fill the space between a day's quest and the twenty year climb: a chapter takes weeks to months, a season three months, a letter years.
+- A chapter counts only what happens after it began, and it starts the first day the page is seen. Otherwise years of old workouts would finish half the book on day one.
+- Chapters have no deadline and never fail. The seasons already carry the clock.
+- A finished chapter is kept in `settings` (`character_campaign`) with its day and is never taken back, even if a source later drops the workouts that finished it.
+- Later chapters and books keep their titles to themselves. The current one shows everything it asks.
+- Seasons are calendar quarters worked out from the ledger, so nothing is stored. The cup pays no XP, since XP is what wins it. Chapters pay 300 XP, and that does not count toward quests or bounties.
+- Before the seventh day of a season its pace is left out: a few days say nothing about three months.
+- The text of a sealed letter never leaves the server, not even its length. Letters are stored as plain text in the database, so someone with the server's files can read them, and the page only promises what it can keep: that no screen shows them early.
+- A letter keeps the look, clothes and level of the day it was written, so it opens next to that person.
+- Letters need the full session even to read, unlike the rest of the sheet, so the wall monitor shows none of it.
+- A sealed letter can be burned (after a second press) but not read or edited.
+
+## Subscription audit and price creep (2.61.0)
+- The audit (`services/subscriptions.py`) is a reading of the recurring detector, not a second detector: a subscription is a recurring charge that is active, not ignored, does not vary in amount (a utility does) and does not match `subscriptions.exclude_match` in the yaml (rent, utilities, phone, insurance, loans). The recurring card still shows everything.
+- Creep is the current amount against the first amount seen, times the charges in a year, with the day the current price began; the detector now carries a price history (one entry per change, the last eight) and the total paid. The recurring card's own "price increase" chip stays as the short-term signal (latest against the earlier median).
+- Decisions live in the settings table: keep, or cancel by a day with a note. A cancel day within seven days is a warning chip; a charge after the cancel day says so. Keep says nothing. There is no usage signal: the dashboard knows what was paid, not what was used, and the audit says so rather than guess from Plex.
+- One card for both interfaces, in the money section after the restock card; hidden with the money tiles in the away and sick modes.
+
+## Energy and devices (2.62.0)
+- Power sensors (device class `power`, W or kW) and energy meters (device class `energy`, kWh or Wh) are read off the smart home page's data; nothing new is asked of Home Assistant. The whole-home sensor is `energy.main` in `smarthome.yaml`, or, among three or more, the one that reads at least the sum of the rest; otherwise the plugs are summed.
+- Today's kWh comes two ways: a daily meter (one with `last_reset`, as the utility meter helper makes) says it directly; a lifetime meter (`total_increasing`) is read against the first reading seen today, kept per day in `energy_readings` on every refresh. A meter that went backwards was reset and counts what it shows since. The dashboard never asks Home Assistant for history, so the week's bars fill in as days pass.
+- Nobody home means a mode that puts the owner elsewhere (office, work travel, vacation, weekend away) or the phone's last zone event was leaving home or arriving somewhere else. Lights on then are a warning in the attention strip and on the tile; switches are named in the detail but do not raise it (a fan or a fridge plug is meant to stay on).
+- A cost shows only when `energy.rate_per_kwh` is set; there is no default rate.
+
+## Street names and places on the city map (2.63.0)
 - Restaurants are the ones the city's health department inspected in the last two years, not everything Overture calls food: that list is three times as long and full of places that closed. Overture gives the better spelled name and the exact spot when the two agree. A place that has not had its first inspection shows only when Overture knows it too.
 - Shops, gyms, hotels and sights come from Overture where Meta or the chain itself is the source, at 90% confidence or more. The other feeds still listed RadioShack and Payless. Some closed or odd entries are left; nothing free is cleaner.
 - Places are a snapshot in the image, not a live lookup, so nothing about where Anthony looks leaves the server. The cost is that they age until the script runs again.

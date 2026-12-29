@@ -15,6 +15,7 @@ import { ClassicIsland } from "../components/ClassicIsland";
 import { CashPositionCard, PaidFromButton } from "../../widgets/CashPosition";
 import { RecurrencesCard } from "../../widgets/Recurrences";
 import { RestockCard } from "../../widgets/Restock";
+import { SubscriptionsCard } from "../../widgets/Subscriptions";
 import { SavingsGoals } from "./money/Plan";
 import { PaycheckPlan } from "./money/Paycheck";
 import { YearCard } from "./money/Year";
@@ -183,6 +184,7 @@ export function MoneyPage({ readOnly = false }: { readOnly?: boolean }) {
             <CashPositionCard cash={fin.cash} />
             <RecurrencesCard />
             <RestockCard readOnly={readOnly} className="md:col-span-2" />
+            <SubscriptionsCard readOnly={readOnly} className="md:col-span-2" />
           </div>
         </ClassicIsland>
       )}

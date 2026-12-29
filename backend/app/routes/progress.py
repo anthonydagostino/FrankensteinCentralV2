@@ -27,6 +27,12 @@ class WearBody(BaseModel):
     item: str | None = None
 
 
+class LetterBody(BaseModel):
+    text: str
+    kind: str
+    target: str
+
+
 class AnswerBody(BaseModel):
     kept: bool
 
@@ -42,6 +48,41 @@ async def wear(body: WearBody, state: AppState = Depends(get_state)) -> dict[str
         state.progress.wear(body.slot, body.item)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+# Letters are private, so even reading them needs the full session.
+@router.get("/character/letters", dependencies=[Depends(require_write)])
+async def letters(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    return make_envelope("letters", state.progress.letters(), fetched_at=iso(utcnow()))
+
+
+@router.post("/character/letters", dependencies=[Depends(require_write)])
+async def write_letter(body: LetterBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    try:
+        state.progress.write_letter(body.text, body.kind, body.target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+@router.post("/character/letters/{ident}/open", dependencies=[Depends(require_write)])
+async def open_letter(ident: int, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    try:
+        state.progress.open_letter(ident)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="No such letter") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+@router.delete("/character/letters/{ident}", dependencies=[Depends(require_write)])
+async def burn_letter(ident: int, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    try:
+        state.progress.letter_box.burn(ident)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="No such letter") from exc
     return {"ok": True}
 
 

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Scissors,
   ShoppingBasket,
   ArrowRightLeft,
   BedDouble,
@@ -87,6 +88,7 @@ const MAP: Record<string, LucideIcon> = {
   "key-round": KeyRound,
   receipt: Receipt,
   "shopping-basket": ShoppingBasket,
+  scissors: Scissors,
   dumbbell: Dumbbell,
   flame: Flame,
   scale: Scale,

@@ -44,6 +44,7 @@ XP = {
     "quest": 10,
     "quest_all": 20,
     "bounty": 60,
+    "chapter": 300,
 }
 HIGH_PRIORITY_BONUS = 10
 

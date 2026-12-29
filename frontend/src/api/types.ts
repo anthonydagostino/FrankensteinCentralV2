@@ -1074,7 +1074,68 @@ export interface Road {
   since: string;
   stops: { miles: number; name: string; line: string; reached: boolean }[];
 }
+export interface Season {
+  key: string;
+  season: string;
+  name: string;
+  theme: string;
+  start: string;
+  end: string;
+  xp: number;
+  /** 0 for none, then 1 for Bronze up to 5 for Mythic. */
+  cup: number;
+  cup_name: string | null;
+  deeds: string[];
+}
+export interface Campaign {
+  total: number;
+  book: number;
+  books: string[];
+  /** Chapters in a book. */
+  a_book: number;
+  xp: number;
+  now: {
+    number: number;
+    title: string;
+    opening: string;
+    relic: string;
+    since: string;
+    goals: { kind: string; words: string; have: number; need: number; done: boolean }[];
+  } | null;
+  past: { number: number; title: string; opening: string; ending: string; relic: string; day: string }[];
+}
+export type SealKind = "date" | "level" | "form";
+export interface Letter {
+  id: number;
+  kind: SealKind;
+  target: string;
+  written: string;
+  state: "sealed" | "ready" | "open";
+  opened: string | null;
+  /** Only once it has been opened; the server keeps it until then. */
+  text: string | null;
+  then: { level: number; form: number; form_name: string; look: CharacterLook; worn: Worn } | null;
+}
+export interface LettersData {
+  letters: Letter[];
+  level: number;
+  form: number;
+  last_level: number;
+  last_form: number;
+}
 export interface CharacterData {
+  campaign: Campaign;
+  seasons: {
+    now: Season & {
+      days_left: number;
+      next: string | null;
+      next_xp: number | null;
+      pace: string | null;
+      cups: { name: string; xp: number; won: boolean }[];
+    };
+    past: Season[];
+    gold: number;
+  };
   climb: Climb;
   bestiary: { month: string; month_name: string; name: string; line: string; weak_to: string; status: BossFight["status"] | null; wins: number }[];
   /** XP a day for half a year, from a Monday to today. */
@@ -1518,6 +1579,8 @@ export interface RecurringItem {
   days_until_next: number;
   monthly_cost: string;
   annual_cost: string;
+  total_paid?: string;
+  price_history?: { date: string; amount: string }[];
   status: "active" | "lapsed";
   new: boolean;
   price_increase: boolean;
@@ -1548,6 +1611,48 @@ export interface RestockItem {
 export interface RestockData {
   items: RestockItem[];
   totals: { count: number; due_count: number; overdue_count: number; ignored_count: number };
+  today: string;
+}
+export interface SubscriptionItem {
+  key: string;
+  name: string;
+  merchant: string | null;
+  category: string | null;
+  cadence: RecurringItem["cadence"];
+  amount: string;
+  annual_cost: string;
+  monthly_cost: string;
+  total_paid: string | null;
+  first_seen: string;
+  last_seen: string;
+  next_expected: string;
+  occurrences: number;
+  variable: boolean;
+  first_amount: string;
+  /** What the price rise since the first charge costs over a year; "0.00" when the price never rose. */
+  creep_year: string;
+  creep_since: string | null;
+  price_history: { date: string; amount: string }[];
+  decision: "keep" | "cancel" | null;
+  by: string | null;
+  days_to: number | null;
+  note: string | null;
+  /** A charge landed after the cancel day. */
+  charged_after: boolean;
+  url: string | null;
+}
+export interface SubscriptionsData {
+  items: SubscriptionItem[];
+  totals: {
+    count: number;
+    annual_total: string;
+    creep_total: string;
+    creep_count: number;
+    undecided: number;
+    keep: number;
+    cancel: number;
+    cancel_saves: string;
+  };
   today: string;
 }
 export interface RecurringData {
@@ -1944,6 +2049,24 @@ export interface SmartHomeData {
   low_batteries: { id: string; name: string; level: number }[];
   activity: HomeActivity[];
   summary: { temperature: number | null; humidity: number | null; lights_on: number; lights_total: number; open: string[]; unlocked: string[] };
+  /** Power sensors (watts) and energy meters (kWh) as Home Assistant reports them. */
+  power?: (HomeDevice & { watts: number })[];
+  meters?: (HomeDevice & { kwh: number; daily: boolean; last_reset: string | null })[];
+  energy?: { watts_now: number | null; main: string | null; top: { id: string; name: string; room: string | null; watts: number }[] };
+}
+/** GET /api/smart-home/energy: what the apartment draws now, what it used today, what is on while nobody is home. */
+export interface EnergyData {
+  watts_now: number | null;
+  top: { id: string; name: string; room: string | null; watts: number }[];
+  kwh_today: number | null;
+  cost_today: number | null;
+  rate_per_kwh: number | null;
+  days: { day: string; kwh: number | null }[];
+  away: boolean;
+  lights_on: string[];
+  switches_on: string[];
+  /** False when Home Assistant reports no power sensor and no meter. */
+  measured: boolean;
 }
 export type HomeKind = "light" | "switch" | "vacuum" | "camera" | "climate" | "sensor" | "lock";
 export interface PlannedDevice {

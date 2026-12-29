@@ -55,6 +55,9 @@ cashback:                  # Discover 5% calendar (services/cashback.py)
   cap: 1500                                # combined purchases per quarter that earn 5%
   calendar: {}                             # add or override quarters, e.g. {"2027Q2": [Restaurants, Wholesale clubs]}
 
+subscriptions:             # the subscription audit (services/subscriptions.py): recurring charges that are bills, not subscriptions
+  exclude_match: "(?i)rent|mortgage|lease|electric|\\bgas\\b|water|utilit|wireless|internet|cable|insurance|loan|tuition|parking|garage|storage|daycare|tax"
+
 restock:                   # what runs out and when (services/restock.py): purchases that come around on a rhythm
   labels:                  # a pattern on the merchant (case-insensitive) to the name you call the thing
     "gnc|vitamin shoppe": "Creatine and protein"

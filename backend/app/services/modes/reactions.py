@@ -30,6 +30,7 @@ KNOWN_TILES: tuple[str, ...] = (
     "finance",
     "recurring",
     "restock",
+    "subscriptions",
     "cards",
     "benefits",
     "salary",
@@ -48,6 +49,7 @@ KNOWN_TILES: tuple[str, ...] = (
     "health",
     "homelab",
     "smarthome",
+    "energy",
 )
 # what the spec calls a tile and what it is here
 ALIASES: dict[str, str] = {
@@ -123,14 +125,14 @@ DEFAULTS: dict[Mode, Reaction] = {
     ),
     "WEEKEND_AWAY": Reaction(
         tiles=["bag list", "return travel", "weather there", "weather", "calendar"],
-        hidden=["commute", "containers", "vault", "health", "recurring", "restock"],
+        hidden=["commute", "containers", "vault", "health", "recurring", "restock", "subscriptions"],
         notification_level="important",
         brief_first=["trip", "weather-alert", "outdoor"],
         brief_drop=["commute", "trip_home", "subway", "bedtime", "weigh"],
     ),
     "VACATION": Reaction(
         tiles=["trip", "budget", "weather there", "weather", "finance"],
-        hidden=["commute", "containers", "vault", "health", "recurring", "restock", "training", "fitness", "weekly"],
+        hidden=["commute", "containers", "vault", "health", "recurring", "restock", "subscriptions", "training", "fitness", "weekly"],
         notification_level="urgent",
         brief_first=["trip", "shortfall", "bills"],
         brief_drop=["commute", "trip_home", "subway", "clothing", "training", "bedtime", "tomorrow", "weigh", "credit", "missing-credit", "cashback"],
@@ -143,6 +145,7 @@ DEFAULTS: dict[Mode, Reaction] = {
             "finance",
             "recurring",
             "restock",
+            "subscriptions",
             "cards",
             "benefits",
             "salary",
@@ -163,6 +166,7 @@ DEFAULTS: dict[Mode, Reaction] = {
             "health",
             "homelab",
             "smarthome",
+            "energy",
             "milestones",
         ],
         notification_level="urgent",

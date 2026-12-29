@@ -123,7 +123,7 @@ export function NewShell({ config, readOnly }: { config?: PublicConfig; readOnly
               path="/character"
               element={
                 <ClassicIsland>
-                  <CharacterPage />
+                  <CharacterPage readOnly={readOnly} />
                 </ClassicIsland>
               }
             />

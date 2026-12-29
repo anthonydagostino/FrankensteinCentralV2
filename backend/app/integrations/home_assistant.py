@@ -15,7 +15,7 @@ import httpx
 from ..config_loader import DashboardConfig, SmartHomeConfig, get_smarthome_config
 from ..services.smarthome import build_home, service_call
 from ..settings import Settings
-from ..util import iso, utcnow
+from ..util import iso, local_tz, utcnow
 from .base import BaseIntegration, bearer_headers, load_fixture, make_client, request
 
 SERVICE = "Home Assistant"
@@ -42,6 +42,8 @@ class SampleHome:
             s["last_changed"] = iso(started - timedelta(minutes=s.pop("minutes_ago", 600)))
             if s["entity_id"].endswith("_last_clean_end"):
                 s["state"] = s["last_changed"]
+            if s["attributes"].get("last_reset") == "midnight":
+                s["attributes"]["last_reset"] = iso(started.astimezone(local_tz()).replace(hour=0, minute=0, second=0, microsecond=0))
 
     def view(self) -> dict[str, Any]:
         return {**build_home(self.states, self.areas, self.config), "sample": True, "url": None}

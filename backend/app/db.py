@@ -178,12 +178,29 @@ CREATE TABLE IF NOT EXISTS week_decisions (
   kept INTEGER,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS letters (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL,
+  written_day TEXT NOT NULL,
+  then_json TEXT NOT NULL,
+  opened_day TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS location_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   zone TEXT NOT NULL,
   event TEXT NOT NULL,
   at TEXT NOT NULL,
   received_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS energy_readings (
+  day TEXT NOT NULL,
+  entity TEXT NOT NULL,
+  first REAL NOT NULL,
+  latest REAL NOT NULL,
+  PRIMARY KEY (day, entity)
 );
 CREATE TABLE IF NOT EXISTS city_blocks (
   key TEXT PRIMARY KEY,

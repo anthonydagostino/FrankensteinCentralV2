@@ -133,6 +133,14 @@ class CashbackConfig(StrictModel):
     calendar: dict[str, list[str]] = {}
 
 
+class SubscriptionsConfig(StrictModel):
+    """The subscription audit (services/subscriptions.py): which recurring charges are not subscriptions."""
+
+    exclude_match: str = (
+        r"(?i)rent|mortgage|lease|electric|\bgas\b|water|utilit|wireless|internet|cable|insurance|loan|tuition|parking|garage|storage|daycare|tax"
+    )
+
+
 class RestockConfig(StrictModel):
     """The restock predictor (services/restock.py): purchases that come around again that are not subscriptions."""
 
@@ -203,6 +211,7 @@ class DashboardConfig(StrictModel):
     cards: list[CardConfig] = []
     cashback: CashbackConfig = CashbackConfig()
     restock: RestockConfig = RestockConfig()
+    subscriptions: SubscriptionsConfig = SubscriptionsConfig()
     links: list[LinkTile] = []
     probes: list[Probe] = []
     ui: UiConfig = UiConfig()
@@ -354,8 +363,16 @@ class CameraView(StrictModel):
         return self
 
 
+class EnergyConfig(StrictModel):
+    """The energy tile: which power sensor is the whole apartment, and what a kWh costs."""
+
+    main: str | None = None  # the power sensor that measures the whole home; without it the plugs are summed
+    rate_per_kwh: float | None = Field(default=None, ge=0)  # dollars; leave it out to show kWh only
+
+
 class SmartHomeConfig(StrictModel):
     planned: list[PlannedDevice] = []
+    energy: EnergyConfig = EnergyConfig()
     views: list[CameraView] = []
     hide: list[str] = []
     show_switches: list[str] = []
