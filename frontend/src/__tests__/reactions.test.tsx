@@ -102,6 +102,7 @@ describe("Dashboard follows the mode's row", () => {
           "health",
           "homelab",
           "smarthome",
+          "energy",
           "milestones",
         ],
       }),

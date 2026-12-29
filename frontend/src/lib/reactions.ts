@@ -42,7 +42,7 @@ export const SECTION_TILES: Record<SectionKey, string[]> = {
   money: ["finance", "recurring", "restock", "subscriptions", "cards", "benefits", "salary"],
   body: ["training", "fitness", "oura", "withings"],
   life: ["trip", "globe", "plex", "bucket", "renewals", "character"],
-  home: ["containers", "vault", "health", "homelab", "smarthome"],
+  home: ["containers", "vault", "health", "homelab", "smarthome", "energy"],
 };
 
 /** Whether the mode leaves anything of a section on the page. With no row (mode not loaded yet) every section shows. */

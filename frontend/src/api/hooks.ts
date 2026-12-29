@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
+  EnergyData,
   SubscriptionsData,
   MilestonesData,
   Renewal,
@@ -222,6 +223,7 @@ export const usePlans = () => useEnvelope<PlansData>(["plans"], "/api/plans", 10
 export const useHomelab = () => useEnvelope<HomelabData>(["homelab"], "/api/homelab", 60 * MIN);
 export const useSmartHome = (preview = false, enabled = true) =>
   useEnvelope<SmartHomeData>(["smart-home", preview], `/api/smart-home${preview ? "?preview=1" : ""}`, 15_000, enabled);
+export const useEnergy = (enabled = true) => useEnvelope<EnergyData>(["energy"], "/api/smart-home/energy", 15_000, enabled);
 export const useSmartHomeSetup = () => useEnvelope<SmartHomeSetup>(["smart-home-setup"], "/api/smart-home/setup", 5 * MIN);
 /** Press a control. The page flips at once; a device takes a moment to report back, so the truth is read a little later. */
 export function useHomePress(preview: boolean) {

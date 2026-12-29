@@ -28,6 +28,7 @@ from .services.cards import card_metrics, resolve_card_accounts
 from .services.cash import card_ids
 from .services.cashback import build as build_cashback
 from .services.city import City
+from .services.energy import build_energy, is_away, readings_rows
 from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
@@ -528,6 +529,31 @@ class AppState:
         )
         return result
 
+    # ---- energy
+    def away_now(self) -> bool:
+        """Nobody home, by the mode and the phone's last zone event."""
+        decision = self.modes.current or self.modes.evaluate("read")
+        return is_away(decision.mode, self.modes.last_location(), self.modes.settings().zones.home)
+
+    def record_energy(self) -> None:
+        """Today's first and latest reading of every lifetime meter, on every smart home refresh."""
+        rows = readings_rows(self.cache.data("smarthome"), today_local())
+        if rows:
+            self.db.executemany(
+                "INSERT INTO energy_readings (day, entity, first, latest) VALUES (?, ?, ?, ?) ON CONFLICT(day, entity) DO UPDATE SET latest = excluded.latest",
+                rows,
+            )
+
+    def energy(self) -> dict[str, Any] | None:
+        today = today_local()
+        rows = [
+            dict(r)
+            for r in self.db.fetchall("SELECT day, entity, first, latest FROM energy_readings WHERE day >= ?", ((today - timedelta(days=7)).isoformat(),))
+        ]
+        ha = self.integrations.get("smarthome")
+        rate = ha.home.energy.rate_per_kwh if ha is not None else None
+        return build_energy(self.cache.data("smarthome"), rows, today, rate, bool(self._safe("away", self.away_now)))
+
     # ---- net worth over time
     def record_balances(self) -> None:
         """One balance row per account for today, replaced on every Firefly refresh so the day ends with its last reading."""
@@ -761,8 +787,9 @@ class AppState:
         restock = self._safe("restock", self.restock)
         renewals = self._safe("renewals", lambda: self.renewals.summary(today_local()))
         subscriptions = self._safe("subscriptions", self.subscriptions)
+        away = bool(self._safe("away", self.away_now))
         items = build_attention(
-            self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock, renewals, subscriptions
+            self.cache, benefits, finance, utcnow(), location, recurring, self.fitness_settings(), cashback, trip, tasks, restock, renewals, subscriptions, away
         )
         items = without_dismissed(items, self.dismissed_attention())
         return filter_attention(items, self.modes.reaction()["notification_level"])

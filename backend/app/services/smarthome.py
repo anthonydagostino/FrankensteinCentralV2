@@ -44,6 +44,13 @@ def _number(value: Any) -> float | None:
     return round(n, 1) if abs(n) < 1e9 else None  # also drops nan and inf
 
 
+def _scaled(value: Any, factor: float) -> float | None:
+    try:
+        return float(value) * factor
+    except (TypeError, ValueError):
+        return None
+
+
 def _mean(values: Iterable[float]) -> float | None:
     vals = list(values)
     return round(sum(vals) / len(vals), 1) if vals else None
@@ -51,7 +58,9 @@ def _mean(values: Iterable[float]) -> float | None:
 
 def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: SmartHomeConfig) -> dict[str, Any]:
     """The page's data. Kinds with no device come back as empty lists."""
-    out: dict[str, Any] = {k: [] for k in ("lights", "switches", "climate", "vacuums", "locks", "cameras", "scenes", "sensors", "openings", "hazards")}
+    out: dict[str, Any] = {
+        k: [] for k in ("lights", "switches", "climate", "vacuums", "locks", "cameras", "scenes", "sensors", "openings", "hazards", "power", "meters")
+    }
     activity: list[dict[str, Any]] = []
     batteries: list[dict[str, Any]] = []
     by_id = {str(s.get("entity_id") or ""): s for s in states}
@@ -143,6 +152,24 @@ def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: Smar
             value = _number(state)
             if value is not None:
                 out["sensors"].append({**base, "kind": device_class, "value": value, "unit": attrs.get("unit_of_measurement")})
+        elif domain == "sensor" and device_class == "power":
+            # kilowatts become watts before the rounding, so a 64 W television read in kW keeps its 64
+            unit = str(attrs.get("unit_of_measurement") or "W")
+            watts = _number(_scaled(state, 1000 if unit.lower() == "kw" else 1))
+            if watts is not None:
+                out["power"].append({**base, "watts": watts})
+        elif domain == "sensor" and device_class == "energy":
+            unit = str(attrs.get("unit_of_measurement") or "kWh")
+            kwh = _scaled(state, 0.001 if unit.lower() == "wh" else 1)
+            if kwh is not None and abs(kwh) < 1e9:
+                out["meters"].append(
+                    {
+                        **base,
+                        "kwh": round(kwh, 3),
+                        "daily": attrs.get("last_reset") is not None and attrs.get("state_class") != "total_increasing",
+                        "last_reset": attrs.get("last_reset"),
+                    }
+                )
         elif domain == "sensor" and device_class == "battery":
             level = _number(state)
             if level is not None and level <= LOW_BATTERY:
@@ -159,6 +186,7 @@ def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: Smar
     damp = [s["value"] for s in out["sensors"] if s["kind"] == "humidity"] or [c["humidity"] for c in out["climate"] if c["humidity"] is not None]
     return {
         **out,
+        "energy": energy_now(out["power"], config.energy.main),
         "low_batteries": batteries,
         "activity": activity[:ACTIVITY_LIMIT],
         "summary": {
@@ -169,6 +197,25 @@ def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: Smar
             "open": [o["name"] for o in out["openings"] if o["available"] and o["open"]],
             "unlocked": [x["name"] for x in out["locks"] if x["available"] and not x["locked"]],
         },
+    }
+
+
+def energy_now(power: list[dict[str, Any]], main: str | None) -> dict[str, Any]:
+    """What the apartment draws right now and what draws the most. With a whole-home sensor the plugs are not added
+    on top of it; without one the plugs are all there is."""
+    live = [p for p in power if p["available"]]
+    whole = next((p for p in live if p["id"] == main), None) if main else None
+    if whole is None and len(live) >= 3:
+        # among three or more, a sensor that reads at least the sum of the others is the whole home, whatever it is called
+        biggest = max(live, key=lambda p: p["watts"])
+        if biggest["watts"] >= sum(p["watts"] for p in live if p is not biggest) and biggest["watts"] > 0:
+            whole = biggest
+    devices = sorted((p for p in live if p is not whole), key=lambda p: -p["watts"])
+    watts = whole["watts"] if whole else (sum(p["watts"] for p in devices) if devices else None)
+    return {
+        "watts_now": round(watts, 1) if watts is not None else None,
+        "main": whole["id"] if whole else None,
+        "top": [{"id": p["id"], "name": p["name"], "room": p["room"], "watts": p["watts"]} for p in devices[:4]],
     }
 
 

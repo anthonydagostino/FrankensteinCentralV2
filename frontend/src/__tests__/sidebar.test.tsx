@@ -138,6 +138,7 @@ describe("Sidebar under a life mode", () => {
         "health",
         "homelab",
         "smarthome",
+        "energy",
         "milestones",
       ],
       missing: [],
