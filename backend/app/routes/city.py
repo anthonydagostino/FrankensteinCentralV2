@@ -34,6 +34,11 @@ async def envelope(state: AppState) -> dict[str, Any]:
     return make_envelope("city", await run_in_threadpool(state.city.summary), fetched_at=iso(utcnow()))
 
 
+def packed(body: bytes) -> Response:
+    headers = {"Content-Encoding": "gzip", "Cache-Control": "private, max-age=31536000, immutable"}
+    return Response(body, media_type="application/json", headers=headers)
+
+
 @router.get("", dependencies=[Depends(require_write)])
 async def read(state: AppState = Depends(get_state)) -> dict[str, Any]:
     return await envelope(state)
@@ -42,9 +47,13 @@ async def read(state: AppState = Depends(get_state)) -> dict[str, Any]:
 @router.get("/map", dependencies=[Depends(require_write)])
 async def street_map(state: AppState = Depends(get_state)) -> Response:
     """The streets, as built. The page asks with the map's version in the URL, so the browser can keep it."""
-    city = await run_in_threadpool(state.city.map)
-    headers = {"Content-Encoding": "gzip", "Cache-Control": "private, max-age=31536000, immutable"}
-    return Response(city.packed, media_type="application/json", headers=headers)
+    return packed((await run_in_threadpool(state.city.map)).packed)
+
+
+@router.get("/places", dependencies=[Depends(require_write)])
+async def places(state: AppState = Depends(get_state)) -> Response:
+    """The restaurants, shops and sights to draw on it."""
+    return packed((await run_in_threadpool(state.city.map)).places)
 
 
 @router.post("/block", dependencies=[Depends(require_write)])

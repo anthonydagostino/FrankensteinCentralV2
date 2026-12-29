@@ -1,18 +1,21 @@
 import { Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useCity, useLightBlock, useStreets } from "../api/hooks";
+import { useCity, useLightBlock, usePlaces, useStreets } from "../api/hooks";
 import type { CityData } from "../api/types";
 import { ErrorState, Skeleton } from "../components/Card";
-import { litDays, share, type Streets } from "../lib/city";
+import { litDays, share, type Place, type Streets } from "../lib/city";
 import { formatDateOnly } from "../lib/format";
 import { PANEL_CLASS } from "../lib/ui";
 import { useNow } from "../lib/useNow";
 import { CityMap } from "./city/CityMap";
+import { GROUP_COLORS } from "./city/labels";
 import { PhoneSetup } from "./city/PhoneSetup";
 
 const FIELD =
   "h-11 rounded-lg border border-ink-700 bg-ink-900 text-base text-ink-100 placeholder:text-ink-400 focus:border-accent/60 focus:outline-none sm:text-sm";
 const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+
+const NONE: Place[] = [];
 
 function Figures({ data }: { data: CityData }) {
   const started = data.hoods.filter((h) => h.lit > 0).length;
@@ -36,14 +39,22 @@ function Figures({ data }: { data: CityData }) {
 }
 
 /** The picked block, and the way to light one walked before the phone was watching. */
-function Picked({ data, streets, block, litOn }: { data: CityData; streets: Streets; block: number | null; litOn?: string }) {
+function Picked({ data, streets, block, place, litOn }: { data: CityData; streets: Streets; block: number | null; place: Place | null; litOn?: string }) {
   const light = useLightBlock();
-  if (block === null) return <p className="text-sm text-ink-300">Tap a block to see its street, or to light one you walked before.</p>;
+  if (block === null)
+    return (
+      <p className="flex min-h-[44px] items-center text-sm text-ink-300">Zoom in for street names and places. Tap a block to light one you walked before.</p>
+    );
   const hood = data.hoods[streets.hood[block]];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-3">
       <p className="min-w-0 text-sm text-ink-300" aria-live="polite">
-        <span className="font-semibold text-ink-100">{streets.street(block)}</span>, {hood?.name}.{" "}
+        {place && (
+          <span className="block">
+            <span className="font-semibold text-ink-100">{place.name}</span>, {place.note}
+          </span>
+        )}
+        <span className={place ? "" : "font-semibold text-ink-100"}>{streets.street(block)}</span>, {hood?.name}.{" "}
         {litOn ? `Lit ${formatDateOnly(litOn, "MMM d, yyyy")}.` : "Still dark."}
         {light.isError && <span className="text-red-300"> That did not save.</span>}
       </p>
@@ -115,7 +126,8 @@ export function CityPage() {
     // on a phone the list is below the map
     if (h !== null) map.current?.scrollIntoView?.({ block: "nearest" });
   };
-  const [block, setBlock] = useState<number | null>(null);
+  const [{ block, place }, setPicked] = useState<{ block: number | null; place: Place | null }>({ block: null, place: null });
+  const places = usePlaces(data?.map);
   const lit = useMemo(() => (data ? litDays(data) : new Map<number, string>()), [data]);
   const names = useMemo(() => data?.hoods.map((h) => h.name) ?? [], [data]);
   const now = useNow(60_000);
@@ -138,12 +150,24 @@ export function CityPage() {
             <section ref={map} aria-label="Map" className={`${PANEL_CLASS} flex scroll-mt-20 flex-col gap-3 p-3 lg:h-[72vh]`}>
               <div className="h-[56vh] min-h-0 lg:h-auto lg:flex-1">
                 {streets.data ? (
-                  <CityMap streets={streets.data} lit={lit} freshSince={week} hoodNames={names} hood={hood} picked={block} onPick={setBlock} />
+                  <CityMap
+                    streets={streets.data}
+                    lit={lit}
+                    freshSince={week}
+                    hoodNames={names}
+                    hood={hood}
+                    picked={block}
+                    places={places.data ?? NONE}
+                    place={place}
+                    onPick={(b, p) => setPicked({ block: b, place: p })}
+                  />
                 ) : (
                   <Skeleton className="h-full" />
                 )}
               </div>
-              {streets.data && <Picked key={block} data={data} streets={streets.data} block={block} litOn={block === null ? undefined : lit.get(block)} />}
+              {streets.data && (
+                <Picked key={block} data={data} streets={streets.data} block={block} place={place} litOn={block === null ? undefined : lit.get(block)} />
+              )}
               <p className="flex flex-wrap gap-x-4 text-xs text-ink-300">
                 <span>
                   <span aria-hidden className="mr-1.5 inline-block h-1 w-4 rounded bg-amber-500 align-middle" />
@@ -153,7 +177,13 @@ export function CityPage() {
                   <span aria-hidden className="mr-1.5 inline-block h-1 w-4 rounded bg-amber-100 align-middle" />
                   In the last seven days
                 </span>
-                <span>Streets © OpenStreetMap contributors, Overture Maps. Neighborhoods: NYC Open Data</span>
+                {GROUP_COLORS.map(([name, color]) => (
+                  <span key={name}>
+                    <span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: color }} />
+                    {name}
+                  </span>
+                ))}
+                <span>Streets © OpenStreetMap contributors, Overture Maps. Neighborhoods and restaurants: NYC Open Data</span>
               </p>
             </section>
             <Hoods data={data} hood={hood} onHood={goTo} />

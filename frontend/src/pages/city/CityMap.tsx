@@ -1,7 +1,8 @@
 import { Maximize, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { IconButton } from "../../components/IconButton";
-import { blockAt, CELL, fit, grow, nothing, zoomAt, type Box, type Streets, type View } from "../../lib/city";
+import { blockAt, CELL, fit, grow, nothing, zoomAt, type Box, type Place, type Streets, type View } from "../../lib/city";
+import { drawLabels, type Shown } from "./labels";
 
 const COLOR = {
   water: "#05070b",
@@ -11,7 +12,6 @@ const COLOR = {
   lit: "#f59e0b",
   fresh: "#fff1c2",
   glow: "rgba(245,158,11,0.28)",
-  label: "#94a3b8",
 };
 
 /** One path per square of the city, so a close view only draws the squares on screen. A block belongs to the square its first point is in. */
@@ -45,11 +45,13 @@ interface Props {
   hoodNames: string[];
   hood: number | null;
   picked: number | null;
-  onPick: (block: number | null) => void;
+  places: Place[];
+  place: Place | null;
+  onPick: (block: number | null, place: Place | null) => void;
 }
 
 /** Manhattan in the dark, with every walked block lit. Drag to move, scroll or pinch to zoom, tap a block to pick it. */
-export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onPick }: Props) {
+export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, places, place, onPick }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [moved, setMoved] = useState<View | null>(null);
@@ -64,6 +66,7 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
   const view = moved ?? start;
   const min = (whole?.k ?? 0.005) * 0.8;
   /** the last full drawing: where the whole city is slow to draw, a drag slides this and the streets are redrawn when it rests */
+  const shown = useRef<Shown[]>([]);
   const still = useRef<{ view: View; image: HTMLCanvasElement; ms: number } | null>(null);
 
   useEffect(() => {
@@ -165,28 +168,8 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
         ctx.lineWidth = (1.5 + near * 2.5) / k;
         ctx.stroke(p);
       }
-      // neighborhood names, once there is room for them
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = COLOR.water;
-      const placed: Box[] = [];
-      hoodNames.forEach((name, i) => {
-        if (k < 0.014 && i !== hood) return;
-        const b = streets.hoodBox[i];
-        const cx = ((b[0] + b[2]) / 2 - x) * k + size.w / 2;
-        const cy = ((b[1] + b[3]) / 2 - y) * k + size.h / 2;
-        const half = ctx.measureText(name).width / 2;
-        if ((b[2] - b[0]) * k < half * 2 || cx < -half || cx > size.w + half || cy < 0 || cy > size.h) return;
-        const mine: Box = [cx - half - 6, cy - 12, cx + half + 6, cy + 12];
-        if (placed.some((o) => mine[0] < o[2] && mine[2] > o[0] && mine[1] < o[3] && mine[3] > o[1])) return;
-        placed.push(mine);
-        ctx.strokeText(name, cx, cy);
-        ctx.fillStyle = i === hood ? "#ffffff" : COLOR.label;
-        ctx.fillText(name, cx, cy);
-      });
+      shown.current = drawLabels(ctx, { view, w: size.w, h: size.h, streets, places, hoodNames, hood, place });
       const image = still.current?.image ?? document.createElement("canvas");
       image.width = el.width;
       image.height = el.height;
@@ -201,7 +184,7 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
       cancelAnimationFrame(frame);
       clearTimeout(rest);
     };
-  }, [view, size, dark, land, glowing, chosen, hood, picked, streets, lit, hoodNames]);
+  }, [view, size, dark, land, glowing, chosen, hood, picked, streets, lit, hoodNames, places, place]);
 
   const zoom = useCallback(
     (factor: number, px = size.w / 2, py = size.h / 2) => setMoved((v) => (v ?? start) && zoomAt((v ?? start)!, factor, px, py, size.w, size.h, min)),
@@ -262,7 +245,11 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
   };
   const pick = (px: number, py: number) => {
     if (!view) return;
-    onPick(blockAt(streets, view.x + (px - size.w / 2) / view.k, view.y + (py - size.h / 2) / view.k, 18 / view.k));
+    // what is written there first, then the street under it
+    const hit = shown.current.find((s) => px >= s.box[0] && px <= s.box[2] && py >= s.box[1] && py <= s.box[3])?.place ?? null;
+    const x = hit?.x ?? view.x + (px - size.w / 2) / view.k;
+    const y = hit?.y ?? view.y + (py - size.h / 2) / view.k;
+    onPick(blockAt(streets, x, y, hit ? 90 : 18 / view.k), hit);
     // hold the view, or lighting a block would fit the map to it again
     setMoved(view);
   };
@@ -290,7 +277,7 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
         onPointerCancel={up}
         onKeyDown={keys}
       />
-      <div className="absolute right-2 top-2 flex flex-col gap-1 rounded-lg bg-black/70">
+      <div className="absolute right-2 top-2 flex flex-col gap-1 rounded-lg bg-black/85">
         <IconButton label="Zoom in" className="text-ink-200 hover:bg-ink-700" onClick={() => zoom(1.8)}>
           <Plus size={18} aria-hidden />
         </IconButton>

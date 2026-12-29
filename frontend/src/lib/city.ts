@@ -22,7 +22,48 @@ export interface Streets {
   /** cell -> the blocks that touch it */
   cells: Map<number, number[]>;
   source: string;
+  /** every street by name, the longest first */
+  signs: Sign[];
 }
+export interface Sign {
+  name: string;
+  /** meters, all its blocks together */
+  long: number;
+  blocks: number[];
+}
+
+/** Restaurants, shops and sights, best known first, and the pinned spots. */
+export interface PlaceFile {
+  groups: string[];
+  kinds: string[];
+  places: [x: number, y: number, group: number, kind: number, name: string][];
+  pins: [x: number, y: number, name: string, note: string][];
+}
+export interface Place {
+  x: number;
+  y: number;
+  name: string;
+  /** "Food: Spanish", "Museum", or a pin's address */
+  note: string;
+  /** which color it gets; PIN for a pinned spot */
+  group: number;
+  landmark: boolean;
+}
+export const PIN = -1;
+export const readPlaces = (file: PlaceFile): Place[] => [
+  ...file.pins.map(([x, y, name, note]) => ({ x, y: HEIGHT - y, name, note, group: PIN, landmark: false })),
+  ...file.places.map(([x, y, group, kind, name]) => {
+    const label = file.kinds[kind];
+    return {
+      x,
+      y: HEIGHT - y,
+      name,
+      note: group === 0 && label !== "Restaurant" ? `${file.groups[0]}: ${label}` : label,
+      group,
+      landmark: label === "Landmark",
+    };
+  }),
+];
 
 export const CELL = 1500;
 export const cellKey = (cx: number, cy: number) => cy * 1000 + cx;
@@ -51,6 +92,23 @@ export function grow(b: Box, points: Int32Array) {
   }
 }
 
+const SHORT: Record<string, string> = {
+  Street: "St",
+  Avenue: "Ave",
+  Boulevard: "Blvd",
+  Place: "Pl",
+  Road: "Rd",
+  Square: "Sq",
+  Drive: "Dr",
+  Lane: "Ln",
+  Terrace: "Ter",
+};
+/** "West 18th Street" -> "W 18th St", as on a street sign. */
+export const shortStreet = (name: string) =>
+  name
+    .replace(/^(West|East|North|South) (?=\S+ )/, (_, side: string) => `${side[0]} `)
+    .replace(/ (\w+)( (?:North|South|East|West))?$/, (all, last: string, side = "") => (SHORT[last] ? ` ${SHORT[last]}${side}` : all));
+
 export function readStreets(file: StreetFile): Streets {
   const lines: Int32Array[][] = [];
   const hood = new Uint16Array(file.blocks.length);
@@ -75,6 +133,16 @@ export function readStreets(file: StreetFile): Streets {
       }
   });
   const land = file.land.map(unpack);
+  const byName = new Map<string, Sign>();
+  lines.forEach((mine, i) => {
+    const name = shortStreet(file.names[nameOf[i]]);
+    if (!name) return;
+    let sign = byName.get(name);
+    if (!sign) byName.set(name, (sign = { name, long: 0, blocks: [] }));
+    sign.blocks.push(i);
+    const p = mine[0];
+    for (let k = 2; k < p.length; k += 2) sign.long += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
+  });
   const bounds = nothing();
   for (const l of land) grow(bounds, l);
   return {
@@ -87,6 +155,7 @@ export function readStreets(file: StreetFile): Streets {
     hoodBox,
     cells,
     source: file.source,
+    signs: [...byName.values()].sort((a, b) => b.long - a.long),
   };
 }
 
@@ -140,7 +209,7 @@ export const fit = (box: Box, w: number, h: number, margin = 24): View => ({
 });
 /** Zoom by a factor and keep the point under (px, py) where it is. */
 export function zoomAt(v: View, factor: number, px: number, py: number, w: number, h: number, min: number): View {
-  const k = Math.min(2, Math.max(min, v.k * factor));
+  const k = Math.min(6, Math.max(min, v.k * factor));
   return { k, x: v.x + (px - w / 2) * (1 / v.k - 1 / k), y: v.y + (py - h / 2) * (1 / v.k - 1 / k) };
 }
 

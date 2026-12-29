@@ -81,7 +81,7 @@ import type {
   YearData,
   CityData,
 } from "./types";
-import { readStreets, type StreetFile, type Streets } from "../lib/city";
+import { readPlaces, readStreets, type Place, type PlaceFile, type StreetFile, type Streets } from "../lib/city";
 import { moved, taskCounts } from "../lib/tasks";
 
 const MIN = 60_000;
@@ -243,6 +243,14 @@ export const useStreets = (version?: string) =>
   useQuery<Streets>({
     queryKey: ["city-streets", version],
     queryFn: async () => readStreets(await getJson<StreetFile>(`/api/city/map?v=${version}`)),
+    enabled: version !== undefined,
+    staleTime: Infinity,
+    structuralSharing: false,
+  });
+export const usePlaces = (version?: string) =>
+  useQuery<Place[]>({
+    queryKey: ["city-places", version],
+    queryFn: async () => readPlaces(await getJson<PlaceFile>(`/api/city/places?v=${version}`)),
     enabled: version !== undefined,
     staleTime: Infinity,
     structuralSharing: false,

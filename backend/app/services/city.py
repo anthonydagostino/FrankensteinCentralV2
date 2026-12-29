@@ -28,6 +28,7 @@ from ..util import iso, local_tz, parse_iso, utcnow
 from .phone_token import PhoneToken
 
 MAP_FILE = Path(__file__).resolve().parent.parent / "data" / "manhattan.json.gz"
+PLACES_FILE = MAP_FILE.with_name("manhattan-places.json.gz")  # restaurants, shops and sights, only ever drawn
 TOKEN_KEY = "city_track_token"  # noqa: S105 - a settings key, not a secret
 SEEDED_KEY = "city_demo_seeded"
 
@@ -60,7 +61,8 @@ class Fix:
 class CityMap:
     def __init__(self, path: Path = MAP_FILE) -> None:
         self.packed = path.read_bytes()
-        self.version = hashlib.sha256(self.packed).hexdigest()[:12]
+        self.places = PLACES_FILE.read_bytes()
+        self.version = hashlib.sha256(self.packed + self.places).hexdigest()[:12]
         data = json.loads(gzip.decompress(self.packed))
         self.west, self.south = data["origin"]
         self.kx, self.ky = data["meters_per_degree"]

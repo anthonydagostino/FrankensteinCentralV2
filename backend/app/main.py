@@ -209,7 +209,7 @@ app.add_middleware(SecurityHeaders)
 
 
 # The chat streams word by word and compression would hold words back; images, fonts and the street map are compressed already.
-UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/api/city/map", "/globe/")
+UNCOMPRESSED = ("/api/llm/chat", "/api/plex/image", "/api/smart-home/camera/", "/api/city/map", "/api/city/places", "/globe/")
 
 
 class Compress(GZipMiddleware):

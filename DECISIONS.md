@@ -396,3 +396,10 @@ One line per choice the spec left open, in the order they were made.
 - Anthony asked for Manhattan only. The map file is built for it (6,993 blocks, 32 neighborhoods) rather than filtered on the page, so it is a tenth of the size and the percentages are of Manhattan. The borough picker is gone.
 - Roosevelt Island is in, since people live there. Governors, Randall's, Ellis and Liberty are out: they would weigh on the share of a neighborhood across the water. Marble Hill is out too: the city counts it with a Bronx neighborhood.
 - A block keeps its key, so what was lit in Manhattan stays lit. Blocks lit elsewhere stay in the table and are not counted; they come back if the map ever grows.
+
+## Street names and places on the city map (2.60.0)
+- Restaurants are the ones the city's health department inspected in the last two years, not everything Overture calls food: that list is three times as long and full of places that closed. Overture gives the better spelled name and the exact spot when the two agree. A place that has not had its first inspection shows only when Overture knows it too.
+- Shops, gyms, hotels and sights come from Overture where Meta or the chain itself is the source, at 90% confidence or more. The other feeds still listed RadioShack and Payless. Some closed or odd entries are left; nothing free is cleaner.
+- Places are a snapshot in the image, not a live lookup, so nothing about where Anthony looks leaves the server. The cost is that they age until the script runs again.
+- 36 landmarks and the pins are written by hand in the script. Pins show at every zoom.
+- Names appear by zoom: landmarks and avenues first, then side streets, then places. A name that does not fit is left out, best known places first; close in, a place without room for its name keeps its dot.
