@@ -11,6 +11,7 @@ from ..cache import Cache
 from ..util import local_tz as _local_tz
 from .body import health_signals, training_verdict
 from .cashback import DEADLINE_WARN_DAYS, and_list, needs_activation
+from .energy import away_chip
 from .fitness.settings import FitnessSettings
 from .plans import PACK_WINDOW_DAYS
 from .renewals import chips as renewal_chips
@@ -71,6 +72,7 @@ def build_attention(
     restock: dict[str, Any] | None = None,
     renewals: dict[str, Any] | None = None,
     subscriptions: dict[str, Any] | None = None,
+    away: bool = False,
 ) -> list[dict[str, Any]]:
     """At most MAX_ITEMS items, critical first. Each rule reads only cached data so the strip never calls out."""
     items: list[dict[str, Any]] = []
@@ -359,6 +361,10 @@ def build_attention(
         for v in home.get("vacuums") or []
         if v.get("state") == "error"
     )
+
+    lit = away_chip(home, away)
+    if lit:
+        items.append(_item("warning", "lightbulb", lit["title"], lit["detail"], "/smart-home", "smarthome"))
 
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), i.get("time") or ""))
     return items[:MAX_ITEMS]

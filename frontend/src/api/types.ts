@@ -2049,6 +2049,24 @@ export interface SmartHomeData {
   low_batteries: { id: string; name: string; level: number }[];
   activity: HomeActivity[];
   summary: { temperature: number | null; humidity: number | null; lights_on: number; lights_total: number; open: string[]; unlocked: string[] };
+  /** Power sensors (watts) and energy meters (kWh) as Home Assistant reports them. */
+  power?: (HomeDevice & { watts: number })[];
+  meters?: (HomeDevice & { kwh: number; daily: boolean; last_reset: string | null })[];
+  energy?: { watts_now: number | null; main: string | null; top: { id: string; name: string; room: string | null; watts: number }[] };
+}
+/** GET /api/smart-home/energy: what the apartment draws now, what it used today, what is on while nobody is home. */
+export interface EnergyData {
+  watts_now: number | null;
+  top: { id: string; name: string; room: string | null; watts: number }[];
+  kwh_today: number | null;
+  cost_today: number | null;
+  rate_per_kwh: number | null;
+  days: { day: string; kwh: number | null }[];
+  away: boolean;
+  lights_on: string[];
+  switches_on: string[];
+  /** False when Home Assistant reports no power sensor and no meter. */
+  measured: boolean;
 }
 export type HomeKind = "light" | "switch" | "vacuum" | "camera" | "climate" | "sensor" | "lock";
 export interface PlannedDevice {

@@ -195,6 +195,13 @@ CREATE TABLE IF NOT EXISTS location_events (
   at TEXT NOT NULL,
   received_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS energy_readings (
+  day TEXT NOT NULL,
+  entity TEXT NOT NULL,
+  first REAL NOT NULL,
+  latest REAL NOT NULL,
+  PRIMARY KEY (day, entity)
+);
 CREATE TABLE IF NOT EXISTS city_blocks (
   key TEXT PRIMARY KEY,
   day TEXT NOT NULL,

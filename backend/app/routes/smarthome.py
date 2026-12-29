@@ -39,6 +39,12 @@ async def read(preview: bool = False, state: AppState = Depends(get_state), ha: 
     return state.cache.envelope("smarthome")
 
 
+@router.get("/energy")
+async def energy(state: AppState = Depends(get_state)) -> dict[str, Any]:
+    """What the apartment draws now, what it used today, and what is on while nobody is home."""
+    return state.derived_envelope("energy", state.energy, source="smarthome")
+
+
 @router.get("/setup")
 async def setup(state: AppState = Depends(get_state), ha: HomeAssistantIntegration = Depends(get_integration)) -> dict[str, Any]:
     data = setup_view(ha.home, state.cache.data("smarthome"), ha.is_configured(), ha.is_mocked())

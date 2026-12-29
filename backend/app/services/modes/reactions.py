@@ -49,6 +49,7 @@ KNOWN_TILES: tuple[str, ...] = (
     "health",
     "homelab",
     "smarthome",
+    "energy",
 )
 # what the spec calls a tile and what it is here
 ALIASES: dict[str, str] = {
@@ -165,6 +166,7 @@ DEFAULTS: dict[Mode, Reaction] = {
             "health",
             "homelab",
             "smarthome",
+            "energy",
             "milestones",
         ],
         notification_level="urgent",

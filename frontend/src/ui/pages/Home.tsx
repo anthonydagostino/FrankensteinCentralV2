@@ -1,4 +1,4 @@
-import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Trophy, Wallet } from "lucide-react";
+import { BedDouble, CalendarClock, CloudSun, Dumbbell, ListTodo, Plane, Scale, TrainFront, Trophy, Wallet, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SafeAnswer, SafeContext } from "../components/SafeToSpend";
 import { Link } from "react-router-dom";
@@ -18,6 +18,7 @@ import {
   useProbes,
   useSubway,
   useTasks,
+  useEnergy,
   useMilestones,
   useTraining,
   useTransit,
@@ -43,6 +44,7 @@ import { pickNeeds } from "../lib/needs";
 import { readEnvelope, type TileState } from "../lib/tile";
 import { clock, daysWords, dollars, inWords, sentence } from "../lib/words";
 import { weatherGlance } from "../lib/weather";
+import { energyBars, energyContext, wattsWords } from "../../lib/energy";
 
 function raise(base: TileState, level: "warning" | "urgent" | null): TileState {
   if (base !== "normal" && base !== "stale") return base;
@@ -68,6 +70,7 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const plans = usePlans();
   const tasks = useTasks();
   const milestones = useMilestones();
+  const energy = useEnergy();
   const containers = useContainers();
   const vault = useVault();
   const probes = useProbes();
@@ -130,6 +133,9 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
   const ms = milestones.data?.data;
   const milestone = ms?.reached[0] ?? ms?.next[0] ?? null;
   const milestoneRead = readEnvelope(milestones, { now, empty: !milestone });
+  const en = energy.data?.data;
+  const energyRead = readEnvelope(energy, { now, empty: !en?.measured });
+  const energyBarPoints = en ? energyBars(en) : null;
 
   const tiles = [
     !hidden.has("finance") && (
@@ -341,6 +347,22 @@ export function HomePage({ config, readOnly }: { config?: PublicConfig; readOnly
             </>
           ) : undefined
         }
+      />
+    ),
+    !hidden.has("energy") && energy.data?.configured && (
+      <Tile
+        key="energy"
+        title="Energy"
+        area="systems"
+        icon={Zap}
+        state={raise(energyRead.state, en?.away && en.lights_on.length > 0 ? "warning" : null)}
+        problem={energyRead.problem ?? "Add a power sensor or an energy meter to Home Assistant and it shows up here."}
+        updatedAt={energyRead.updatedAt}
+        now={now}
+        to="/smart-home"
+        answer={en ? (wattsWords(en.watts_now) ?? (en.kwh_today !== null ? `${en.kwh_today.toFixed(1)} kWh` : undefined)) : undefined}
+        context={en ? energyContext(en) : undefined}
+        chart={energyBarPoints ? <Bars points={energyBarPoints} area="systems" unit=" kWh" label="Energy used each day this week" /> : undefined}
       />
     ),
   ].filter(Boolean);

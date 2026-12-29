@@ -363,8 +363,16 @@ class CameraView(StrictModel):
         return self
 
 
+class EnergyConfig(StrictModel):
+    """The energy tile: which power sensor is the whole apartment, and what a kWh costs."""
+
+    main: str | None = None  # the power sensor that measures the whole home; without it the plugs are summed
+    rate_per_kwh: float | None = Field(default=None, ge=0)  # dollars; leave it out to show kWh only
+
+
 class SmartHomeConfig(StrictModel):
     planned: list[PlannedDevice] = []
+    energy: EnergyConfig = EnergyConfig()
     views: list[CameraView] = []
     hide: list[str] = []
     show_switches: list[str] = []
