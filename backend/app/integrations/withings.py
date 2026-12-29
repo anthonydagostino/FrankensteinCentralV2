@@ -6,6 +6,7 @@ everything and puts the real result in a `status` field (0 is success), so the b
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -20,6 +21,8 @@ AUTHORIZE_URL = "https://account.withings.com/oauth2_user/authorize2"
 TOKEN_URL = "https://wbsapi.withings.net/v2/oauth2"  # noqa: S105 - an endpoint, not a credential
 MEASURE_URL = "https://wbsapi.withings.net/measure"
 SCOPES = "user.metrics"
+log = logging.getLogger("frankenstein.withings")
+
 HISTORY_DAYS = 120
 SERIES_DAYS = 90
 FIXTURE_ANCHOR = date(2026, 11, 30)
@@ -51,6 +54,7 @@ OUTLIER_PCT = 3.0
 OUTLIER_MIN_LB = 4.0
 OUTLIER_AFTER = 3  # weigh-ins the trend needs before it can call one an outlier
 NOISE_DAYS = 30
+MOCK_HEIGHT_M = 1.8
 # attrib 1 is a weigh-in the scale could not attribute to a user for sure; everything else is Anthony's
 AMBIGUOUS_ATTRIB = 1
 REAL_MEASURE = 1  # category 1 is a measurement, 2 is a user objective
@@ -160,7 +164,7 @@ def _stdev(values: list[float]) -> float | None:
     return float((sum((v - mean) ** 2 for v in values) / (len(values) - 1)) ** 0.5)
 
 
-def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> dict[str, Any]:
+def build_withings(groups: list[dict[str, Any]], today: date, now: datetime, height_m: float | None = None) -> dict[str, Any]:
     """Everything the widget shows, from raw getmeas groups: the latest weigh-in, seven day averages against the
     week before, a 90 day series with a smoothed trend, and whether the scale saw Anthony today."""
     rows = _day_rows(groups, now.tzinfo or local_tz())
@@ -180,7 +184,7 @@ def build_withings(groups: list[dict[str, Any]], today: date, now: datetime) -> 
         p["trend_lb"] = rounded(trend)
     latest = points[-1] if points else None
     by_date = {p["date"]: p for p in points}
-    height_m = next((float(r["height"]) for r in reversed(rows) if r.get("height")), None)
+    height_m = next((float(r["height"]) for r in reversed(rows) if r.get("height")), height_m)
     noise_from = (today - timedelta(days=NOISE_DAYS)).isoformat()
     residuals = [
         float(p["weight_lb"]) - float(p["trend_lb"])
@@ -253,6 +257,37 @@ class WithingsIntegration(OAuthIntegration):
     required_env = ["WITHINGS_CLIENT_ID", "WITHINGS_CLIENT_SECRET"]
     auth_class = WithingsAuth
 
+    _height_m: float | None = None
+    _height_asked: date | None = None
+
+    async def _page(self, client: httpx.AsyncClient, form: dict[str, str]) -> dict[str, Any]:
+        resp = await request(client, "POST", MEASURE_URL, data=form, service="Withings", raise_on_auth=False)
+        if resp.status_code >= 400:
+            raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
+        reply = resp.json()
+        status = int(reply.get("status") or 0)
+        if status == 401:
+            raise AccessRejected(str(reply.get("error") or "invalid token")[:160])
+        if status == 601:
+            raise RuntimeError("Withings rate limit reached; it resets within a minute")
+        if status != 0:
+            raise RuntimeError(f"Withings answered status {status}: {str(reply.get('error') or '')[:120]}")
+        body: dict[str, Any] = reply.get("body") or {}
+        return body
+
+    async def _height(self, client: httpx.AsyncClient, today: date) -> float | None:
+        """Height is entered once, when the scale is set up, so it is asked for without a start date. At most once a
+        day until it is known, and never a reason for the weigh-ins to fail."""
+        if self._height_m is None and self._height_asked != today:
+            self._height_asked = today
+            try:
+                body = await self._page(client, {"action": "getmeas", "meastypes": "4", "category": str(REAL_MEASURE)})
+                found = sorted((g for g in body.get("measuregrps") or [] if _readings(g).get("height")), key=lambda g: int(g.get("date") or 0))
+                self._height_m = _readings(found[-1])["height"] if found else None
+            except Exception as exc:
+                log.warning("Withings height lookup failed: %s", exc.__class__.__name__)
+        return self._height_m
+
     async def fetch_with(self, token: str) -> dict[str, Any]:
         today = today_local()
         now = utcnow().astimezone(local_tz())
@@ -261,31 +296,23 @@ class WithingsIntegration(OAuthIntegration):
         offset = 0
         async with make_client(timeout=20.0, headers=bearer_headers(token)) as client:
             for _ in range(20):
-                form = {
-                    "action": "getmeas",
-                    "meastypes": ",".join(str(t) for t in MEASURE_TYPES),
-                    "category": str(REAL_MEASURE),
-                    "startdate": str(int(start.timestamp())),
-                    "enddate": str(int(now.timestamp()) + 60),
-                    "offset": str(offset),
-                }
-                resp = await request(client, "POST", MEASURE_URL, data=form, service="Withings", raise_on_auth=False)
-                if resp.status_code >= 400:
-                    raise httpx.HTTPStatusError(f"{resp.status_code}", request=resp.request, response=resp)
-                reply = resp.json()
-                status = int(reply.get("status") or 0)
-                if status == 401:
-                    raise AccessRejected(str(reply.get("error") or "invalid token")[:160])
-                if status == 601:
-                    raise RuntimeError("Withings rate limit reached; it resets within a minute")
-                if status != 0:
-                    raise RuntimeError(f"Withings answered status {status}: {str(reply.get('error') or '')[:120]}")
-                body = reply.get("body") or {}
+                body = await self._page(
+                    client,
+                    {
+                        "action": "getmeas",
+                        "meastypes": ",".join(str(t) for t in MEASURE_TYPES),
+                        "category": str(REAL_MEASURE),
+                        "startdate": str(int(start.timestamp())),
+                        "enddate": str(int(now.timestamp()) + 60),
+                        "offset": str(offset),
+                    },
+                )
                 groups.extend(body.get("measuregrps") or [])
                 if not body.get("more"):
                     break
                 offset = int(body.get("offset") or 0)
-        return build_withings(groups, today, now)
+            height_m = await self._height(client, today)
+        return build_withings(groups, today, now, height_m)
 
     def mock(self) -> dict[str, Any]:
         groups: list[dict[str, Any]] = load_fixture("withings/measures.json")
@@ -293,4 +320,4 @@ class WithingsIntegration(OAuthIntegration):
         shift = (today - FIXTURE_ANCHOR).days * 86400
         shifted = [{**g, "date": int(g["date"]) + shift, "created": int(g.get("created") or g["date"]) + shift} for g in groups]
         # the mock scale is never behind: the newest weigh-in is this morning
-        return build_withings(shifted, today, utcnow().astimezone(local_tz()))
+        return build_withings(shifted, today, utcnow().astimezone(local_tz()), MOCK_HEIGHT_M)

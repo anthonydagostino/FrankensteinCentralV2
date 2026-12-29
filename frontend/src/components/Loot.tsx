@@ -60,6 +60,30 @@ export function Head({ item }: { item: Item }) {
           <circle cx="114" cy="14" r="2.6" fill="#5aa9e6" />
         </g>
       );
+    case "laurel":
+      return (
+        <g {...o} strokeWidth="1" fill={GOLD}>
+          {SIDES.map((s) =>
+            [0, 1, 2, 3, 4].map((i) => (
+              <ellipse
+                key={`${s}${i}`}
+                cx={100 + s * (25 - i * 4.4)}
+                cy={32 - i * 7}
+                rx="3.6"
+                ry="7.5"
+                transform={`rotate(${s * (28 - i * 24)} ${100 + s * (25 - i * 4.4)} ${32 - i * 7})`}
+              />
+            )),
+          )}
+        </g>
+      );
+    case "halo":
+      return (
+        <g fill="none" className="glimmer">
+          <ellipse cx="100" cy="-6" rx="28" ry="7" stroke="#ffe9a8" strokeWidth="9" opacity="0.4" />
+          <ellipse cx="100" cy="-6" rx="28" ry="7" stroke={GOLD} strokeWidth="4" />
+        </g>
+      );
     default:
       return null;
   }
@@ -97,6 +121,13 @@ export function Face({ item }: { item: Item }) {
           <path d="M84 39 h15 v7 q-2 8 -8 8 q-7 -1 -7 -9 Z" fill="#17181d" />
         </g>
       );
+    case "visor":
+      return (
+        <g {...o}>
+          <path d="M77 40 H123 L119 53 H104 L100 49 L96 53 H81 Z" fill="#1d3b55" />
+          <path className="glimmer" d="M82 46 H118" stroke="#8be9ff" strokeWidth="3" />
+        </g>
+      );
     default:
       return null;
   }
@@ -127,6 +158,14 @@ export function Neck({ item, neck = 9 }: { item: Item; neck?: number }) {
           <path d={`M${100 - w} 78 L100 112 L${100 + w} 78`} fill="none" stroke="#c0394b" strokeWidth="5" />
           <circle cx="100" cy="118" r="9" fill={GOLD} stroke="#8a6a1f" strokeWidth="1.5" />
           <path d="M100 112 l1.9 3.8 4.1 .5 -3 2.9 .7 4.2 -3.7 -2 -3.7 2 .7 -4.2 -3 -2.9 4.1 -.5 Z" fill="#fff3cf" />
+        </g>
+      );
+    case "amulet":
+      return (
+        <g {...o}>
+          <path d="M88 76 Q90 104 100 110 Q110 104 112 76" fill="none" stroke="#c9ccd2" strokeWidth="2.5" />
+          <path d="M100 104 L110 116 L100 131 L90 116 Z" fill="#7b4bd1" />
+          <path d="M100 109 L105 116 L100 124 L95 116 Z" fill="#cdb2ff" strokeWidth="0" className="glimmer" />
         </g>
       );
     default:
@@ -182,6 +221,22 @@ export function Hand({ item, x }: { item: Item; x: number }) {
             <circle cy="-116" r="17" fill="#7fd4ff" opacity="0.25" strokeWidth="0" className="glimmer" />
             <circle cy="-116" r="10" fill="#9fe0ff" />
             <path d="M2 -124 l-6 9 h5 l-3 8 7 -10 h-5 Z" fill="#fff" strokeWidth="0" />
+          </g>
+        );
+      case "trident":
+        return (
+          <g {...o}>
+            <rect x="-3" y="-90" width="6" height="210" rx="3" fill="#3d8f9e" />
+            <path d="M-16 -124 L-12 -96 Q0 -84 12 -96 L16 -124 L8 -106 L4 -102 V-118 L0 -134 L-4 -118 V-102 L-8 -106 Z" fill="#7fe0e6" />
+          </g>
+        );
+      case "hammer":
+        return (
+          <g {...o}>
+            <rect x="-3.5" y="-48" width="7" height="72" rx="3" fill="#6b4329" />
+            <path d="M-28 -78 H12 L20 -70 V-54 L12 -46 H-28 Z" fill="#aab3c2" />
+            <path d="M-20 -78 v32 M5 -78 v32" stroke="#6d7687" />
+            <path className="glimmer" d="M-4 -74 l-8 13 h6 l-3 11 11 -14 h-6 l3 -10 Z" fill="#8be9ff" strokeWidth="0" />
           </g>
         );
       default:
@@ -244,6 +299,25 @@ export function Back({ item, sh = 34 }: { item: Item; sh?: number }) {
               <rect x={100 + s * (sh - 4) - 13} y="68" width="26" height="78" rx="12" fill="#c7ccd6" />
               <rect x={100 + s * (sh - 4) - 13} y="88" width="26" height="8" fill="#d5455a" />
               <rect x={100 + s * (sh - 4) - 9} y="144" width="18" height="8" fill="#5b5f6b" />
+            </g>
+          ))}
+        </g>
+      );
+    case "phoenix":
+      return (
+        <g {...o}>
+          {SIDES.map((s) => (
+            <g key={s}>
+              <path
+                d={`M${100 + s * 12} 96 Q${100 + s * 40} 20 ${100 + s * 94} -8 Q${100 + s * 84} 18 ${100 + s * 95} 34 Q${100 + s * 82} 48 ${100 + s * 92} 74 Q${100 + s * 74} 80 ${100 + s * 80} 110 Q${100 + s * 60} 108 ${100 + s * 60} 138 Q${100 + s * 30} 142 ${100 + s * 12} 130 Z`}
+                fill="#e2572b"
+              />
+              <path
+                className="glimmer"
+                d={`M${100 + s * 16} 104 Q${100 + s * 44} 44 ${100 + s * 82} 18 Q${100 + s * 70} 46 ${100 + s * 76} 64 Q${100 + s * 56} 76 ${100 + s * 58} 100 Q${100 + s * 36} 106 ${100 + s * 16} 122 Z`}
+                fill="#ffc34d"
+                strokeWidth="0"
+              />
             </g>
           ))}
         </g>
@@ -320,6 +394,30 @@ export function Pet({ item }: { item: Item }) {
           <path d="M22 266 q6 4 12 0" fill="none" />
         </g>
       );
+    case "wolf":
+      return (
+        <g {...o}>
+          <path d="M50 286 Q66 284 64 264 Q56 270 46 276 Z" fill="#7c879b" />
+          <path d="M12 302 Q8 268 28 264 Q52 264 52 302 Z" fill="#8f9aae" />
+          <path d="M22 302 Q22 282 30 280 Q38 282 38 302 Z" fill="#dfe4ec" strokeWidth="0" />
+          <path d="M10 240 L14 254 Q8 262 16 270 L27 280 L38 270 Q46 262 40 254 L44 240 L33 248 H21 Z" fill="#8f9aae" />
+          <path d="M19 262 l8 14 8 -14 -8 5 Z" fill="#dfe4ec" strokeWidth="0" />
+          <circle cx="20.500" cy="258" r="2.200" fill="#8be9ff" />
+          <circle cx="33.500" cy="258" r="2.200" fill="#8be9ff" />
+          <path d="M24.500 274 h5 l-2.500 3 Z" fill={INK} />
+        </g>
+      );
+    case "golem":
+      return (
+        <g {...o}>
+          <path d="M14 280 h32 v14 h-8 v8 h-6 v-8 h-4 v8 h-6 v-8 h-8 Z" fill="#8a8172" />
+          <path d="M4 276 h10 v18 h-10 Z M46 276 h10 v18 h-10 Z" fill="#756d60" />
+          <path d="M16 256 h28 v24 h-28 Z" fill="#9c9383" />
+          <path d="M16 262 h8 M38 256 v6 M44 272 h-7" stroke="#5f584d" />
+          <path className="glimmer" d="M21 265 h6 v4 h-6 Z M33 265 h6 v4 h-6 Z" fill="#ffb347" strokeWidth="0" />
+          <path d="M30 256 q-2 -9 6 -10 q1 7 -6 10 Z" fill="#5dbb7b" />
+        </g>
+      );
     default:
       return null;
   }
@@ -382,6 +480,34 @@ export function Aura({ item }: { item: Item }) {
           <path className="glimmer" d={`M40 26 ${BOLT} M164 22 ${BOLT} M30 90 ${BOLT} M176 96 ${BOLT}`} fill="#ffe27a" />
         </g>
       );
+    case "galaxy":
+      return (
+        <g>
+          <g fill="none" transform="rotate(-18 100 150)">
+            <ellipse cx="100" cy="150" rx="98" ry="30" stroke="#8f7bff" strokeWidth="12" opacity="0.28" />
+            <ellipse cx="100" cy="150" rx="84" ry="22" stroke="#8be9ff" strokeWidth="5" opacity="0.4" />
+          </g>
+          <g className="glimmer" fill="#fff">
+            {["22 60", "176 44", "12 176", "188 128", "40 250", "166 246", "60 14", "150 4"].map((m) => (
+              <path key={m} d={`M${m} m0 -5 l1.500 3.500 3.500 1.500 -3.500 1.500 -1.500 3.500 -1.500 -3.500 -3.500 -1.500 3.500 -1.500 Z`} />
+            ))}
+          </g>
+          <circle cx="24" cy="112" r="8" fill="#ff9d6b" />
+          <circle cx="180" cy="186" r="6" fill="#7fd4ff" />
+        </g>
+      );
+    case "sun":
+      return (
+        <g>
+          <circle cx="100" cy="70" r="80" fill="#ffd36b" opacity="0.2" />
+          <circle cx="100" cy="70" r="58" fill="#ffe9a8" opacity="0.3" />
+          <g className="glimmer" fill="#ffd36b">
+            {Array.from({ length: 12 }, (_, i) => (
+              <path key={i} d="M96 -14 L100 -32 L104 -14 Z" transform={`rotate(${i * 30} 100 70)`} />
+            ))}
+          </g>
+        </g>
+      );
     default:
       return null;
   }
@@ -392,12 +518,18 @@ const CROP = {
   face: "76 30 48 32",
   neck: "72 66 56 70",
   hand: "-34 -40 68 80",
-  back: "4 40 192 240",
+  back: "4 -12 192 290",
   pet: "0 236 70 70",
   aura: "0 -34 200 338",
   title: "0 0 1 1",
 };
-const HAND_CROP: Record<string, string> = { sword: "-60 -106 120 130", staff: "-130 -136 260 262", lantern: "-30 -12 60 58" };
+const HAND_CROP: Record<string, string> = {
+  sword: "-60 -106 120 130",
+  staff: "-130 -136 260 262",
+  lantern: "-30 -12 60 58",
+  trident: "-130 -140 260 262",
+  hammer: "-60 -86 120 116",
+};
 
 /** One item on its own, for the wardrobe. */
 export function LootArt({ item, className = "" }: { item: Pick<GearItem, "key" | "slot">; className?: string }) {

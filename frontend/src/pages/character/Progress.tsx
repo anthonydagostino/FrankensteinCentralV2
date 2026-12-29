@@ -213,7 +213,16 @@ function Records({ data }: { data: CharacterData }) {
   );
 }
 
-const TIER: Record<string, string> = { Bronze: "text-orange-300", Silver: "text-slate-200", Gold: "text-amber-300", Diamond: "text-cyan-300" };
+const TIER: Record<string, string> = {
+  Bronze: "text-orange-300",
+  Silver: "text-slate-200",
+  Gold: "text-amber-300",
+  Diamond: "text-cyan-300",
+  Master: "text-emerald-300",
+  Grandmaster: "text-violet-300",
+  Mythic: "text-rose-300",
+  Immortal: "text-yellow-100",
+};
 
 function Badges({ data }: { data: CharacterData }) {
   return (

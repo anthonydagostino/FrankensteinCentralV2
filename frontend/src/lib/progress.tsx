@@ -80,6 +80,7 @@ export function linesOf(data: CharacterData): string[] {
     has("rested") && "Seven hours. I feel almost human.",
     arms - legs > 12 && "Nice arms. Your legs filed a complaint.",
     legs - arms > 12 && "With these legs we could outrun the whole village.",
+    data.climb.form < 10 && `Form ${data.climb.form} of 10. Rome also started with one brick, and it did not even lift.`,
     near && `${near.name}: ${near.have} of ${near.need}. I already cleared a shelf.`,
     gear.worn.pet === "cat" && "The cat says you may continue.",
     gear.worn.pet === "dragon" && "Do not leave receipts near the dragon.",

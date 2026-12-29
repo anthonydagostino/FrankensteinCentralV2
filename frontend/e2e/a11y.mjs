@@ -18,6 +18,7 @@ const pages = [
   "/city",
   "/week",
   "/character",
+  "/character?tab=climb",
   "/character?tab=gear",
   "/character?tab=progress",
   "/character?tab=story",

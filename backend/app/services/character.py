@@ -29,24 +29,42 @@ CLASSES = {
     "discipline": ("Paladin", "Does what the list says"),
     "adventure": ("Explorer", "The map is never finished"),
 }
-RANKS = ((50, "Legendary"), (35, "Heroic"), (20, "Veteran"), (10, "Seasoned"), (5, "Rising"), (1, "Novice"))
-BADGES: tuple[tuple[str, str, str, tuple[int, ...]], ...] = (
-    ("session", "Iron", "workouts", (10, 50, 100, 250)),
-    ("pr", "Record breaker", "days with a new best", (5, 25, 50, 100)),
-    ("night", "Well rested", "nights of 7 hours", (10, 50, 150, 365)),
-    ("steps", "Pathfinder", "days of 8,000 steps", (10, 50, 150, 365)),
-    ("no_spend", "Vault keeper", "days with nothing spent", (10, 50, 100, 200)),
-    ("task", "Closer", "tasks finished", (10, 50, 150, 365)),
-    ("place", "Cartographer", "places visited", (3, 10, 25, 50)),
-    ("bucket", "Dream chaser", "bucket list wins", (1, 5, 10, 20)),
-    ("vow", "Kept my word", "weekly decisions kept", (4, 12, 26, 52)),
-    ("quest_all", "Perfectionist", "days with every quest done", (3, 15, 50, 150)),
-    ("bounty", "Bounty hunter", "bounties collected", (3, 15, 50, 100)),
-    ("boss", "Boss slayer", "bosses beaten", (1, 3, 6, 12)),
+RANKS = (
+    (150, "Eternal"),
+    (135, "Transcendent"),
+    (120, "Cosmic"),
+    (105, "Celestial"),
+    (90, "Immortal"),
+    (75, "Titanic"),
+    (60, "Mythic"),
+    (50, "Legendary"),
+    (42, "Champion"),
+    (35, "Heroic"),
+    (28, "Elite"),
+    (20, "Veteran"),
+    (10, "Seasoned"),
+    (5, "Rising"),
+    (1, "Novice"),
 )
-TIERS = ("Bronze", "Silver", "Gold", "Diamond")
+BADGES: tuple[tuple[str, str, str, tuple[int, ...]], ...] = (
+    ("session", "Iron", "workouts", (10, 50, 100, 250, 500, 1000, 2000, 3500)),
+    ("pr", "Record breaker", "days with a new best", (5, 25, 50, 100, 200, 350, 600, 1000)),
+    ("night", "Well rested", "nights of 7 hours", (10, 50, 150, 365, 750, 1500, 2500, 3650)),
+    ("steps", "Pathfinder", "days of 8,000 steps", (10, 50, 150, 365, 750, 1500, 2500, 3650)),
+    ("no_spend", "Vault keeper", "days with nothing spent", (10, 50, 100, 200, 400, 800, 1500, 2500)),
+    ("task", "Closer", "tasks finished", (10, 50, 150, 365, 750, 1500, 3000, 5000)),
+    ("place", "Cartographer", "places visited", (3, 10, 25, 50, 75, 100, 150, 250)),
+    ("bucket", "Dream chaser", "bucket list wins", (1, 5, 10, 20, 35, 50, 75, 100)),
+    ("vow", "Kept my word", "weekly decisions kept", (4, 12, 26, 52, 104, 208, 400, 700)),
+    ("quest_all", "Perfectionist", "days with every quest done", (3, 15, 50, 150, 365, 750, 1500, 2500)),
+    ("bounty", "Bounty hunter", "bounties collected", (3, 15, 50, 100, 250, 500, 1000, 2000)),
+    ("boss", "Boss slayer", "bosses beaten", (1, 3, 6, 12, 24, 48, 75, 100)),
+)
+TIERS = ("Bronze", "Silver", "Gold", "Diamond", "Master", "Grandmaster", "Mythic", "Immortal")
 
 BOSS_HP = 300
+BOSS_GROWTH = 15  # it comes back tougher for every time it was beaten, up to five times
+BOSS_RANKS = 5
 HITS = {"session": 10, "pr": 5, "night": 3, "steps": 2, "task": 2}
 WEAK_TIMES = 2
 WEAKNESS = ("task", "steps", "night", "task", "night", "steps", "night", "pr", "task", "night", "steps", "task")  # by month
@@ -113,9 +131,10 @@ def _badges(counts: Counter[str]) -> list[dict[str, Any]]:
     return out
 
 
-def fight(events: list[Event], month: date, budget: dict[str, Any] | None, today: date) -> dict[str, Any]:
+def fight(events: list[Event], month: date, budget: dict[str, Any] | None, today: date, wins: int = 0) -> dict[str, Any]:
     """The boss of `month` as it stands. `budget` is the month's {planned, spent, unplanned}, or None when the plan has
-    nothing for that month: then only the boss can fall."""
+    nothing for that month: then only the boss can fall. `wins` is how often this boss was beaten in earlier years."""
+    full = BOSS_HP + BOSS_GROWTH * min(wins, BOSS_RANKS)
     start, end = month_bounds(month)
     inside = [e for e in events if start.isoformat() <= e.day <= end.isoformat()]
     counts = Counter(e.kind for e in inside)
@@ -125,9 +144,9 @@ def fight(events: list[Event], month: date, budget: dict[str, Any] | None, today
         {"kind": k, "words": HIT_WORDS[k][counts[k] == 1], "one": HIT_WORDS[k][1], "count": counts[k], "each": n, "damage": counts[k] * n, "weak": k == weak}
         for k, n in each.items()
     ]
-    left = max(0, BOSS_HP - sum(counts[k] * n for k, n in each.items()))
+    left = max(0, full - sum(counts[k] * n for k, n in each.items()))
     # its health at the end of every day so far, and the blow that ended it
-    trail, health, last_blow = [], BOSS_HP, None
+    trail, health, last_blow = [], full, None
     for i in range((min(today, end) - start).days + 1):
         day = (start + timedelta(days=i)).isoformat()
         landed = [e for e in inside if e.day == day and e.kind in each]
@@ -158,7 +177,8 @@ def fight(events: list[Event], month: date, budget: dict[str, Any] | None, today
         "name": name,
         "line": line,
         "hp": left,
-        "hp_max": BOSS_HP,
+        "hp_max": full,
+        "rank": min(wins, BOSS_RANKS) + 1,
         "weak_to": HIT_WORDS[weak][0],
         "hits": hits,
         "trail": trail,
@@ -167,6 +187,11 @@ def fight(events: list[Event], month: date, budget: dict[str, Any] | None, today
         "status": status,
         "days_left": max(0, (end - today).days),
     }
+
+
+def beaten(past: dict[str, dict[str, Any]], month: date) -> int:
+    """How often this month's boss was beaten in earlier years."""
+    return sum(1 for k, v in past.items() if k[5:] == f"{month.month:02}" and k[:4] < f"{month.year}" and v["status"] == "won")
 
 
 def bestiary(today: date, now: dict[str, Any], past: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
