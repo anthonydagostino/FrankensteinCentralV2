@@ -22,6 +22,7 @@ const pages = [
   "/character?tab=gear",
   "/character?tab=progress",
   "/character?tab=story",
+  "/character?tab=year",
   "/add",
   "/smart-home",
   "/preview",

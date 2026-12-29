@@ -27,6 +27,12 @@ class WearBody(BaseModel):
     item: str | None = None
 
 
+class OathBody(BaseModel):
+    year: int
+    kind: str
+    size: str | None = None
+
+
 class LetterBody(BaseModel):
     text: str
     kind: str
@@ -46,6 +52,15 @@ async def character(state: AppState = Depends(get_state)) -> dict[str, Any]:
 async def wear(body: WearBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     try:
         state.progress.wear(body.slot, body.item)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+@router.put("/character/oath", dependencies=[Depends(require_write)])
+async def swear(body: OathBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
+    try:
+        state.progress.swear(body.year, body.kind, body.size)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"ok": True}

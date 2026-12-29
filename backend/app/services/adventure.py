@@ -12,7 +12,7 @@ from typing import Any
 from .xp import GOOD_NIGHT_MIN, STATS, XP, Event
 
 QUEST_KINDS = ("quest", "quest_all", "bounty")  # what this file pays out
-EARNED = (*QUEST_KINDS, "chapter")  # left out of what quests and bounties count
+EARNED = (*QUEST_KINDS, "chapter", "oath")  # left out of what quests and bounties count
 LATE_DAYS = 8  # a quest is recounted for this long, since a workout or a walk can sync late
 LATE_WEEKS = 3
 REST_AFTER = 3  # this many training days in a row and the next day's quest is to rest
@@ -318,6 +318,8 @@ def chronicle(
             add(e.day, "boss", e.label, "The village slept well that night.")
         if e.kind == "chapter":
             add(e.day, "chapter", e.label, "Another page of the saga, written.")
+        if e.kind == "oath":
+            add(e.day, "oath", e.label, "Carved in stone, and true.")
         if mark := marks.get((e.kind, seen[e.kind])):
             name, tier, words = mark
             add(e.day, "badge", f"{name}, {tier}", f"{seen[e.kind]} {words}.")

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BossFight, CharacterData, GearItem, Letter, LettersData, StatKey, WeeklyData } from "../api/types";
+import type { BossFight, CharacterData, GearItem, Letter, LettersData, Oath, StatKey, YearPage, WeeklyData } from "../api/types";
 import { STATS, fightWords, sinceSeen } from "../lib/progress";
 import { CharacterPage } from "../pages/Character";
 import { WeeklyPage } from "../pages/Weekly";
@@ -59,7 +59,57 @@ const season = {
 };
 const box: LettersData = { letters: [], level: 12, form: 2, last_level: 150, last_form: 10 };
 const letter: Letter = { id: 1, kind: "date", target: "2032-02-19", written: "2027-02-19", state: "sealed", opened: null, text: null, then: null };
+const oath: Oath = {
+  year: 2027,
+  kind: "night",
+  size: "steady",
+  name: "Rest",
+  words: "180 nights of 7 hours",
+  have: 20,
+  need: 180,
+  xp: 400,
+  status: "behind",
+  day: null,
+  a_week: 3.6,
+};
+const page: YearPage = {
+  year: 2027,
+  going: true,
+  title: "The Year of Iron",
+  stat: "strength",
+  xp: 3400,
+  level_from: 9,
+  level_to: 12,
+  months: [2000, 1400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  active_days: 40,
+  best_day: { day: "2027-01-09", xp: 240 },
+  streak: null,
+  rows: [
+    { kind: "session", count: 24, words: "workouts", before: 20 },
+    { kind: "night", count: 30, words: "nights of 7 hours", before: null },
+  ],
+};
 const sheet: CharacterData = {
+  oaths: {
+    open_year: null,
+    max: 3,
+    now: [oath],
+    past: [],
+    choices: [
+      {
+        kind: "session",
+        name: "Iron",
+        words: "workouts",
+        last_year: 131,
+        sizes: [
+          { size: "steady", need: 120, xp: 400 },
+          { size: "brave", need: 160, xp: 800 },
+          { size: "heroic", need: 200, xp: 1500 },
+        ],
+      },
+    ],
+  },
+  yearbook: [page, { ...page, year: 2026, going: false, title: "The Year of Deep Sleep", stat: "recovery" }],
   campaign: {
     total: 24,
     book: 1,
@@ -265,6 +315,36 @@ describe("the saga", () => {
   it("keeps the letter box off the wall", () => {
     openStory(true);
     expect(screen.queryByText("Letters to your future self")).toBeNull();
+  });
+});
+
+describe("the year", () => {
+  const openYear = (data = sheet, readOnly = false) => {
+    const qc = testClient({ staleTime: Infinity });
+    qc.setQueryData(["character"], envelope("character", data));
+    renderWithProviders(<CharacterPage readOnly={readOnly} />, qc);
+    fireEvent.click(screen.getByRole("button", { name: "Year" }));
+  };
+  it("compares only what was tracked and turns to another year", () => {
+    openYear();
+    expect(screen.getByText("4 more than 2026")).toBeTruthy();
+    expect(screen.queryByText(/more than 2025|30 more/)).toBeNull();
+    expect(screen.getByText("Behind, not lost. 3.6 a week from here")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Take back/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "2026" }));
+    expect(screen.getByText("The Year of Deep Sleep")).toBeTruthy();
+  });
+  it("swears an oath for the coming year in two presses", async () => {
+    openYear({ ...sheet, today: "2027-12-20", oaths: { ...sheet.oaths, open_year: 2028 } });
+    expect(screen.getByText(/The stones for 2028 are blank/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Iron/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Brave/ }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ url: "/api/character/oath", body: { year: 2028, kind: "session", size: "brave" } }));
+  });
+  it("only shows the stones on the wall", () => {
+    openYear({ ...sheet, oaths: { ...sheet.oaths, open_year: 2028 } }, true);
+    expect(screen.queryByRole("button", { name: /Iron/ })).toBeNull();
+    expect(screen.queryByText(/are blank/)).toBeNull();
   });
 });
 

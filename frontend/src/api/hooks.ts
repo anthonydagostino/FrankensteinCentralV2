@@ -56,6 +56,7 @@ import type {
   SettingsData,
   CharacterData,
   LettersData,
+  OathSize,
   SealKind,
   GearSlot,
   DecisionInput,
@@ -214,6 +215,7 @@ export const useTasks = () => useEnvelope<TasksData>(["tasks"], "/api/tasks", MI
 export const useMilestones = () => useEnvelope<MilestonesData>(["milestones"], "/api/milestones", 15 * MIN);
 export const useMilestoneSeen = () => useSend<{ id: string }>("POST", "/api/milestones/seen", [["milestones"]]);
 export const useCharacter = () => useEnvelope<CharacterData>(["character"], "/api/character", 5 * MIN);
+export const useSwear = () => useSend<{ year: number; kind: string; size: OathSize | null }>("PUT", "/api/character/oath", [["character"]]);
 export const useLetters = (enabled = true) => useEnvelope<LettersData>(["letters"], "/api/character/letters", 15 * MIN, enabled);
 export const useWriteLetter = () => useSend<{ text: string; kind: SealKind; target: string }>("POST", "/api/character/letters", [["letters"]]);
 export const useOpenLetter = () => useSend<number>("POST", (id) => `/api/character/letters/${id}/open`, [["letters"]]);

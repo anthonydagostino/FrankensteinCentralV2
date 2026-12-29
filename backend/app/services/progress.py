@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from ..util import iso, today_local, utcnow
-from . import adventure, loot, saga, weekly, xp
+from . import adventure, loot, saga, weekly, xp, years
 from .avatar import body, build, measure, outfit, ride
 from .cash import card_ids, resolve_cash_accounts
 from .character import BADGES, LEVEL_STEP, STAT_STEP, TIERS, beaten, bestiary, build_character, calendar, fight, level_of, level_ups
@@ -34,6 +34,7 @@ EASY_MODES = ("SICK", "VACATION")  # the only quest is to rest
 GEAR_KEY = "character_gear"
 CAMPAIGN_KEY = "character_campaign"
 MOCK_CHAPTERS = (75, 45)  # sample data: this many days ago the first chapters ended
+MOCK_OATHS = (("pr", "steady"), ("session", "steady"), ("saved", "brave"))  # sample data, for the year that is going
 MONTHS_KEY = "character_months"  # the last body fat, size and net worth of every month: their sources forget
 WEEKLY_LAST_KEY = "weekly_last"
 VOW_DAYS = 21  # a kept decision is recounted for this long, for charges and nights that arrive late
@@ -47,6 +48,7 @@ class Progress:
         self.ledger = xp.Ledger(state.db)
         self.health = xp.HealthDays(state.db)
         self.letter_box = Letters(state.db)
+        self.oaths = years.Oaths(state.db)
 
     # ---- reading the sources
     def _source(self, module: str) -> tuple[dict[str, Any] | None, bool]:
@@ -359,6 +361,31 @@ class Progress:
         f.events = deeds + paid
         return saga.campaign(deeds, since, done)
 
+    # ---- the year's oaths
+    def _sworn(self, f: weekly.Facts) -> list[years.Oath]:
+        """Every oath, and the points for those that were kept. A kept oath stays kept."""
+        sworn = self.oaths.all()
+        mock = self.state.settings.mock_mode
+        if mock and not any(o[0] == f.today.year for o in sworn):
+            sworn = [(f.today.year, *o) for o in MOCK_OATHS] + sworn
+        deeds = [e for e in f.events if e.kind != "oath"]
+        kept = years.oath_events(deeds, sworn)
+        if not mock:
+            before = {e.key for e in self.ledger.rows("oath")}
+            self.ledger.settle("oath", [e for e in kept if e.key not in before], xp.never)
+            kept = self.ledger.rows("oath")
+        f.events = deeds + kept
+        return sworn
+
+    def swear(self, year: int, kind: str, size: str | None) -> None:
+        """Swear or change an oath, or take it back (`size` None), while its year is open."""
+        today = today_local()
+        kept = {e.key for e in self.ledger.rows("oath")}
+        if size is None:
+            self.oaths.drop(year, kind, today, kept)
+        else:
+            self.oaths.swear(year, kind, size, today, kept)
+
     # ---- letters to a later self
     def letters(self) -> dict[str, Any]:
         sheet = self.character()
@@ -388,6 +415,7 @@ class Progress:
             self.ledger.settle("boss", won, xp.never)
             f.events = [e for e in f.events if e.kind != "boss"] + won
         story = self._campaign(f)
+        sworn = self._sworn(f)
         year = saga.seasons(f.events, today)
         covered, budget = self._budget(today)
         boss = fight(f.events, today, budget, today, beaten(past, today)) | {"budget_missing": covered and budget is None}
@@ -409,6 +437,8 @@ class Progress:
         return sheet | {
             "climb": build_climb(f.events, today, level, LEVEL_STEP, stats, look, road, f.health, adventure.STEPS_PER_MILE),
             "campaign": story,
+            "oaths": years.oath_board(f.events, sworn, today),
+            "yearbook": years.yearbook(f.events, today),
             "seasons": year,
             "bestiary": bestiary(today, boss, past),
             "calendar": calendar(f.events, today),

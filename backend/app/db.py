@@ -178,6 +178,13 @@ CREATE TABLE IF NOT EXISTS week_decisions (
   kept INTEGER,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS oaths (
+  year INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  size TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (year, kind)
+);
 CREATE TABLE IF NOT EXISTS letters (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   text TEXT NOT NULL,

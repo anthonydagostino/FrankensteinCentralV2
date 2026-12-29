@@ -428,3 +428,12 @@ One line per choice the spec left open, in the order they were made.
 - Places are a snapshot in the image, not a live lookup, so nothing about where Anthony looks leaves the server. The cost is that they age until the script runs again.
 - 36 landmarks and the pins are written by hand in the script. Pins show at every zoom.
 - Names appear by zoom: landmarks and avenues first, then side streets, then places. A name that does not fit is left out, best known places first; close in, a place without room for its name keeps its dot.
+
+## The year: oaths and the yearbook (2.64.0)
+- Everything else on the sheet is counted without a choice. Oaths are the one part that is picked, so they are few (three) and hold for a whole year.
+- An oath comes in three fixed sizes that pay 400, 800 and 1,500 XP. A free number would let an easy goal win the big reward. The last 12 months stand beside each one as the honest guide.
+- They can be sworn and changed from December 1 to January 31. After that nothing can be changed, or the oath would mean little. A kept oath cannot be taken back, and its XP stays.
+- An oath that can no longer be reached says so instead of asking for an impossible pace. Pace is left out for the first three weeks.
+- The yearbook is worked out from the ledger, so past years are there from the start. A count is compared with the year before only when that year was tracked from January, since a source connected in the fall would look like a huge jump.
+- For the year still going, the year before is counted up to the same day.
+- A new source can still change a closed year, because the ledger is the record and the page is only a reading of it.

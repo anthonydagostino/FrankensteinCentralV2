@@ -1123,7 +1123,45 @@ export interface LettersData {
   last_level: number;
   last_form: number;
 }
+export type OathSize = "steady" | "brave" | "heroic";
+export interface Oath {
+  year: number;
+  kind: string;
+  size: OathSize;
+  name: string;
+  words: string;
+  have: number;
+  need: number;
+  xp: number;
+  status: "ahead" | "going" | "on_pace" | "behind" | "out_of_reach" | "kept" | "broken";
+  day: string | null;
+  a_week: number | null;
+}
+export interface YearPage {
+  year: number;
+  going: boolean;
+  title: string;
+  stat: StatKey;
+  xp: number;
+  level_from: number;
+  level_to: number;
+  months: number[];
+  active_days: number;
+  best_day: { day: string; xp: number };
+  streak: string | null;
+  /** `before` is null when the year before was not tracked from its start. */
+  rows: { kind: string; count: number; words: string; before: number | null }[];
+}
 export interface CharacterData {
+  oaths: {
+    /** The year oaths can be sworn for right now. */
+    open_year: number | null;
+    max: number;
+    now: Oath[];
+    past: Oath[];
+    choices: { kind: string; name: string; words: string; last_year: number; sizes: { size: OathSize; need: number; xp: number }[] }[];
+  };
+  yearbook: YearPage[];
   campaign: Campaign;
   seasons: {
     now: Season & {

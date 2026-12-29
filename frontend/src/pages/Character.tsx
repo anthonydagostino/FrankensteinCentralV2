@@ -10,8 +10,9 @@ import { Hero } from "./character/Hero";
 import { ProgressTab } from "./character/Progress";
 import { StoryTab } from "./character/Story";
 import { TodayTab } from "./character/Today";
+import { YearTab } from "./character/Year";
 
-const TABS = { today: "Today", climb: "Climb", gear: "Gear", progress: "Progress", story: "Story" } as const;
+const TABS = { today: "Today", climb: "Climb", gear: "Gear", progress: "Progress", story: "Story", year: "Year" } as const;
 type Tab = keyof typeof TABS;
 
 function Sheet({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
@@ -28,7 +29,7 @@ function Sheet({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
             type="button"
             aria-current={t === tab ? "page" : undefined}
             onClick={() => setParams(t === "today" ? {} : { tab: t }, { replace: true })}
-            className={`min-h-10 flex-1 rounded-lg border px-3 sm:px-4 text-sm font-medium ${t === tab ? "border-accent bg-ink-800 text-ink-100" : "border-transparent bg-ink-900/70 text-ink-300 hover:text-ink-100"}`}
+            className={`min-h-10 flex-1 rounded-lg border px-1 text-[13px] sm:px-4 sm:text-sm font-medium ${t === tab ? "border-accent bg-ink-800 text-ink-100" : "border-transparent bg-ink-900/70 text-ink-300 hover:text-ink-100"}`}
           >
             {TABS[t]}
           </button>
@@ -38,6 +39,7 @@ function Sheet({ data, readOnly }: { data: CharacterData; readOnly: boolean }) {
       {tab === "climb" && <ClimbTab data={data} />}
       {tab === "gear" && <GearTab data={data} />}
       {tab === "progress" && <ProgressTab data={data} />}
+      {tab === "year" && <YearTab data={data} readOnly={readOnly} />}
       {tab === "story" && <StoryTab data={data} readOnly={readOnly} />}
     </>
   );
