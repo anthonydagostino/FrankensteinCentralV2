@@ -7,10 +7,7 @@ import { envelope, renderWithProviders, testClient } from "./helpers";
 
 // two streets that cross at (100, 100), and one far away in another neighborhood
 const FILE: StreetFile = {
-  hoods: [
-    ["Chelsea", 0],
-    ["Bushwick (East)", 1],
-  ],
+  hoods: ["Chelsea", "Inwood"],
   names: ["Main Street", ""],
   blocks: [
     [0, 0, [0, 100, 100, 0]],
@@ -26,10 +23,9 @@ const data = (lit: CityData["lit"], token = false): CityData => ({
   lit_total: Object.values(lit).flat().length,
   lit_week: 0,
   lit,
-  boroughs: ["Manhattan", "Brooklyn"],
   hoods: [
-    { name: "Chelsea", borough: 0, lit: Object.values(lit).flat().length, blocks: 2 },
-    { name: "Bushwick (East)", borough: 1, lit: 0, blocks: 1 },
+    { name: "Chelsea", lit: Object.values(lit).flat().length, blocks: 2 },
+    { name: "Inwood", lit: 0, blocks: 1 },
   ],
   tracker: { token_set: token, since: null, last_heard: null },
 });
@@ -110,17 +106,17 @@ describe("the city page", () => {
     vi.restoreAllMocks();
   });
 
-  it("lists neighborhoods by how much is lit, finds one, and filters by borough", async () => {
+  it("lists neighborhoods by how much is lit, and finds one", async () => {
     renderWithProviders(<CityPage />, testClient());
     const list = await screen.findByRole("region", { name: "Neighborhoods" });
     expect(
       within(list)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["Chelsea50%", "Bushwick (East)0%"]);
-    fireEvent.change(within(list).getByLabelText("Borough"), { target: { value: "1" } });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    ).toEqual(["Chelsea50%", "Inwood0%"]);
     fireEvent.change(within(list).getByLabelText("Find a neighborhood"), { target: { value: "chel" } });
+    expect(within(list).getAllByRole("listitem")[0].textContent).toBe("Chelsea50%");
+    fireEvent.change(within(list).getByLabelText("Find a neighborhood"), { target: { value: "bronx" } });
     expect(list.textContent).toContain("No neighborhood by that name.");
   });
 

@@ -1975,7 +1975,6 @@ export interface HomePress {
 
 export interface CityHood {
   name: string;
-  borough: number;
   lit: number;
   blocks: number;
 }
@@ -1987,7 +1986,6 @@ export interface CityData {
   lit_week: number;
   /** day -> the blocks that lit up on it */
   lit: Record<string, number[]>;
-  boroughs: string[];
   hoods: CityHood[];
   tracker: { token_set: boolean; since: string | null; last_heard: string | null };
 }

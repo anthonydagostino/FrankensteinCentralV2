@@ -42,7 +42,7 @@ export function MorePage({ readOnly }: { readOnly: boolean }) {
     { to: "/smart-home", label: "Smart home", note: "Lights, the vacuum, the camera and the thermostat", icon: House },
     { to: "/benefits", label: "Card benefits", note: "Every credit, what is used and what is left", icon: Gift },
     { to: "/fitness", label: "Fitness", note: "Weight, consistency, volume and strength", icon: Dumbbell },
-    { to: "/city", label: "The city", note: "Every block in New York, lit once you have walked it", icon: Footprints, hide: readOnly },
+    { to: "/city", label: "The city", note: "Every block in Manhattan, lit once you have walked it", icon: Footprints, hide: readOnly },
     { to: "/modes", label: "Life modes", note: "History, simulator and rules", icon: Waypoints },
     { to: "/wall", label: "Wall view", note: "Big text for a monitor across the room", icon: Monitor },
     { to: "/chat", label: "Chat", note: "The local model on the box", icon: MessageSquare, hide: readOnly },

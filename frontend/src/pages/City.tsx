@@ -17,7 +17,7 @@ const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/N
 function Figures({ data }: { data: CityData }) {
   const started = data.hoods.filter((h) => h.lit > 0).length;
   const figures = [
-    ["Lit", share(data.lit_total, data.blocks), "of New York"],
+    ["Lit", share(data.lit_total, data.blocks), "of Manhattan"],
     ["Blocks", data.lit_total.toLocaleString("en-US"), `of ${data.blocks.toLocaleString("en-US")}`],
     ["New this week", data.lit_week.toLocaleString("en-US"), data.lit_week === 1 ? "block" : "blocks"],
     ["Neighborhoods", String(started), `of ${data.hoods.length} started`],
@@ -60,15 +60,14 @@ function Picked({ data, streets, block, litOn }: { data: CityData; streets: Stre
 }
 
 function Hoods({ data, hood, onHood }: { data: CityData; hood: number | null; onHood: (h: number | null) => void }) {
-  const [borough, setBorough] = useState<number | "">("");
   const [search, setSearch] = useState("");
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return data.hoods
       .map((h, i) => ({ ...h, i }))
-      .filter((h) => (borough === "" || h.borough === borough) && (!q || h.name.toLowerCase().includes(q)))
+      .filter((h) => !q || h.name.toLowerCase().includes(q))
       .sort((a, b) => b.lit / b.blocks - a.lit / a.blocks || a.name.localeCompare(b.name));
-  }, [data, borough, search]);
+  }, [data, search]);
   return (
     <section aria-label="Neighborhoods" className={`${PANEL_CLASS} flex min-h-0 flex-col p-3 lg:h-[72vh]`}>
       <h2 className="text-base font-semibold text-ink-200">Neighborhoods</h2>
@@ -78,19 +77,6 @@ function Hoods({ data, hood, onHood }: { data: CityData; hood: number | null; on
           <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-3.5 text-ink-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find one" className={`${FIELD} w-full pl-9 pr-2`} />
         </label>
-        <select
-          aria-label="Borough"
-          value={borough}
-          onChange={(e) => setBorough(e.target.value === "" ? "" : Number(e.target.value))}
-          className={`${FIELD} max-w-[9rem] px-2`}
-        >
-          <option value="">All five</option>
-          {data.boroughs.map((b, i) => (
-            <option key={b} value={i}>
-              {b}
-            </option>
-          ))}
-        </select>
       </div>
       <ul className="scrollbar-thin mt-2 max-h-[60vh] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
         {rows.map((h) => (
@@ -117,7 +103,7 @@ function Hoods({ data, hood, onHood }: { data: CityData; hood: number | null; on
   );
 }
 
-/** The city: New York starts dark, and every block walked lights up for good. */
+/** The city: Manhattan starts dark, and every block walked lights up for good. */
 export function CityPage() {
   const city = useCity();
   const data = city.data?.data ?? null;

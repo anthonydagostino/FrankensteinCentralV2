@@ -48,7 +48,7 @@ interface Props {
   onPick: (block: number | null) => void;
 }
 
-/** New York in the dark, with every walked block lit. Drag to move, scroll or pinch to zoom, tap a block to pick it. */
+/** Manhattan in the dark, with every walked block lit. Drag to move, scroll or pinch to zoom, tap a block to pick it. */
 export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onPick }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -281,7 +281,7 @@ export function CityMap({ streets, lit, freshSince, hoodNames, hood, picked, onP
         ref={canvas}
         tabIndex={0}
         role="application"
-        aria-label="Map of New York. Arrow keys move, plus and minus zoom, Enter picks the block in the middle."
+        aria-label="Map of Manhattan. Arrow keys move, plus and minus zoom, Enter picks the block in the middle."
         className="block h-full w-full cursor-grab touch-none active:cursor-grabbing"
         style={{ background: COLOR.water }}
         onPointerDown={down}
