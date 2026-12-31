@@ -56,6 +56,27 @@ def _mean(values: Iterable[float]) -> float | None:
     return round(sum(vals) / len(vals), 1) if vals else None
 
 
+def build_player(states: list[dict[str, Any]], wanted: str | None) -> dict[str, Any] | None:
+    """The Spotify player. Its picture address carries a Home Assistant token, so no picture is passed on."""
+    names = [str(s.get("entity_id") or "") for s in states]
+    eid = wanted or next((n for n in names if n.startswith("media_player.spotify")), None)
+    if eid not in names:
+        return None
+    raw = states[names.index(eid)]
+    attrs = raw.get("attributes") or {}
+    state, level = str(raw.get("state") or ""), _scaled(attrs.get("volume_level"), 100)
+    said = {k: str(attrs[f"media_{k}"]) if attrs.get(f"media_{k}") else None for k in ("title", "artist", "playlist")}
+    return {
+        "id": eid,
+        "available": state not in GONE,
+        "state": state if state in ("playing", "paused") else "idle",
+        **said,
+        "volume": round(level) if level is not None else None,
+        "source": attrs.get("source"),
+        "sources": [str(s) for s in attrs.get("source_list") or []],
+    }
+
+
 def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: SmartHomeConfig) -> dict[str, Any]:
     """The page's data. Kinds with no device come back as empty lists."""
     out: dict[str, Any] = {
@@ -186,6 +207,7 @@ def build_home(states: list[dict[str, Any]], areas: dict[str, str], config: Smar
     damp = [s["value"] for s in out["sensors"] if s["kind"] == "humidity"] or [c["humidity"] for c in out["climate"] if c["humidity"] is not None]
     return {
         **out,
+        "player": build_player(states, config.music.player),
         "energy": energy_now(out["power"], config.energy.main),
         "low_batteries": batteries,
         "activity": activity[:ACTIVITY_LIMIT],

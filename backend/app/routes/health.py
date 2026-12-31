@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -10,6 +9,7 @@ from pydantic import BaseModel
 
 from ..auth import require_read, require_write
 from ..deps import get_state
+from ..services.kiosk import set_screen
 from ..state import AppState
 from ..util import iso, utcnow
 from ..version import VERSION
@@ -32,19 +32,12 @@ class ScreenBody(BaseModel):
     state: Literal["off", "on"]
 
 
-SCREEN_FILE = "kiosk-screen"
-
-
 @router.post("/kiosk/screen", dependencies=[Depends(require_read)])
 async def kiosk_screen(body: ScreenBody, state: AppState = Depends(get_state)) -> dict[str, Any]:
     """The monitor's moon button. The browser cannot touch the display, so the request is written to
     data/kiosk-screen; on the box, deploy/kiosk's path unit watches that file and runs the DPMS command.
     Read access is enough: the kiosk session is read-only and this only darkens or wakes the monitor."""
-    path = Path(state.settings.data_dir) / SCREEN_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(f"{body.state} {iso(utcnow())}\n", encoding="utf-8")
-    tmp.replace(path)
+    set_screen(state.settings, body.state)
     return {"ok": True, "state": body.state}
 
 

@@ -2092,6 +2092,49 @@ export interface SmartHomeData {
   meters?: (HomeDevice & { kwh: number; daily: boolean; last_reset: string | null })[];
   energy?: { watts_now: number | null; main: string | null; top: { id: string; name: string; room: string | null; watts: number }[] };
 }
+/** GET /api/music: the Spotify player as Home Assistant has it, and the music that starts by itself. */
+export interface MusicPlayer {
+  id: string;
+  available: boolean;
+  state: "playing" | "paused" | "idle";
+  title: string | null;
+  artist: string | null;
+  playlist: string | null;
+  volume: number | null;
+  source: string | null;
+  sources: string[];
+}
+export interface MusicAlarm {
+  id: number;
+  label: string;
+  /** A Spotify link or uri, or "liked" for the liked songs. */
+  link: string;
+  /** "07:00", New York time. */
+  at: string;
+  /** 0 is Monday. */
+  days: number[];
+  volume: number;
+  /** null: the speaker on this machine. */
+  speaker: string | null;
+  minutes: number | null;
+  shuffle: boolean;
+  fade: boolean;
+  enabled: boolean;
+  next: string | null;
+  last_at: string | null;
+  last_result: string | null;
+}
+export type MusicAlarmDraft = Omit<MusicAlarm, "id" | "next" | "last_at" | "last_result">;
+export interface MusicData {
+  player: MusicPlayer | null;
+  speaker: string;
+  alarms: MusicAlarm[];
+  stops_at: string | null;
+}
+export interface MusicPress {
+  action: "play" | "pause" | "next" | "previous" | "volume" | "speaker";
+  value?: number | string;
+}
 /** GET /api/smart-home/energy: what the apartment draws now, what it used today, what is on while nobody is home. */
 export interface EnergyData {
   watts_now: number | null;

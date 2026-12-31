@@ -178,6 +178,23 @@ CREATE TABLE IF NOT EXISTS week_decisions (
   kept INTEGER,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS music_alarms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  label TEXT NOT NULL,
+  link TEXT NOT NULL,
+  at TEXT NOT NULL,
+  days TEXT NOT NULL,
+  volume INTEGER NOT NULL,
+  speaker TEXT,
+  minutes INTEGER,
+  shuffle INTEGER NOT NULL,
+  fade INTEGER NOT NULL,
+  enabled INTEGER NOT NULL,
+  last_day TEXT,
+  last_at TEXT,
+  last_result TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS oaths (
   year INTEGER NOT NULL,
   kind TEXT NOT NULL,

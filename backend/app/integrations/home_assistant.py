@@ -37,6 +37,8 @@ class SampleHome:
         raw = copy.deepcopy(load_fixture("smarthome/home.json"))
         self.areas: dict[str, str] = raw["areas"]
         self.states: list[dict[str, Any]] = raw["states"]
+        self.songs: list[dict[str, str]] = raw["songs"]
+        self.playlists: list[dict[str, str]] = raw["playlists"]
         started = utcnow()
         for s in self.states:
             s["last_changed"] = iso(started - timedelta(minutes=s.pop("minutes_ago", 600)))
@@ -47,6 +49,18 @@ class SampleHome:
 
     def view(self) -> dict[str, Any]:
         return {**build_home(self.states, self.areas, self.config), "sample": True, "url": None}
+
+    def _music(self, s: dict[str, Any], service: str, body: dict[str, Any]) -> None:
+        attrs = s["attributes"]
+        s["state"] = {"play_media": "playing", "media_play": "playing", "media_pause": "paused"}.get(service, s["state"])
+        attrs.update({k: body[k] for k in ("volume_level", "shuffle", "source") if k in body})
+        songs = self.songs
+        if service == "play_media":
+            attrs["media_playlist"] = next((p["name"] for p in self.playlists if p["link"] == body["media_content_id"]), None)
+            attrs |= songs[len(body["media_content_id"]) % len(songs)]
+        elif service in ("media_next_track", "media_previous_track"):
+            at = next((i for i, song in enumerate(songs) if song["media_title"] == attrs.get("media_title")), 0)
+            attrs |= songs[(at + (1 if service == "media_next_track" else -1)) % len(songs)]
 
     def call(self, service: str, body: dict[str, Any]) -> None:
         ids = body["entity_id"] if isinstance(body["entity_id"], list) else [body["entity_id"]]
@@ -60,6 +74,9 @@ class SampleHome:
         states = {"turn_on": "on", "turn_off": "off", "start": "cleaning", "pause": "paused", "return_to_base": "returning"}
         for s in self.states:
             if s["entity_id"] not in ids:
+                continue
+            if s["entity_id"].startswith("media_player."):
+                self._music(s, service, body)
                 continue
             attrs = s["attributes"]
             new = body.get("hvac_mode") or states.get(service, s["state"])
@@ -103,13 +120,38 @@ class HomeAssistantIntegration(BaseIntegration):
     async def control(self, home: dict[str, Any], entity_id: str, action: str, value: str | float | None, sample: bool) -> None:
         """Press one control. ValueError when the page does not offer it."""
         domain, service, body = service_call(home, entity_id, action, value)
+        await self.service(domain, service, body, sample)
+
+    async def service(self, domain: str, service: str, body: dict[str, Any], sample: bool, answer: bool = False) -> Any:
+        """Call one Home Assistant service. With `answer`, what the service returned."""
         if sample:
             self.sample.call(service, body)
-            return
+            return None
         async with self._client() as client:
             # never retried: a second "start" is not the same as one
-            resp = await request(client, "POST", f"/api/services/{domain}/{service}", service=SERVICE, retries=0, json=body)
+            path = f"/api/services/{domain}/{service}" + ("?return_response" if answer else "")
+            resp = await request(client, "POST", path, service=SERVICE, retries=0, json=body)
             resp.raise_for_status()
+        return resp.json() if answer else None
+
+    async def states(self, sample: bool) -> list[dict[str, Any]]:
+        """Every device as it is this moment, for work that cannot wait for the next refresh."""
+        if sample:
+            return self.sample.states
+        async with self._client() as client:
+            resp = await request(client, "GET", "/api/states", service=SERVICE)
+            resp.raise_for_status()
+        states: list[dict[str, Any]] = resp.json()
+        return states
+
+    async def playlists(self, entity_id: str, sample: bool) -> list[dict[str, str]]:
+        """The Spotify account's playlists: name and link."""
+        if sample:
+            return self.sample.playlists
+        body = {"entity_id": entity_id, "media_content_type": "spotify://current_user_playlists", "media_content_id": "current_user_playlists"}
+        found = (await self.service("media_player", "browse_media", body, sample, answer=True) or {}).get("service_response") or {}
+        items = (found.get(entity_id) or {}).get("children") or []
+        return [{"name": str(i.get("title") or "Untitled"), "link": str(i.get("media_content_id") or "")} for i in items]
 
     async def picture(self, entity_id: str) -> tuple[bytes, str]:
         """The camera's current frame and its type."""

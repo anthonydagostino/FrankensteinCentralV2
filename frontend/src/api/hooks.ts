@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { applyMusicPress } from "../lib/music";
 import { applyPress } from "../lib/smarthome";
 import { getJson, sendJson } from "./client";
 import type {
@@ -37,6 +38,9 @@ import type {
   ModeName,
   ModeSettings,
   MuscleMap,
+  MusicAlarmDraft,
+  MusicData,
+  MusicPress,
   MuscleMapInput,
   NetWorthData,
   OuraData,
@@ -249,6 +253,56 @@ export function useHomePress(preview: boolean) {
     },
   });
 }
+export const useMusic = (preview = false) => useEnvelope<MusicData>(["music", preview], `/api/music${preview ? "?preview=1" : ""}`, 15_000);
+/** The account's playlists by name. Asked for only while the form is open: Spotify answers this slowly. */
+export const usePlaylists = (preview: boolean) =>
+  useQuery<Envelope<{ name: string; link: string }[]>>({
+    queryKey: ["music-playlists", preview],
+    queryFn: () => getJson(`/api/music/playlists${preview ? "?preview=1" : ""}`),
+    staleTime: 5 * MIN,
+    retry: false,
+  });
+/** Drive the player: flips at once like a light, and reads the truth once Spotify has caught up. */
+export function useMusicPress(preview: boolean) {
+  const qc = useQueryClient();
+  const key = ["music", preview];
+  return useMutation({
+    mutationKey: ["music-press"],
+    mutationFn: (press: MusicPress) => sendJson<{ ok: boolean }>("/api/music/control", "POST", { ...press, preview }),
+    onMutate: async (press) => {
+      const flip = () => qc.setQueryData<Envelope<MusicData>>(key, (old) => (old?.data ? { ...old, data: applyMusicPress(old.data, press) } : old));
+      flip(); // twice, for the same reason as useHomePress
+      await qc.cancelQueries({ queryKey: key });
+      flip();
+    },
+    onError: () => refresh(qc, [key]),
+    onSuccess: () => {
+      setTimeout(() => {
+        if (qc.isMutating({ mutationKey: ["music-press"] }) === 0) refresh(qc, [key]);
+      }, 1_500);
+    },
+  });
+}
+export function usePlayAlarm(preview: boolean) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => sendJson<{ ok: boolean }>(`/api/music/alarms/${id}/play${preview ? "?preview=1" : ""}`, "POST"),
+    onSuccess: () => {
+      refresh(qc, [["music"]]);
+      setTimeout(() => refresh(qc, [["music"]]), 2_000);
+    },
+  });
+}
+/** Add one (no id) or change one. */
+export function useSaveAlarm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, alarm }: { id?: number; alarm: MusicAlarmDraft }) =>
+      sendJson<{ ok: boolean }>(`/api/music/alarms${id === undefined ? "" : `/${id}`}`, id === undefined ? "POST" : "PUT", alarm),
+    onSuccess: () => refresh(qc, [["music"]]),
+  });
+}
+export const useDeleteAlarm = () => useSend<number>("DELETE", (id) => `/api/music/alarms/${id}`, [["music"]]);
 /** Not on the kiosk: where someone has walked needs the full session. */
 export const useCity = (enabled = true) => useEnvelope<CityData>(["city"], "/api/city", MIN, enabled);
 export const useStreets = (version?: string) =>

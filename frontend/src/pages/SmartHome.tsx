@@ -11,6 +11,7 @@ import { hasForecast } from "../lib/weather";
 import { CameraPanel } from "./smarthome/Camera";
 import { ClimatePanel } from "./smarthome/Climate";
 import { LightsPanel } from "./smarthome/Lights";
+import { MusicPanel } from "./smarthome/Music";
 import { Panel } from "./smarthome/Panel";
 import { StillToCome } from "./smarthome/StillToCome";
 import { VacuumPanel } from "./smarthome/Vacuum";
@@ -108,6 +109,7 @@ function Home({
             ) : (
               <CameraPanel cameras={data.cameras} views={setup?.views ?? []} preview={preview} order={2} />
             ))}
+          <MusicPanel preview={preview} readOnly={readOnly} order={2} />
           {data.scenes.length > 0 && !readOnly && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Scenes">
               {data.scenes.slice(0, 5).map((s) => (
