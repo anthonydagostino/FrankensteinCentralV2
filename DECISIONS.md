@@ -441,6 +441,8 @@ One line per choice the spec left open, in the order they were made.
 ## Music at set times (2.65.0)
 - Home Assistant holds the Spotify login and the dashboard drives its player. A login of our own would mean one more secret and one more token to refresh for the same buttons.
 - The speaker on the OptiPlex is Soloist, Spotify's own player for small machines. It may not be passed on, so it is downloaded from Spotify on the machine and is not in the repository. Its builds stop after 90 days, so it updates every night.
+- The player runs in its own small container (2.65.1). It needs glibc 2.38 and the OptiPlex's Ubuntu 22.04 has 2.35; a container is one image instead of a system upgrade, and it keeps a closed program away from the rest of the machine. It gets the network, the sound socket and its own two folders, nothing else.
+- Setup plays two tones before it asks for the key, so a dead cable or a muted monitor is found before Spotify is part of the question.
 - Spotify starts music only on a device that is active. A start therefore picks the speaker, waits until Spotify says it moved, sets the volume and shuffle, and only then plays, so it never begins at yesterday's volume.
 - The clock never interrupts: music already playing anywhere on the account wins, since Spotify plays in one place. A person pressing play may take over.
 - Quiet when the mode is a trip or the phone left home. An office day does not count as away by itself: the calendar says office from midnight, and the morning music comes before the train.

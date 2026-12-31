@@ -19,7 +19,7 @@ You need Spotify Premium. Type both keys below yourself, on the page or in the t
 
    The first time it may ask you to restart the machine and run it again. When it asks for the key, open
    https://developer.spotify.com/dashboard/soloist, press Generate, and paste the key into the terminal.
-3. It should end with "Done". If it cannot tell which output is the monitor, it lists them: run it again with part of the
+3. It plays two short tones first, so you know the speaker works. It should end with "Done". If it cannot tell which output is the monitor, it lists them: run it again with part of the
    right name, for example `deploy/music/setup.sh analog` when the speaker is on the headphone jack.
 4. On your phone, on the same Wi-Fi: open Spotify, play something, press the devices button, pick **OptiPlex**. You should
    hear it from the monitor. This is needed once.
@@ -65,5 +65,8 @@ journalctl --user -u frankenstein-music -n 30
 | `client expired` | `deploy/music/update.sh` |
 | `make sure the API key is valid` | Delete `~/.local/share/soloist/credentials/api_key`, run `deploy/music/setup.sh` again |
 | The speaker is not in the Spotify app | Same Wi-Fi? Then `systemctl --user restart frankenstein-music` |
+
+The player runs in a small Docker container (`frankenstein-music`), because Spotify builds it for newer systems than
+Ubuntu 22.04. `setup.sh` makes it; you never start it by hand.
 
 To remove it: `systemctl --user disable --now frankenstein-music.service frankenstein-music-update.timer`.
