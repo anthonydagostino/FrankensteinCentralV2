@@ -42,6 +42,7 @@ These happen only when you ask for them:
 | Searching for a city on the globe | Open-Meteo's place lookup |
 | "Sync now" on Finances | The Firefly importer, then the bank data is read again 90 seconds later |
 | Pressing a light, the thermostat or the vacuum | Home Assistant, only for devices the Smart home page shows |
+| Pressing play, or music starting on schedule | Home Assistant, which tells Spotify ([`music.py`](../backend/app/services/music.py)); near bedtime also `data/kiosk-screen`, to wake the monitor |
 | The camera picture | Fetched through the dashboard every 2 seconds while you watch, never saved |
 | Restarting a container | Docker, only if restarts are turned on (they are off by default) |
 | Connecting Oura or Withings | Their sign-in page, once |
@@ -365,7 +366,7 @@ flowchart TB
 | [Kiosk](../frontend/src/pages/Kiosk.tsx) | `/kiosk` | Glance for the wall monitor, view only |
 | [Benefits](../frontend/src/pages/Benefits.tsx) | `/benefits` | Every card credit, with proof |
 | [Fitness](../frontend/src/pages/Fitness.tsx) | `/fitness` | Weight, volume, records and stalls |
-| [Character](../frontend/src/pages/Character.tsx) | `/character` | Quests and the month's boss, gear, progress and the story so far (tabs in `pages/character/`, engine in `services/adventure.py`, `loot.py`, `avatar.py`, `climb.py`, `saga.py`, `letters.py`) |
+| [Character](../frontend/src/pages/Character.tsx) | `/character` | Quests and the month's boss, gear, progress and the story so far (tabs in `pages/character/`, engine in `services/adventure.py`, `loot.py`, `avatar.py`, `climb.py`, `saga.py`, `letters.py`, `years.py`) |
 | [Sunday reset](../frontend/src/pages/Weekly.tsx) | `/week` | The week in a minute, then one decision |
 | [Smart home](../frontend/src/pages/SmartHome.tsx) | `/smart-home` | Lights, thermostat, vacuum and camera through Home Assistant |
 | [Modes](../frontend/src/pages/Modes.tsx) | `/modes` | Life mode rules, history and a simulator |
@@ -497,6 +498,7 @@ The checks are tests, types, formatting, a search for leaked secrets and known v
 |-|-|
 | My locations, cards, links or health checks | [`config/dashboard.yaml`](../config/dashboard.yaml) |
 | Smart home devices still to come, camera close-ups | [`config/smarthome.yaml`](../config/smarthome.yaml) |
+| The music speaker's name, whether it needs the monitor awake | [`config/smarthome.yaml`](../config/smarthome.yaml) (`music`) |
 | The list of card benefits | [`config/benefits.yaml`](../config/benefits.yaml) |
 | An address or key for a service | `.env` on the server ([example](../.env.example)) |
 | How a service is read | [`backend/app/integrations`](../backend/app/integrations) |

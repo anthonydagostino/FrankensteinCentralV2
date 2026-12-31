@@ -18,6 +18,7 @@ from .cache import Cache
 from .config_loader import BenefitsCatalog, DashboardConfig, PaycheckConfig
 from .db import Database
 from .integrations.firefly import create_piggy_bank, set_recurrence_active, trigger_importer
+from .integrations.home_assistant import HomeAssistantIntegration
 from .integrations.interest import month_posted, post_month, posting_day, resolve_apy
 from .scheduler import Scheduler
 from .services.attention import build_attention, without_dismissed
@@ -33,10 +34,12 @@ from .services.finance import build_summary, firefly_links
 from .services.fitness.build import build_fitness
 from .services.fitness.muscle_map import MuscleMap, load_map
 from .services.fitness.settings import MAP_KEY_SETTING, SETTINGS_KEY, FitnessSettings, load_settings
+from .services.kiosk import set_screen
 from .services.milestones import build as build_milestones
 from .services.modes import calendar_tags
 from .services.modes.manager import ModeManager
 from .services.modes.reactions import filter_attention, is_urgent
+from .services.music import Music
 from .services.networth import history as networth_history
 from .services.networth import snapshot_rows
 from .services.plans import Plans
@@ -151,6 +154,32 @@ class AppState:
             suggestions=lambda now: calendar_tags.suggestions_from_cache(self.cache, self.modes.settings(), now),
             spawn=self.spawn,
         )
+
+    def add_music(self, ha: HomeAssistantIntegration) -> None:
+        async def notify(title: str, body: str) -> None:
+            if self.settings.ntfy_topic and self.settings.ntfy_url:
+                try:
+                    await send_ntfy(self.settings, title=title, body=body, tags=["musical_note"])
+                except Exception as exc:
+                    log.warning("music push failed: %s", exc.__class__.__name__)
+
+        self.music = Music(
+            self.db,
+            ha,
+            ha.home.music,
+            clock=local_now,
+            away=self._music_away,
+            screen=lambda want: set_screen(self.settings, want),
+            notify=notify,
+            refresh=lambda: self.scheduler.trigger("smarthome"),
+        )
+
+    def _music_away(self) -> str | None:
+        """Why music would play to an empty apartment. An office day counts as home until the phone leaves: the
+        calendar says office from midnight, and the morning alarm comes before the train."""
+        if (self.modes.current or self.modes.evaluate("read")).mode in ("WORK_TRAVEL", "WEEKEND_AWAY", "VACATION"):
+            return "you are away"
+        return "your phone is not home" if is_away(None, self.modes.last_location(), self.modes.settings().zones.home) else None
 
     def _mode_calendar(self) -> tuple[list[Any], bool]:
         """Tagged calendar events plus every planned trip, as the mode engine's calendar input."""

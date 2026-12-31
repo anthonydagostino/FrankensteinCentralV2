@@ -11,7 +11,7 @@ import pytest
 
 from app.config_loader import PlanLine
 from app.db import Database
-from app.services import adventure, loot, saga, weekly, xp
+from app.services import adventure, loot, saga, weekly, xp, years
 from app.services import progress as progress_mod
 from app.services.avatar import OUTFITS, body, build, measure, outfit, ride
 from app.services.character import BOSS_HP, beaten, bestiary, build_character, fight, level_of
@@ -336,6 +336,50 @@ def test_a_letter_stays_sealed_until_its_day(client, monkeypatch):
     assert client.delete(f"{url}/{letter['id']}").status_code == 200 and client.delete(f"{url}/{letter['id']}").status_code == 404
 
 
+# ---- the year
+def test_an_oath_is_kept_on_the_day_it_is_reached_and_judged_by_pace():
+    events = many("session", 130, date(2027, 1, 1))
+    (paid,) = years.oath_events(events, [(2027, "session", "steady"), (2027, "session", "brave"), (2028, "session", "steady")])
+    assert (paid.day, paid.xp) == ("2027-04-30", 400)
+    today = date(2027, 5, 20)
+    sworn = [(2026, "pr", "steady"), (2027, "session", "steady"), (2027, "night", "steady"), (2027, "task", "steady"), (2028, "pr", "brave")]
+    board = years.oath_board([*events, paid, *many("task", 60, date(2027, 1, 1))], sworn, today)
+    assert {r["kind"]: r["status"] for r in board["now"] if r["year"] == 2027} == {"session": "kept", "night": "behind", "task": "on_pace"}
+    assert [r["status"] for r in board["now"] if r["year"] == 2028] == ["ahead"] and board["past"][0]["status"] == "broken"
+    assert next(r for r in board["now"] if r["kind"] == "night")["a_week"] == pytest.approx(180 / (225 / 7), abs=0.1)
+    late = years.oath_board(events[:100], [(2027, "session", "steady")], date(2027, 12, 20))
+    assert (late["now"][0]["status"], late["now"][0]["a_week"]) == ("out_of_reach", None)
+    assert [years.open_year(date(2027, m, 15)) for m in (1, 2, 11, 12)] == [2027, None, None, 2028]
+    assert set(years.OATHS) <= set(saga.GOAL_WORDS) & set(xp.XP)
+
+
+def test_the_yearbook_compares_only_what_was_watched_and_only_to_the_same_day():
+    old = many("session", 40, date(2026, 1, 1)) + many("session", 30, date(2026, 8, 1)) + many("night", 10, date(2026, 12, 1))
+    new = many("session", 45, date(2027, 1, 1)) + many("night", 20, date(2027, 1, 1))
+    this, last = years.yearbook(old + new, date(2027, 3, 1))
+    assert (this["year"], this["going"], last["year"], last["going"]) == (2027, True, 2026, False)
+    assert {r["kind"]: (r["count"], r["before"]) for r in this["rows"]} == {"session": (45, 40), "night": (20, None)}
+    assert last["level_from"] == 1 and this["level_from"] == last["level_to"] and sum(this["months"]) == this["xp"]
+    assert this["title"] == "The Year of Iron" and this["streak"] == "20 nights of 7 hours in a row"
+    assert years.yearbook([], date(2027, 3, 1)) == []
+
+
+def test_oaths_are_sworn_only_around_new_year(client, monkeypatch):
+    url = "/api/character/oath"
+    put = lambda **body: client.put(url, json={"year": 2027, **body}).status_code  # noqa: E731
+    monkeypatch.setattr(progress_mod, "today_local", lambda: date(2026, 12, 30))
+    assert put(kind="session", size="brave") == 200 and put(kind="session", size="heroic") == 200
+    assert put(kind="night", size="steady") == 200 and put(kind="pr", size="steady") == 200
+    assert put(kind="task", size="steady") == 400  # a fourth
+    for bad in ({"kind": "nap", "size": "steady"}, {"kind": "pr", "size": "tiny"}, {"kind": "pr", "size": "steady", "year": 2026}):
+        assert client.put(url, json={"year": 2027, **bad}).status_code == 400
+    assert put(kind="pr") == 200 and put(kind="task", size="steady") == 200
+    board = client.get("/api/character").json()["data"]["oaths"]
+    assert [(r["kind"], r["size"]) for r in board["now"] if r["year"] == 2027] == [("session", "heroic"), ("night", "steady"), ("task", "steady")]
+    monkeypatch.setattr(progress_mod, "today_local", lambda: date(2027, 2, 1))
+    assert put(kind="session") == 400 and put(kind="session", size="steady") == 400
+
+
 # ---- the week
 def facts(**over) -> weekly.Facts:
     return weekly.Facts(**{"today": SUNDAY, "events": [], "health": [], **over})
@@ -457,6 +501,7 @@ def test_the_kiosk_reads_but_does_not_decide(tmp_path_factory):
     week = kiosk.get("/api/weekly").json()["data"]["next_week"]
     assert kiosk.get("/api/character").status_code == 200
     assert kiosk.get("/api/character/letters").status_code in (401, 403)
+    assert kiosk.put("/api/character/oath", json={"year": 2027, "kind": "pr", "size": "steady"}).status_code in (401, 403)
     assert kiosk.put(f"/api/weekly/{week}/decision", json={"kind": "sleep", "target": "5"}).status_code in (401, 403)
 
 

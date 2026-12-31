@@ -1,4 +1,4 @@
-import { Download, MailOpen, MessageCircle, Sparkles } from "lucide-react";
+import { Download, Landmark, MailOpen, MessageCircle, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLetters, useWeather } from "../../api/hooks";
@@ -29,10 +29,20 @@ function News({ data }: { data: CharacterData }) {
   );
 }
 
-/** A letter whose day has come. The only thing here that may have waited for years. */
-function Post() {
+/** A letter whose day has come, or else a new year without oaths. */
+function Post({ data }: { data: CharacterData }) {
   const ready = useLetters().data?.data?.letters.find((l) => l.state === "ready");
-  if (!ready) return null;
+  const { open_year: year, now } = data.oaths;
+  if (!ready)
+    return year !== null && !now.some((o) => o.year === year) ? (
+      <Link
+        to="/character?tab=year"
+        className="mb-3 flex min-h-10 items-center gap-2 rounded-lg border border-violet-400/40 bg-violet-400/10 px-3 py-2 text-sm text-ink-100 hover:border-violet-400"
+      >
+        <Landmark size={16} className="shrink-0 text-violet-300" aria-hidden />
+        <span>The stones for {year} are blank. Swear your oaths in Year.</span>
+      </Link>
+    ) : null;
   return (
     <Link
       to="/character?tab=story"
@@ -78,7 +88,7 @@ export function Hero({ data, readOnly }: { data: CharacterData; readOnly: boolea
       </button>
       <div className="min-w-0 self-center p-5">
         <News data={data} />
-        {!readOnly && <Post />}
+        {!readOnly && <Post data={data} />}
         <h1 className="text-2xl font-semibold tracking-tight text-ink-100">{name}</h1>
         <p className="mt-1 text-sm text-ink-300">{data.class.motto}.</p>
         <ProgressBar className="mt-4" value={level.into} max={level.needs} height="h-3" label={`Progress to level ${level.level + 1}`} />

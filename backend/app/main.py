@@ -48,6 +48,7 @@ from .routes import location as location_routes
 from .routes import milestones as milestones_routes
 from .routes import modes as mode_routes
 from .routes import modules as module_routes
+from .routes import music as music_routes
 from .routes import oura as oura_routes
 from .routes import plans as plans_routes
 from .routes import progress as progress_routes
@@ -78,6 +79,8 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
     db = Database(db_path or settings.db_path)
     cache = Cache(db)
     state = AppState(settings, config, catalog, db, cache)
+    ha = HomeAssistantIntegration(settings, config)
+    state.add_music(ha)
     integrations = [
         WeatherIntegration(settings, config),
         CalendarIntegration(settings, config),
@@ -90,7 +93,7 @@ def build_state(settings: Settings | None = None, db_path: str | None = None) ->
         MTAIntegration(settings, config),
         OuraIntegration(settings, config, db),
         WithingsIntegration(settings, config, db),
-        HomeAssistantIntegration(settings, config),
+        ha,
         ProbesIntegration(settings, config),
     ]
     for integration in integrations:
@@ -131,6 +134,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await state.scheduler.start()
     state.modes.evaluate("startup")
     state.spawn(state.modes.loop())
+    state.spawn(state.music.loop())
     if state.sync_configured():
         state.spawn(state.sync_loop())
         log.info("daily bank import scheduled at %s local time", settings.firefly_sync_at)
@@ -175,6 +179,7 @@ for _routes in (
     city_routes,
     smarthome_routes,
     progress_routes,
+    music_routes,
 ):
     app.include_router(_routes.router)
 

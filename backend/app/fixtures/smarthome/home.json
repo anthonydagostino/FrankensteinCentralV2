@@ -297,6 +297,61 @@
         "state_class": "total_increasing",
         "unit_of_measurement": "kWh"
       }
+    },
+    {
+      "entity_id": "media_player.spotify",
+      "state": "paused",
+      "minutes_ago": 30,
+      "attributes": {
+        "friendly_name": "Spotify",
+        "source": "OptiPlex",
+        "source_list": [
+          "OptiPlex",
+          "iPhone",
+          "Desktop PC"
+        ],
+        "volume_level": 0.25,
+        "shuffle": true,
+        "media_title": "Avenue B",
+        "media_artist": "Lena Marsh",
+        "media_playlist": "Slow mornings"
+      }
+    }
+  ],
+  "playlists": [
+    {
+      "name": "Slow mornings",
+      "link": "spotify:playlist:37i9dQZF1DX0UrRvztWcAU"
+    },
+    {
+      "name": "Wind down",
+      "link": "spotify:playlist:37i9dQZF1DWTwnEm1IYyoj"
+    },
+    {
+      "name": "Leg day",
+      "link": "spotify:playlist:37i9dQZF1DX76Wlfdnj7AP"
+    },
+    {
+      "name": "Deep focus",
+      "link": "spotify:playlist:37i9dQZF1DWZeKCadgRdKQ"
+    }
+  ],
+  "songs": [
+    {
+      "media_title": "Coffee First",
+      "media_artist": "The Early Trains"
+    },
+    {
+      "media_title": "Avenue B",
+      "media_artist": "Lena Marsh"
+    },
+    {
+      "media_title": "Kettle Song",
+      "media_artist": "Paper Boats"
+    },
+    {
+      "media_title": "Long Way Home",
+      "media_artist": "North Pier"
     }
   ]
 }

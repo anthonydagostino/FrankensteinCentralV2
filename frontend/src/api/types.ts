@@ -1123,7 +1123,45 @@ export interface LettersData {
   last_level: number;
   last_form: number;
 }
+export type OathSize = "steady" | "brave" | "heroic";
+export interface Oath {
+  year: number;
+  kind: string;
+  size: OathSize;
+  name: string;
+  words: string;
+  have: number;
+  need: number;
+  xp: number;
+  status: "ahead" | "going" | "on_pace" | "behind" | "out_of_reach" | "kept" | "broken";
+  day: string | null;
+  a_week: number | null;
+}
+export interface YearPage {
+  year: number;
+  going: boolean;
+  title: string;
+  stat: StatKey;
+  xp: number;
+  level_from: number;
+  level_to: number;
+  months: number[];
+  active_days: number;
+  best_day: { day: string; xp: number };
+  streak: string | null;
+  /** `before` is null when the year before was not tracked from its start. */
+  rows: { kind: string; count: number; words: string; before: number | null }[];
+}
 export interface CharacterData {
+  oaths: {
+    /** The year oaths can be sworn for right now. */
+    open_year: number | null;
+    max: number;
+    now: Oath[];
+    past: Oath[];
+    choices: { kind: string; name: string; words: string; last_year: number; sizes: { size: OathSize; need: number; xp: number }[] }[];
+  };
+  yearbook: YearPage[];
   campaign: Campaign;
   seasons: {
     now: Season & {
@@ -2053,6 +2091,49 @@ export interface SmartHomeData {
   power?: (HomeDevice & { watts: number })[];
   meters?: (HomeDevice & { kwh: number; daily: boolean; last_reset: string | null })[];
   energy?: { watts_now: number | null; main: string | null; top: { id: string; name: string; room: string | null; watts: number }[] };
+}
+/** GET /api/music: the Spotify player as Home Assistant has it, and the music that starts by itself. */
+export interface MusicPlayer {
+  id: string;
+  available: boolean;
+  state: "playing" | "paused" | "idle";
+  title: string | null;
+  artist: string | null;
+  playlist: string | null;
+  volume: number | null;
+  source: string | null;
+  sources: string[];
+}
+export interface MusicAlarm {
+  id: number;
+  label: string;
+  /** A Spotify link or uri, or "liked" for the liked songs. */
+  link: string;
+  /** "07:00", New York time. */
+  at: string;
+  /** 0 is Monday. */
+  days: number[];
+  volume: number;
+  /** null: the speaker on this machine. */
+  speaker: string | null;
+  minutes: number | null;
+  shuffle: boolean;
+  fade: boolean;
+  enabled: boolean;
+  next: string | null;
+  last_at: string | null;
+  last_result: string | null;
+}
+export type MusicAlarmDraft = Omit<MusicAlarm, "id" | "next" | "last_at" | "last_result">;
+export interface MusicData {
+  player: MusicPlayer | null;
+  speaker: string;
+  alarms: MusicAlarm[];
+  stops_at: string | null;
+}
+export interface MusicPress {
+  action: "play" | "pause" | "next" | "previous" | "volume" | "speaker";
+  value?: number | string;
 }
 /** GET /api/smart-home/energy: what the apartment draws now, what it used today, what is on while nobody is home. */
 export interface EnergyData {

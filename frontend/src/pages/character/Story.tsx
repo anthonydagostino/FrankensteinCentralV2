@@ -1,4 +1,4 @@
-import { Award, BookOpen, Compass, MapPin, Skull, Sparkles, Star, TrendingUp, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, Compass, Landmark, MapPin, Skull, Sparkles, Star, TrendingUp, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { BossFight, CharacterData } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
@@ -110,6 +110,7 @@ const KIND: Record<string, { icon: LucideIcon; text: string }> = {
   place: { icon: MapPin, text: "text-orange-300" },
   bucket: { icon: Star, text: "text-orange-300" },
   boss: { icon: Skull, text: "text-red-300" },
+  oath: { icon: Landmark, text: "text-violet-300" },
   chapter: { icon: BookOpen, text: "text-violet-300" },
   badge: { icon: Award, text: "text-amber-300" },
   level: { icon: TrendingUp, text: "text-emerald-300" },

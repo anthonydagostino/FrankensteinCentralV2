@@ -370,9 +370,24 @@ class EnergyConfig(StrictModel):
     rate_per_kwh: float | None = Field(default=None, ge=0)  # dollars; leave it out to show kWh only
 
 
+class MusicConfig(StrictModel):
+    speaker: str = "OptiPlex"  # the name of the Spotify player on this machine
+    player: str | None = None  # the Home Assistant entity; without it the first Spotify player
+    wakes_screen: bool = True  # the speaker is in the monitor, which is silent while its screen sleeps
+    night: tuple[str, str] = ("23:00", "07:00")  # when the kiosk turns the monitor off
+
+    @field_validator("night")
+    @classmethod
+    def _clocks(cls, value: tuple[str, str]) -> tuple[str, str]:
+        if not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v) for v in value):
+            raise ValueError("night must be two times like 23:00 and 07:00")
+        return value
+
+
 class SmartHomeConfig(StrictModel):
     planned: list[PlannedDevice] = []
     energy: EnergyConfig = EnergyConfig()
+    music: MusicConfig = MusicConfig()
     views: list[CameraView] = []
     hide: list[str] = []
     show_switches: list[str] = []
