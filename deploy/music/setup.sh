@@ -6,11 +6,11 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SPEAKER="${SPEAKER:-OptiPlex}" # the same name as music.speaker in config/smarthome.yaml
 WANT="${1:-}"
-BIN="$HOME/.local/bin/soloist"
 KEY_FILE="$HOME/.local/share/soloist/credentials/api_key"
 UNITS="$HOME/.config/systemd/user"
 [ "$(id -u)" != 0 ] || { echo "Run this as your own user, not with sudo. It asks for your password when it needs it." >&2; exit 1; }
 [[ "$SPEAKER" =~ ^[A-Za-z0-9\ ._-]+$ ]] || { echo "SPEAKER can have letters, digits, spaces, dots and dashes" >&2; exit 1; }
+docker info >/dev/null 2>&1 || { echo "Your user cannot use Docker, which runs the player. Fix: sudo usermod -aG docker $(id -un), restart the machine, run this again." >&2; exit 1; }
 
 echo "== Sound"
 missing=()
@@ -58,14 +58,27 @@ pactl set-default-sink "$picked"
 pactl set-sink-mute "$picked" 0
 pactl set-sink-volume "$picked" 100% # Spotify's own volume does the rest
 echo "Playing through $picked"
+if [ -z "${QUIET:-}" ]; then
+  echo "Two short tones play now. Heard nothing? Turn the speaker up, check its cable, and run this again."
+  tone="$(mktemp --suffix .wav)"
+  python3 - "$tone" <<'PY' && timeout 10 paplay --device="$picked" "$tone" || echo "The tones could not be played." >&2
+import math, struct, sys, wave
+with wave.open(sys.argv[1], "wb") as out:
+    out.setparams((1, 2, 44100, 0, "NONE", ""))
+    for pitch in (440, 0, 660):
+        out.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i * pitch * math.tau / 44100))) for i in range(17640)))
+PY
+  rm -f "$tone"
+fi
 
 echo "== Player"
+docker build -q -t frankenstein-music "$HERE" >/dev/null
 "$HERE/update.sh"
 if [ ! -s "$KEY_FILE" ]; then
   echo "Open https://developer.spotify.com/dashboard/soloist, press Generate, and paste the key here (it does not show)."
   read -rsp "Key: " key
   echo
-  printf '%s\n' "$key" | "$BIN" setup-api-key >/dev/null || { echo "The player did not take that key. Run this again and paste it whole." >&2; exit 1; }
+  printf '%s\n' "$key" | "$HERE/player.sh" setup-api-key >/dev/null || { echo "The player did not take that key. Run this again and paste it whole." >&2; exit 1; }
   unset key
 fi
 
@@ -77,7 +90,10 @@ Wants=pipewire.service wireplumber.service
 After=pipewire.service wireplumber.service
 
 [Service]
-ExecStart=%h/.local/bin/soloist --device-name "$SPEAKER" --cache-size 500
+Environment=NAME=frankenstein-music
+ExecStartPre=-docker rm -f frankenstein-music
+ExecStart="$HERE/player.sh" --device-name "$SPEAKER" --cache-size 500
+ExecStop=-docker stop -t 10 frankenstein-music
 Restart=on-failure
 RestartSec=10
 # 10: this build is too old. Starting it again changes nothing; the nightly update does.
