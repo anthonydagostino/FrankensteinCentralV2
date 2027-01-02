@@ -77,6 +77,29 @@ def test_cards_come_off_checking_and_may_push_it_negative():
     assert pos["words"] == "Santander Checking goes to $0.00 against the cards; $1,000.00 stays on the cards until the next paycheck, savings stays put."
 
 
+def test_paying_a_card_never_changes_what_is_left():
+    """Checking is not bank fed: the payment shows up on the card alone, and has to come off checking as well."""
+    paid = [{**a, "balance": "-1700.00"} if a["id"] == "3" else a for a in ACCOUNTS]  # $400 of the $2,100 paid
+    row = tx(20, "deposit", "400.00", "2026-12-28", "99", "3", "ONLINE PAYMENT - THANK YOU")
+    pos = position(CFG, paid, [row], {}, TODAY)
+    assert pos["checking_after_cards"] == "-1000.00" and pos["payments_due"] == "400.00"
+    assert pos["payments"] == [{"journal_id": 20, "date": "2026-12-28", "amount": "400.00", "card": "Amex Gold"}]
+    # once the rule books it as a transfer, both balances have moved and there is nothing left to take off
+    moved = [{**a, "balance": "3600.00"} if a["id"] == "1" else a for a in paid]
+    pos = position(CFG, moved, [{**row, "type": "transfer", "source_id": "1"}], {}, TODAY)
+    assert pos["checking_after_cards"] == "-1000.00" and pos["payments"] == []
+    # the same when checking has its own withdrawal for it, but one withdrawal covers one payment
+    out = tx(21, "withdrawal", "400.00", "2026-12-26", "1", "Amex", "AMEX EPAYMENT")
+    assert position(CFG, moved, [out, row], {}, TODAY)["checking_after_cards"] == "-1000.00"
+    assert position(CFG, moved, [out, row, {**row, "journal_id": 22}], {}, TODAY)["payments_due"] == "400.00"
+    # or when checking was reconciled to the bank after it
+    fixed = tx(23, "reconciliation", "400.00", "2026-12-29", "1", "98", "Reconciliation")
+    assert position(CFG, moved, [row, fixed], {}, TODAY)["checking_after_cards"] == "-1000.00"
+    # a refund is not a payment: it does leave more; and payments from before the cutoff were settled by hand
+    assert position(CFG, paid, [{**row, "description": "AMAZON REFUND"}], {}, TODAY)["checking_after_cards"] == "-600.00"
+    assert position(CFG, paid, [{**row, "date": "2026-12-12"}], {}, TODAY)["payments"] == []
+
+
 def test_a_marked_purchase_moves_from_checking_to_savings_until_the_transfer_lands():
     rows = [
         tx(10, "withdrawal", "1500.00", "2026-12-10", "4", "Apple", "APPLE STORE"),

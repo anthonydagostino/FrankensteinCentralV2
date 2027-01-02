@@ -12,7 +12,7 @@ $10 charge followed by a $10 credit leaves the card at $0 owed.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -23,6 +23,7 @@ from .finance import is_card_account, is_card_payment, owed_amount
 ZERO = Decimal("0.00")
 CHECKING_ROLES = ("defaultAsset",)
 SAVINGS_ROLES = ("savingAsset",)
+PAYMENT_MATCH_DAYS = 7  # a payment can leave checking a few days before or after the card shows it
 
 
 def dollars(amount: Decimal) -> str:
@@ -81,6 +82,38 @@ def is_card_refund(t: dict[str, Any], cards: set[str]) -> bool:
 
 def is_card_purchase(t: dict[str, Any], cards: set[str]) -> bool:
     return t.get("type") == "withdrawal" and str(t.get("source_id")) in cards
+
+
+def payments_not_off_checking(
+    config: FinanceConfig, transactions: list[dict[str, Any]], checking: dict[str, Any] | None, cards: set[str]
+) -> list[dict[str, Any]]:
+    """Card payments that lowered a card in Firefly and never lowered checking.
+
+    Checking is not bank fed, so a payment arrives from the card's side only, as a deposit. Until a Firefly rule turns it
+    into a transfer, the card owes less and checking still holds the money, so "after the cards" would rise by the
+    payment. Every card is paid from checking, so the payment is taken off it here. Not counted: a payment with its own
+    withdrawal from checking (same amount, within a week), and one from before checking was last reconciled."""
+    if checking is None:
+        return []
+    cid = checking["id"]
+    since = config.card_payments_since.isoformat()
+    reconciled = max(
+        (t["date"] for t in transactions if t.get("type") == "reconciliation" and cid in (str(t.get("source_id")), str(t.get("destination_id")))), default=""
+    )
+    withdrawals = [t for t in transactions if t.get("type") == "withdrawal" and str(t.get("source_id")) == cid]
+    used: set[int] = set()
+    out = []
+    for t in transactions:
+        if t["date"] < since or t["date"] <= reconciled or not is_card_payment(t, cards):
+            continue
+        day, amount = date.fromisoformat(t["date"]), money(t["amount"])
+        near = (w for w in withdrawals if w["journal_id"] not in used and abs(date.fromisoformat(w["date"]) - day) <= timedelta(days=PAYMENT_MATCH_DAYS))
+        match = next((w for w in near if money(w["amount"]) == amount), None)
+        if match is not None:
+            used.add(match["journal_id"])
+            continue
+        out.append(t)
+    return out
 
 
 def marks_view(
@@ -164,7 +197,9 @@ def position(
 
     checking_balance = money(checking["balance"]) if checking else None
     savings_balance = money(savings["balance"]) if savings else None
-    after_cards = checking_balance - cards_on_checking if checking_balance is not None else None
+    payments = payments_not_off_checking(config, transactions, checking, ids)
+    payments_due = sum((money(t["amount"]) for t in payments), ZERO)
+    after_cards = checking_balance - payments_due - cards_on_checking if checking_balance is not None else None
     savings_after = savings_balance - from_savings if savings_balance is not None else None
     # Anthony's rule: checking goes into the cards as far as it reaches, never below zero; what it cannot cover
     # stays on the cards until the next paycheck. after_cards keeps the signed figure (the one "left to spend" shows).
@@ -188,6 +223,12 @@ def position(
         "cards_owed": money_str(cards_owed),
         "from_savings": money_str(from_savings),
         "cards_on_checking": money_str(cards_on_checking),
+        # paid to a card, and not yet taken off checking in Firefly
+        "payments_due": money_str(payments_due),
+        "payments": [
+            {"journal_id": t["journal_id"], "date": t["date"], "amount": money_str(money(t["amount"])), "card": by_id[str(t["destination_id"])]["name"]}
+            for t in payments
+        ],
         "checking_after_cards": money_str(after_cards) if after_cards is not None else None,
         "checking_left": money_str(checking_left) if checking_left is not None else None,
         "cards_after_checking": money_str(cards_after_checking) if cards_after_checking is not None else None,

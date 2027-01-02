@@ -69,6 +69,8 @@ class FinanceConfig(StrictModel):
     savings_match: str | None = None  # the account never used for the cards unless a purchase is marked as from it (default: the first savingAsset)
     # an asset account whose name matches is a card even when Firefly holds it as a plain asset (SimpleFIN imports do that)
     card_match: str = r"(?i)amex|american express|discover|platinum|gold card|credit card|\bcard\b|visa|mastercard|capital one|sapphire|freedom"
+    # a card payment booked only on the card's side is taken off checking too, from this day on (older ones were settled by hand)
+    card_payments_since: date = date(2026, 12, 25)
 
 
 PlanGroup = Literal["fixed", "envelope", "sinking"]

@@ -200,6 +200,8 @@ const finance = {
     checking_left: "0.00",
     cards_after_checking: "1000.00",
     savings_after: "18000.00",
+    payments_due: "0.00",
+    payments: [],
     marks: [],
     open_marks: 0,
     words: "Santander Checking goes to $0.00 against the cards; $1,000.00 stays on the cards until the next paycheck, savings stays put.",

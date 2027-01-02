@@ -173,6 +173,9 @@ export interface CashPosition {
   cards_owed: string;
   from_savings: string;
   cards_on_checking: string;
+  /** card payments Firefly booked on the card only: taken off checking here, so paying a card never moves what is left */
+  payments_due: string;
+  payments: { journal_id: number; date: string; amount: string; card: string }[];
   checking_after_cards: string | null;
   /** checking after the cards, floored at zero: it is emptied into them as far as it reaches */
   checking_left: string | null;

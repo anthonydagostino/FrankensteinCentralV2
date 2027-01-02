@@ -451,3 +451,9 @@ One line per choice the spec left open, in the order they were made.
 - The monitor's speaker is silent while its screen sleeps, so music at night wakes the screen, and darkens it again when it stops by itself. The hours are in `smarthome.yaml` because the container cannot read the kiosk's timers.
 - The song's picture is left out: its address in Home Assistant carries a token.
 - The schedule can be filled in before Spotify is connected.
+
+## Paying a card does not change what is left (2.65.2)
+- Checking is not bank fed, so a payment reaches Firefly as a deposit onto the card. Until a Firefly rule turned it into a transfer, the card owed less, checking still held the money, and "left to spend" rose by the payment. The cash position now takes such a payment off checking itself, and shows it on its own line.
+- It is not taken off twice: a transfer already moved both balances, a withdrawal from checking for the same amount within a week is the same payment, and a Firefly reconciliation of checking settles everything up to its day. Changing checking's opening balance by hand leaves no trace to read, so use a reconciliation instead.
+- Only payments from December 25, 2026 on count (`finance.card_payments_since`), the day the Firefly rules changed. Before that the rules deleted the payments and the balances were put right by hand.
+- Net worth still comes from Firefly as it is, so it stays too high by the payment until Firefly moves the money.

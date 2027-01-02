@@ -151,6 +151,17 @@ export function CashPositionCard({ cash, className = "" }: { cash: CashPosition;
               {cash.cards.map((c) => `${c.name} ${Number(c.owed).toLocaleString("en-US", { maximumFractionDigits: 0 })}`).join(" · ")}
             </div>
           )}
+          {(cash.payments?.length ?? 0) > 0 && (
+            <div className="pl-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-ink-400">Card payments still to come off {cash.checking.name.split(" ")[0]}</dt>
+                <dd className="shrink-0">
+                  <Money value={-Number(cash.payments_due)} className="text-amber-200" />
+                </dd>
+              </div>
+              <div className="text-[11px] text-ink-500">{cash.payments.map((p) => `${p.card} ${formatDateOnly(p.date, "MMM d")}`).join(" · ")}</div>
+            </div>
+          )}
           {fromSavings > 0 && savings && (
             <div className="flex items-baseline justify-between gap-2 pl-3">
               <dt className="text-ink-400">

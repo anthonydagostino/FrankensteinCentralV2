@@ -31,6 +31,8 @@ const finance = {
     checking_left: "4000.00",
     cards_after_checking: "0.00",
     savings_after: "18000.00",
+    payments_due: "0.00",
+    payments: [],
     marks: [],
     open_marks: 0,
     words: "",
@@ -90,5 +92,14 @@ describe("the classic Finances card", () => {
     expect(within(card).getByText("Checks in").closest("li")?.textContent).toContain("$8,080");
     expect(screen.queryByText("Budgets this month")).toBeNull();
     expect(screen.queryByText("Food")).toBeNull();
+  });
+
+  it("shows a card payment that has not come off checking yet", async () => {
+    const cash = { ...finance.cash, payments_due: "400.00", payments: [{ journal_id: 9, date: "2026-12-28", amount: "400.00", card: "Amex Gold" }] };
+    renderWithProviders(<FinanceBody data={{ ...finance, cash }} syncEnabled={false} />, testClient());
+    const card = await screen.findByRole("region", { name: "Cash position" });
+    const row = within(card).getByText("Card payments still to come off Santander");
+    expect(row.parentElement?.textContent).toContain("$400.00");
+    expect(within(card).getByText("Amex Gold Dec 28")).toBeTruthy();
   });
 });
